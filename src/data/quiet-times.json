@@ -1,0 +1,23 @@
+[
+  {
+    "id": "morning",
+    "label": "Morning",
+    "time": "06:00",
+    "display": "6:00 AM",
+    "icon": "sun"
+  },
+  {
+    "id": "afternoon",
+    "label": "Afternoon",
+    "time": "13:00",
+    "display": "1:00 PM",
+    "icon": "sun-fog"
+  },
+  {
+    "id": "evening",
+    "label": "Evening",
+    "time": "20:00",
+    "display": "8:00 PM",
+    "icon": "moon"
+  }
+]

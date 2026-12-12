@@ -28,11 +28,76 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#357A48",
+          "image": "./assets/brand/splash-lamb.png",
+          "imageWidth": 300,
+          "dark": {
+            "backgroundColor": "#2E7342",
+            "image": "./assets/brand/splash-lamb.png"
+          },
+          "android": {
+            "imageWidth": 220
+          }
         }
-      ]
+      ],
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "LambaToday",
+              "displayName": "Lamba · Today",
+              "description": "Your streak and today's plan. Lamb's mood follows your day.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 250,
+                "minHeight": 110
+              }
+            },
+            {
+              "name": "LambaVerse",
+              "displayName": "Lamba · Verse of the day",
+              "description": "Today's verse, with Lamb.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 110,
+                "minHeight": 110
+              }
+            },
+            {
+              "name": "LambaLock",
+              "displayName": "Lamba · Streak",
+              "description": "Your streak and what's next, on the Lock Screen.",
+              "ios": {
+                "supportedFamilies": ["accessoryCircular", "accessoryRectangular", "accessoryInline"]
+              },
+              "android": null
+            },
+            {
+              "name": "LambaPrayer",
+              "displayName": "Lamba · Prayer",
+              "description": "Today's prayer progress, on the Lock Screen.",
+              "ios": {
+                "supportedFamilies": ["accessoryCircular"]
+              },
+              "android": null
+            }
+          ]
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

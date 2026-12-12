@@ -1,0 +1,23 @@
+[
+  {
+    "id": "bible",
+    "title": "Bible reading",
+    "description": "One chapter a day, book by book",
+    "icon": "book",
+    "theme": "bible"
+  },
+  {
+    "id": "prayer",
+    "title": "Prayer",
+    "description": "Timer, prayer points, what God said",
+    "icon": "prayer",
+    "theme": "prayer"
+  },
+  {
+    "id": "sermons",
+    "title": "Sermons",
+    "description": "Watch a CCI sermon, jot short notes",
+    "icon": "sermon",
+    "theme": "sermon"
+  }
+]

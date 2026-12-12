@@ -1,0 +1,10 @@
+[
+  { "keywords": ["exam", "study", "school", "test", "focus"], "ref": "Philippians 4:6–7" },
+  { "keywords": ["peace", "anxious", "anxiety", "worry", "fear", "afraid"], "ref": "Isaiah 26:3" },
+  { "keywords": ["wisdom", "job", "work", "decision", "career", "business"], "ref": "James 1:5" },
+  { "keywords": ["health", "sick", "heal", "healing", "pain"], "ref": "Jeremiah 30:17" },
+  { "keywords": ["family", "home", "marriage", "children", "parents"], "ref": "Joshua 24:15" },
+  { "keywords": ["money", "provision", "finance", "rent", "bills", "needs"], "ref": "Philippians 4:19" },
+  { "keywords": ["strength", "tired", "weak", "weary"], "ref": "Isaiah 40:31" },
+  { "keywords": ["guidance", "direction", "path", "plans", "future"], "ref": "Proverbs 3:5–6" }
+]

@@ -1,0 +1,40 @@
+{
+  "bible": {
+    "title": "Read Genesis 3",
+    "meta": "",
+    "doneLabel": "Read Genesis 3"
+  },
+  "prayer": {
+    "title": "Prayer time",
+    "meta": "15 min",
+    "doneLabel": "Prayed 15 min · 2 prayer points"
+  },
+  "sermons": {
+    "title": "Watch a sermon",
+    "meta": "",
+    "doneLabel": "Watched a sermon"
+  },
+  "plan": {
+    "id": "gospels-30",
+    "title": "Gospels in 30 days",
+    "totalDays": 30,
+    "currentDay": 12,
+    "todayReading": "John 3"
+  },
+  "challenge": {
+    "circleId": "c1",
+    "title": "21 Days of Prayer with Tobi",
+    "day": 9,
+    "partner": "Tobi",
+    "partnerDoneToday": true
+  },
+  "fullDayVerse": {
+    "text": "And let us not be weary in well doing: for in due season we shall reap, if we faint not.",
+    "ref": "Galatians 6:9"
+  },
+  "missedDayVerse": {
+    "text": "It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.",
+    "ref": "Lamentations 3:22–23"
+  },
+  "prayerTopic": "Genesis 3"
+}

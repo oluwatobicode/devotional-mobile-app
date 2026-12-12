@@ -1,0 +1,247 @@
+import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
+import { BellIcon } from "@solar-icons/react-native/linear/bell";
+import { BookIcon } from "@solar-icons/react-native/linear/book";
+import { KeyMinimalistic2Icon } from "@solar-icons/react-native/linear/key-minimalistic-2";
+import { LetterIcon } from "@solar-icons/react-native/linear/letter";
+import { ListCheckIcon } from "@solar-icons/react-native/linear/list-check";
+import { LockIcon } from "@solar-icons/react-native/linear/lock";
+import { Logout2Icon } from "@solar-icons/react-native/linear/logout-2";
+import { MoonStarsIcon } from "@solar-icons/react-native/linear/moon-stars";
+import { SettingsIcon } from "@solar-icons/react-native/linear/settings";
+import { ShieldCheckIcon } from "@solar-icons/react-native/linear/shield-check";
+import { StopwatchIcon } from "@solar-icons/react-native/linear/stopwatch";
+import { SunIcon } from "@solar-icons/react-native/linear/sun";
+import { UserIcon } from "@solar-icons/react-native/linear/user";
+import { router } from "expo-router";
+import { Alert, Pressable, Text, View } from "react-native";
+
+import { CenterHeader } from "@/components/CenterHeader";
+import { ScreenView } from "@/components/Screen";
+import { LinkRow, RowGroup } from "@/components/you/LinkRow";
+import { SectionLabel } from "@/components/you/SectionLabel";
+import quietTimes from "@/data/quiet-times.json";
+import tracks from "@/data/tracks.json";
+import { useThemeColor } from "@/hooks/useThemeColor";
+import { formatMinutes } from "@/lib/duration";
+import { cancelAllNotifications } from "@/lib/notifications";
+import { GRACE_DAYS_PER_MONTH } from "@/lib/progress";
+import { useAuth } from "@/stores/auth";
+import { usePrayer } from "@/stores/prayer";
+import { usePreferences } from "@/stores/preferences";
+import { type ThemeChoice, useSettings } from "@/stores/settings";
+
+const THEMES: { id: ThemeChoice; label: string; icon: typeof SunIcon }[] = [
+  { id: "system", label: "System", icon: SettingsIcon },
+  { id: "light", label: "Light", icon: SunIcon },
+  { id: "dark", label: "Dark", icon: MoonStarsIcon },
+];
+
+// Figma 8.3 · Settings
+export default function SettingsScreen() {
+  const user = useAuth((s) => s.user);
+  const signOut = useAuth((s) => s.signOut);
+  const plan = usePreferences((s) => s.tracks);
+  const quietTime = usePreferences((s) => s.quietTime);
+  const prayerMinutes = usePrayer((s) => s.settings.minutes);
+  const theme = useSettings((s) => s.theme);
+  const setTheme = useSettings((s) => s.setTheme);
+  const notifications = useSettings((s) => s.notifications);
+
+  const rose = useThemeColor("accent-rose");
+
+  // "Bible, Prayer" — the plan in the same order as the onboarding cards.
+  const planLabel =
+    tracks
+      .filter((t) => plan.includes(t.id as (typeof plan)[number]))
+      .map((t) => t.title.replace(" reading", ""))
+      .join(", ") || "None";
+  const reminder = quietTimes.find((q) => q.id === quietTime)?.display ?? "";
+  const anyNotifications = Object.values(notifications).some(Boolean);
+
+  return (
+    <ScreenView>
+      <CenterHeader title="Settings" tone="soft" />
+
+      <View className="gap-xs">
+        <SectionLabel>Account</SectionLabel>
+        <RowGroup>
+          <LinkRow
+            icon={UserIcon}
+            title={user?.name ?? ""}
+            description={user?.campus ?? "Edit profile"}
+            onPress={() => router.push("/settings/profile")}
+            divider
+          />
+          <LinkRow
+            icon={LetterIcon}
+            title="Email"
+            description={user?.email}
+            right={user?.emailVerified ? <LinkedChip /> : <UnverifiedChip />}
+            divider
+          />
+          <LinkRow
+            icon={KeyMinimalistic2Icon}
+            title="Password"
+            value="Change"
+            onPress={() => router.push("/settings/password")}
+          />
+        </RowGroup>
+      </View>
+
+      <View className="gap-xs">
+        <SectionLabel>Habits</SectionLabel>
+        <RowGroup>
+          <LinkRow
+            icon={ListCheckIcon}
+            title="My tracks"
+            value={planLabel}
+            onPress={() => router.push("/settings/tracks")}
+            divider
+          />
+          <LinkRow
+            icon={BellIcon}
+            title="Reminder time"
+            value={reminder}
+            onPress={() => router.push("/settings/reminder")}
+            divider
+          />
+          <LinkRow
+            icon={StopwatchIcon}
+            title="Default prayer timer"
+            value={formatMinutes(prayerMinutes)}
+            onPress={() => router.push("/prayer/settings")}
+            divider
+          />
+          {/* Fixed for now: the streak rules use GRACE_DAYS_PER_MONTH, so no arrow. */}
+          <LinkRow
+            icon={ShieldCheckIcon}
+            title="Grace days per month"
+            value={String(GRACE_DAYS_PER_MONTH)}
+            divider
+          />
+          <LinkRow
+            icon={BookIcon}
+            title="Bible version"
+            value="KJV"
+            onPress={() => router.push("/bible/downloads")}
+            divider
+          />
+          <LinkRow
+            icon={BellIcon}
+            title="Notifications"
+            value={anyNotifications ? "On" : "Off"}
+            onPress={() => router.push("/settings/notifications")}
+          />
+        </RowGroup>
+      </View>
+
+      <View className="gap-xs">
+        <SectionLabel>Appearance</SectionLabel>
+        <View
+          accessibilityRole="radiogroup"
+          className="flex-row gap-xs rounded-md border border-border-default bg-bg-card p-xs"
+        >
+          {THEMES.map((option) => (
+            <ThemeOption
+              key={option.id}
+              {...option}
+              selected={theme === option.id}
+              onPress={() => setTheme(option.id)}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View className="gap-xs">
+        <SectionLabel>Privacy</SectionLabel>
+        <RowGroup>
+          <LinkRow
+            icon={LockIcon}
+            title="Privacy"
+            description="Your journal stays on your phone. Not even Lamba can read it."
+            onPress={() =>
+              Alert.alert(
+                "Your privacy",
+                "Prayer points, notes and progress are saved on this phone only. Deleting your account wipes them.",
+              )
+            }
+          />
+        </RowGroup>
+      </View>
+
+      <Pressable
+        onPress={() => {
+          void cancelAllNotifications(); // no "Good morning, …" for a signed-out phone
+          signOut();
+        }}
+        accessibilityRole="button"
+        className="flex-row items-center justify-center gap-sm py-sm active:opacity-60"
+      >
+        <Logout2Icon size={20} color={rose} />
+        <Text className="font-sans-semibold text-[15px] text-accent-rose">Sign out</Text>
+      </Pressable>
+
+      <View className="items-center pb-sm">
+        <Text
+          onPress={() => router.push("/settings/delete-account")}
+          accessibilityRole="link"
+          suppressHighlighting
+          className="font-sans-semibold text-[14px] text-accent-rose underline"
+        >
+          Delete account
+        </Text>
+      </View>
+    </ScreenView>
+  );
+}
+
+function ThemeOption({
+  label,
+  icon: Icon,
+  selected,
+  onPress,
+}: {
+  label: string;
+  icon: typeof SunIcon;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const ink = useThemeColor("text-primary");
+  const white = useThemeColor("text-on-dark");
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      className={`flex-1 flex-row items-center justify-center gap-xs rounded-[14px] py-sm active:opacity-80 ${
+        selected ? "bg-brand-green-fill" : "bg-transparent"
+      }`}
+    >
+      <Icon size={18} color={selected ? white : ink} />
+      <Text
+        className={`font-sans-semibold text-label-m ${selected ? "text-text-on-dark" : "text-text-primary"}`}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function LinkedChip() {
+  const green = useThemeColor("chip-green-text");
+  return (
+    <View className="flex-row items-center gap-1 rounded-full bg-chip-green-bg px-2 py-[3px]">
+      <CheckCircleIcon size={14} color={green} />
+      <Text className="font-sans-semibold text-[11px] text-chip-green-text">Verified</Text>
+    </View>
+  );
+}
+
+function UnverifiedChip() {
+  return (
+    <View className="rounded-full bg-chip-orange-bg px-2 py-[3px]">
+      <Text className="font-sans-semibold text-[11px] text-chip-orange-text">Not verified</Text>
+    </View>
+  );
+}
