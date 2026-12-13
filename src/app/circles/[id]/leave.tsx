@@ -16,12 +16,9 @@ export default function LeaveCircleSheet() {
   if (!circle) return null;
 
   const heir = isOwner(circle) ? nextOwner(circle) : undefined;
-  const message =
-    circle.type === "church"
-      ? "You will stop getting updates from this church-wide circle. You can join again any time."
-      : `Your past ticks stay on the board, but you will stop getting nudges and testimonies.${
-          heir ? ` Owner role passes to ${heir.name}.` : ""
-        }`;
+  const message = `Your past ticks stay on the board, but you will stop getting nudges and testimonies.${
+    heir ? ` Owner role passes to ${heir.name}.` : ""
+  }`;
 
   const leave = () => {
     // Go back to the Circles tab first, so the circle screens don't flash "not found".

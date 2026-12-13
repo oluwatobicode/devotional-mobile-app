@@ -1,8 +1,9 @@
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
+import { UsersGroupRoundedIcon } from "@solar-icons/react-native/linear/users-group-rounded";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Lamb } from "@/components/Lamb";
@@ -11,6 +12,8 @@ import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { createdDate, daysBetween } from "@/components/prayer/helpers";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { type Circle, testimonyTitle } from "@/lib/circles";
+import { useCircles } from "@/stores/circles";
 import { useInbox } from "@/stores/inbox";
 import { usePrayer } from "@/stores/prayer";
 
@@ -21,9 +24,24 @@ export default function PrayerAnsweredScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const point = usePrayer((s) => s.points.find((p) => p.id === id));
   const markAnswered = usePrayer((s) => s.markAnswered);
+  const circles = useCircles((s) => s.circles);
+  const addTestimony = useCircles((s) => s.addTestimony);
+  const markPointRequestsAnswered = useCircles((s) => s.markPointRequestsAnswered);
   const prayer = useThemeColor("chip-orange-text");
+  const purple = useThemeColor("chip-purple-text");
+  const off = useThemeColor("border-default");
+  const on = useThemeColor("brand-green-fill");
+  const thumb = useThemeColor("bg-card");
 
   const [testimony, setTestimony] = useState(point?.testimony ?? "");
+
+  // "Share with <circle>": the circle this point was shared with, otherwise your first family circle.
+  const circle = id ? shareCircle(circles, id) : undefined;
+  const request = circle?.requests.find((r) => r.pointId === id);
+  // On by default the first time; when editing an answered point, on only if it was shared before.
+  const [share, setShare] = useState(
+    () => !point?.answeredAt || Boolean(circle?.testimonies.some((t) => t.pointId === id)),
+  );
 
   if (!point) {
     return (
@@ -48,6 +66,16 @@ export default function PrayerAnsweredScreen() {
       });
     }
     markAnswered(point.id, testimony);
+    if (circle && share) {
+      // Put it on the circle's testimony wall and mark the point's circle requests answered.
+      addTestimony(
+        circle.id,
+        testimonyTitle(point.text),
+        testimony.trim() || "God answered this prayer. Thank you for praying with me!",
+        point.id,
+      );
+      markPointRequestsAnswered(point.id);
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
@@ -82,13 +110,45 @@ export default function PrayerAnsweredScreen() {
 
       <TextField
         label="Your testimony (optional)"
-        helper="It helps you remember what God did."
+        helper={circle ? "It helps your circle remember what God did." : "It helps you remember what God did."}
         value={testimony}
         onChangeText={setTestimony}
         placeholder="e.g. Visa approved on Tuesday. Thank You, Lord!"
         returnKeyType="done"
         onSubmitEditing={save}
       />
+
+      {/* Figma 5.6: hidden when you're not in any circle you can post in. */}
+      {circle ? (
+        <View className="flex-row items-center gap-3 rounded-md bg-bg-card px-md py-3">
+          <UsersGroupRoundedIcon size={22} color={purple} />
+          <View className="flex-1 gap-0.5">
+            <Text className="font-sans-semibold text-label-m text-text-primary">Share with {circle.name}</Text>
+            <Text className="font-sans text-caption text-text-secondary">
+              {request && request.prayedCount > 0
+                ? `They prayed with you ${request.prayedCount} ${request.prayedCount === 1 ? "time" : "times"}`
+                : "Adds it to their testimony wall"}
+            </Text>
+          </View>
+          <Switch
+            value={share}
+            onValueChange={setShare}
+            trackColor={{ false: off, true: on }}
+            ios_backgroundColor={off}
+            thumbColor={thumb}
+            accessibilityLabel={`Share with ${circle.name}`}
+          />
+        </View>
+      ) : null}
     </ScreenView>
+  );
+}
+
+/** Where to share an answered point: a circle it was posted in, else the first family circle, else any. */
+function shareCircle(circles: Circle[], pointId: string) {
+  return (
+    circles.find((c) => c.requests.some((r) => r.pointId === pointId)) ??
+    circles.find((c) => c.type === "family") ??
+    circles[0]
   );
 }

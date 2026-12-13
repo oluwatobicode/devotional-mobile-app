@@ -118,7 +118,7 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenView>
-      <View className="h-7 flex-row items-center justify-between">
+      <View className="-my-2 h-11 flex-row items-center justify-between">
         <BackButton color={ink} onPress={back} />
         {/* With unread items: mark them all read. Once everything is read: clear the list. */}
         {items.length === 0 ? null : unread > 0 ? (

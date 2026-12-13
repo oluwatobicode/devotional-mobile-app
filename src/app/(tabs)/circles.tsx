@@ -14,13 +14,11 @@ import { TextLink } from "@/components/TextLink";
 import { SectionLabel } from "@/components/you/SectionLabel";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { FEATURED_CHURCH, formatCount } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
 // Figma 6.1 · Circles, and 11.9 · No circles yet
 export default function CirclesScreen() {
   const circles = useCircles((s) => s.circles);
-  // Skeleton (Figma 11.5) until circles have loaded.
   const ready = useHydrated(useCircles);
 
   if (!ready) return <CirclesSkeleton />;
@@ -31,7 +29,10 @@ export default function CirclesScreen() {
       <View className="gap-1">
         {/* "Syncing..." pill on the right while offline activity uploads (Figma 11.15). */}
         <View className="flex-row items-center justify-between">
-          <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">
+          <Text
+            accessibilityRole="header"
+            className="font-display text-display-l text-text-primary"
+          >
             Circles
           </Text>
           <SyncingIndicator />
@@ -43,27 +44,42 @@ export default function CirclesScreen() {
 
       <SectionLabel
         right={
-          <TextLink onPress={() => router.push("/circles/challenges")}>Challenges</TextLink>
+          <TextLink onPress={() => router.push("/circles/challenges")}>
+            Challenges
+          </TextLink>
         }
       >
         {`My circles · ${circles.length}`}
       </SectionLabel>
 
       {circles.map((circle) => (
-        <CircleCard key={circle.id} circle={circle} onPress={() => router.push(`/circles/${circle.id}`)} />
+        <CircleCard
+          key={circle.id}
+          circle={circle}
+          onPress={() => router.push(`/circles/${circle.id}`)}
+        />
       ))}
 
       {/* Two buttons side by side, so each one takes half the row. */}
       <View className="flex-row gap-sm">
         <View className="flex-1">
-          <Button label="Create circle" onPress={() => router.push("/circles/new")} />
+          <Button
+            label="Create circle"
+            onPress={() => router.push("/circles/new")}
+          />
         </View>
         <View className="flex-1">
-          <Button label="Join with code" variant="secondary" onPress={() => router.push("/circles/join")} />
+          <Button
+            label="Join with code"
+            variant="secondary"
+            onPress={() => router.push("/circles/join")}
+          />
         </View>
       </View>
 
-      <Notice>Circles see your ticks, not your journal. Your prayers stay private.</Notice>
+      <Notice>
+        Circles see your ticks, not your journal. Your prayers stay private.
+      </Notice>
     </TabScreen>
   );
 }
@@ -72,27 +88,38 @@ export default function CirclesScreen() {
 function EmptyCircles() {
   const ink = useThemeColor("text-on-accent");
   const onDark = useThemeColor("text-on-dark");
-  const church = FEATURED_CHURCH;
 
   return (
     <TabScreen>
-      <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">
+      <Text
+        accessibilityRole="header"
+        className="font-display text-display-l text-text-primary"
+      >
         Circles
       </Text>
       <View className="items-center gap-sm pt-md">
         <Lamb pose="waiting" height={190} decorative />
-        <Text className="font-display-bold text-heading-m text-text-primary">No circles yet</Text>
+        <Text className="font-display-bold text-heading-m text-text-primary">
+          No circles yet
+        </Text>
         <Text className="text-center font-sans text-body-m text-text-secondary">
-          Lamb is waiting for company. Start a circle with family, your cell group or a prayer partner, or join
-          with a code.
+          Lamb is waiting for company. Start a circle with family, your cell
+          group or a prayer partner, or join with a code.
         </Text>
       </View>
-      <Button label="Create circle" onPress={() => router.push("/circles/new")} />
-      <Button label="Join with code" variant="secondary" onPress={() => router.push("/circles/join")} />
+      <Button
+        label="Create circle"
+        onPress={() => router.push("/circles/new")}
+      />
+      <Button
+        label="Join with code"
+        variant="secondary"
+        onPress={() => router.push("/circles/join")}
+      />
 
-      {/* The church-wide circle is open to everyone, so we suggest it here. */}
+      {/* Ideas for a first circle: the Challenges grid (Figma 6.5). */}
       <Pressable
-        onPress={() => router.push({ pathname: "/circles/join/accept", params: { code: church.inviteCode } })}
+        onPress={() => router.push("/circles/challenges")}
         accessibilityRole="button"
         className="flex-row items-center gap-3 rounded-md bg-brand-ink p-[14px] active:opacity-80"
       >
@@ -100,9 +127,11 @@ function EmptyCircles() {
           <MegaphoneIcon size={22} color={ink} />
         </View>
         <View className="flex-1 gap-0.5">
-          <Text className="font-sans-semibold text-[15px] text-text-on-dark">{church.name} is on</Text>
+          <Text className="font-sans-semibold text-[15px] text-text-on-dark">
+            Start a challenge together
+          </Text>
           <Text className="font-sans text-caption text-alpha-white-85">
-            {formatCount(church.church?.prayedToday ?? 0)} people prayed today
+            21 Days of Prayer, Gospels in 30 days and more
           </Text>
         </View>
         <AltArrowRightIcon size={20} color={onDark} />

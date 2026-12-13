@@ -41,7 +41,7 @@ export default function WidgetPromptScreen() {
         </>
       }
     >
-      <View className="h-7 flex-row">
+      <View className="-my-2 h-11 flex-row">
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}

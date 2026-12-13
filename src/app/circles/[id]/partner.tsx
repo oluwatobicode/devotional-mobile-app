@@ -18,7 +18,7 @@ import { Avatar } from "@/components/you/Avatar";
 import { SectionLabel } from "@/components/you/SectionLabel";
 import today from "@/data/today.json";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { partnerOf } from "@/lib/circles";
+import { partnerOf, prayedTimes, prayedToday, sortRequests } from "@/lib/circles";
 import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
 
 // Figma 6.7 · Partner circle · prayer partner
@@ -41,6 +41,8 @@ export default function PrayerPartnerScreen() {
   if (!circle || !partner || !circle.partner) return <CircleMissing />;
 
   const info = circle.partner;
+  // Requests now live on the circle; this screen lists the ones your partner asked.
+  const partnerRequests = sortRequests(circle.requests.filter((r) => r.memberId === partner.id));
   const nudged = nudgedToday.includes(partner.id);
   const covered = coveredToday.includes(partner.id);
   // You can only stand in the gap for a partner who hasn't prayed yet today.
@@ -129,36 +131,42 @@ export default function PrayerPartnerScreen() {
       </Pressable>
 
       <SectionLabel>{`${partner.name}'s prayer requests`}</SectionLabel>
-      {info.requests.map((r) => (
-        <View key={r.id} className="flex-row items-center gap-3 rounded-md bg-bg-card p-md">
-          <View className="flex-1 gap-0.5">
-            <Text className="font-sans text-[15px] text-text-primary">{r.title}</Text>
-            {r.answered ? (
-              <View className="flex-row items-center gap-1">
-                <CheckCircleIcon size={12} color={green} />
-                <Text className="font-sans-semibold text-caption text-chip-green-text">Answered!</Text>
-              </View>
+      {partnerRequests.length === 0 ? (
+        <Text className="font-sans text-body-m text-text-secondary">No requests from {partner.name} yet.</Text>
+      ) : null}
+      {partnerRequests.map((r) => {
+        const done = prayedToday(r);
+        return (
+          <View key={r.id} className="flex-row items-center gap-3 rounded-md bg-bg-card p-md">
+            <View className="flex-1 gap-0.5">
+              <Text className="font-sans text-[15px] text-text-primary">{r.text}</Text>
+              {r.answeredAt ? (
+                <View className="flex-row items-center gap-1">
+                  <CheckCircleIcon size={12} color={green} />
+                  <Text className="font-sans-semibold text-caption text-chip-green-text">Answered!</Text>
+                </View>
+              ) : (
+                <Text className="font-sans text-caption text-text-secondary">{prayedTimes(r.prayedCount)}</Text>
+              )}
+            </View>
+            {r.answeredAt ? (
+              // Figma uses "Lamb · Love"; the closest pose we have is "happy".
+              <Lamb pose="happy" height={44} decorative />
             ) : (
-              <Text className="font-sans text-caption text-text-secondary">
-                You prayed {r.prayedCount} {r.prayedCount === 1 ? "time" : "times"}
-              </Text>
+              <Pressable
+                onPress={() => prayForRequest(circle.id, r.id)}
+                disabled={done}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: done }}
+                accessibilityLabel={done ? `You prayed for ${r.text} today` : `Pray for ${r.text}`}
+                className={`rounded-full bg-track-sermon px-lg py-2 ${done ? "opacity-60" : "active:opacity-80"}`}
+              >
+                <Text className="font-sans-semibold text-label-m text-text-on-fill">{done ? "Prayed" : "Pray"}</Text>
+              </Pressable>
             )}
           </View>
-          {r.answered ? (
-            // Figma uses "Lamb · Love"; the closest pose we have is "happy".
-            <Lamb pose="happy" height={44} decorative />
-          ) : (
-            <Pressable
-              onPress={() => prayForRequest(circle.id, r.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`Pray for ${r.title}`}
-              className="rounded-full bg-track-sermon px-lg py-2 active:opacity-80"
-            >
-              <Text className="font-sans-semibold text-label-m text-text-on-fill">Pray</Text>
-            </Pressable>
-          )}
-        </View>
-      ))}
+        );
+      })}
     </ScreenView>
   );
 }

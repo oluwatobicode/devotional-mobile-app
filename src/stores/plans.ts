@@ -36,6 +36,16 @@ function seed(): PlansData {
   };
 }
 
+/** Moves saved progress (and the active plan) from an old plan id to a new one. Other plans stay as they are. */
+function renamePlan(data: PlansData, from: string, to: string): PlansData {
+  const { [from]: old, ...started } = data.started ?? {};
+  return {
+    ...data,
+    started: old && !started[to] ? { ...started, [to]: old } : started,
+    activeId: data.activeId === from ? to : data.activeId,
+  };
+}
+
 const fresh = (): PlanProgress => ({ startedAt: new Date().toISOString(), done: [] });
 
 export const usePlans = create<PlansState>()(
@@ -61,6 +71,17 @@ export const usePlans = create<PlansState>()(
           return { started: rest, activeId };
         }),
     }),
-    { name: "lamba-plans", storage, version: 1, migrate: () => seed() },
+    {
+      name: "lamba-plans",
+      storage,
+      // Version 2 renamed the "cci-prayer-21" plan to "prayer-21-readings" (no church-wide circles).
+      version: 2,
+      migrate: (saved, version) => {
+        // Version 0 is from before plans were finished: start fresh.
+        if (version < 1) return seed() as PlansState;
+        const data = saved as PlansData;
+        return renamePlan(data, "cci-prayer-21", "prayer-21-readings") as PlansState;
+      },
+    },
   ),
 );

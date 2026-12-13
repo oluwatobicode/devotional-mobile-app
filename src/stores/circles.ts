@@ -5,12 +5,14 @@ import { addDays, dayKey } from "@/lib/dates";
 import {
   type Circle,
   type CircleChallenge,
+  type CircleRequest,
   type CircleNotify,
   type CircleType,
   findCircleByCode,
   ME,
   makeInviteCode,
   type Role,
+  seedCircle,
   seedCircles,
   weekStartKey,
 } from "@/lib/circles";
@@ -30,7 +32,7 @@ type CirclesData = {
   gapThanked: string[];
 };
 
-type NewCircle = { name: string; type: Exclude<CircleType, "church">; challenge: CircleChallenge | null };
+type NewCircle = { name: string; type: CircleType; challenge: CircleChallenge | null };
 
 type CirclesState = CirclesData & {
   /** Makes a circle you own and returns it (for the invite screen). */
@@ -47,13 +49,75 @@ type CirclesState = CirclesData & {
   nudge: (id: string, memberId: string) => void;
   standInGap: (id: string, memberId: string) => void;
   toggleAmen: (id: string, testimonyId: string) => void;
-  addTestimony: (id: string, answered: string, text: string) => void;
+  /**
+   * Adds your testimony to the top of the wall. Pass `pointId` when it comes from an answered
+   * prayer point: sharing the same point again updates that testimony instead of adding another.
+   */
+  addTestimony: (id: string, answered: string, text: string, pointId?: string) => void;
+  /** Posts your prayer request to the circle board. Returns the new request id. */
+  askForPrayer: (id: string, text: string, pointId?: string) => string;
+  /** "I prayed for this": counts once a day per request. */
   prayForRequest: (id: string, requestId: string) => void;
+  /** Marks one of your requests answered (keeps the first answered date). */
+  markRequestAnswered: (id: string, requestId: string) => void;
+  /** Marks every request linked to this prayer point answered, in all circles. */
+  markPointRequestsAnswered: (pointId: string) => void;
+  removeRequest: (id: string, requestId: string) => void;
   thankPartner: (id: string) => void;
 };
 
 function seed(): CirclesData {
   return { circles: seedCircles(), nudges: [], gaps: [], amens: [], gapThanked: [] };
+}
+
+/** Version 1 saved partner requests like this. */
+type OldPartnerRequest = { id: string; title: string; text: string; prayedCount: number; answered: boolean };
+
+/**
+ * Upgrades one circle saved by version 1: partner requests become circle requests (asked by the
+ * partner), and seed circles with no requests get the seed ones. Everything else is kept.
+ */
+function moveRequests(circle: Circle): Circle {
+  if (Array.isArray(circle.requests)) return circle; // already upgraded
+  const { requests: old = [], ...partner } = (circle.partner ?? {}) as Circle["partner"] & {
+    requests?: OldPartnerRequest[];
+  };
+  const now = new Date().toISOString();
+  let requests: CircleRequest[] = old.map((r) => ({
+    id: r.id,
+    memberId: circle.partner?.partnerId ?? "",
+    text: r.text,
+    createdAt: now,
+    prayedCount: r.prayedCount,
+    answeredAt: r.answered ? now : undefined,
+  }));
+  if (requests.length === 0) requests = seedCircle(circle.id)?.requests ?? [];
+  return { ...circle, requests, partner: circle.partner ? (partner as Circle["partner"]) : undefined };
+}
+
+/**
+ * Version 3: church-wide circles are gone. Drops any saved circle of type "church" and every
+ * nudge, gap, Amen and thank-you that points at one. Your other circles are kept as they are.
+ */
+function dropChurchCircles(data: CirclesData): CirclesData {
+  const removed = new Set(
+    (data.circles ?? []).filter((c) => (c.type as string) === "church").map((c) => c.id),
+  );
+  const keep = (a: MemberAction) => !removed.has(a.circleId);
+  return {
+    ...data,
+    circles: (data.circles ?? [])
+      .filter((c) => !removed.has(c.id))
+      // Older saves carried a `church` stats field on every circle: drop it too.
+      .map((c) => {
+        const { church: _church, ...rest } = c as Circle & { church?: unknown };
+        return rest as Circle;
+      }),
+    nudges: (data.nudges ?? []).filter(keep),
+    gaps: (data.gaps ?? []).filter(keep),
+    amens: (data.amens ?? []).filter((key) => !removed.has(key.split(":")[0])),
+    gapThanked: (data.gapThanked ?? []).filter((id) => !removed.has(id)),
+  };
 }
 
 /** Returns a new list with circle `id` changed by `change`. */
@@ -78,9 +142,10 @@ export const useCircles = create<CirclesState>()(
           challenge,
           members: [{ id: ME, name: "", color: "green", role: "doer", badge: "owner", doneToday: false, detail: "" }],
           testimonies: [],
+          requests: [],
           partner:
             type === "partner"
-              ? { partnerId: "", streak: 0, focus: "", todayTracks: [], requests: [] }
+              ? { partnerId: "", streak: 0, focus: "", todayTracks: [] }
               : undefined,
           notify: { finishes: true, nudges: true, evening: false },
         };
@@ -154,32 +219,87 @@ export const useCircles = create<CirclesState>()(
           };
         }),
 
-      addTestimony: (id, answered, text) =>
+      addTestimony: (id, answered, text, pointId) =>
+        set((s) => ({
+          circles: updateCircle(s.circles, id, (c) => {
+            // Shared this prayer point before: update that testimony.
+            if (pointId && c.testimonies.some((t) => t.pointId === pointId)) {
+              return {
+                ...c,
+                testimonies: c.testimonies.map((t) => (t.pointId === pointId ? { ...t, answered, text } : t)),
+              };
+            }
+            const testimony = {
+              id: `t-${Date.now()}`,
+              memberId: ME,
+              date: new Date().toISOString(),
+              answered,
+              text,
+              amens: 0,
+              pointId,
+            };
+            return { ...c, testimonies: [testimony, ...c.testimonies] };
+          }),
+        })),
+
+      askForPrayer: (id, text, pointId) => {
+        // Add the circle id so two circles posted in the same millisecond get different ids.
+        const request: CircleRequest = {
+          id: `r-${Date.now()}-${id}`,
+          memberId: ME,
+          text: text.trim(),
+          createdAt: new Date().toISOString(),
+          prayedCount: 0,
+          pointId,
+        };
+        set((s) => ({
+          circles: updateCircle(s.circles, id, (c) => ({ ...c, requests: [request, ...c.requests] })),
+        }));
+        return request.id;
+      },
+
+      prayForRequest: (id, requestId) =>
+        set((s) => {
+          const today = dayKey(new Date());
+          return {
+            circles: updateCircle(s.circles, id, (c) => ({
+              ...c,
+              requests: c.requests.map((r) =>
+                // Already prayed today: nothing changes.
+                r.id === requestId && r.prayedByMe !== today
+                  ? { ...r, prayedCount: r.prayedCount + 1, prayedByMe: today }
+                  : r,
+              ),
+            })),
+          };
+        }),
+
+      markRequestAnswered: (id, requestId) =>
         set((s) => ({
           circles: updateCircle(s.circles, id, (c) => ({
             ...c,
-            testimonies: [
-              { id: `t-${Date.now()}`, memberId: ME, date: new Date().toISOString(), answered, text, amens: 0 },
-              ...c.testimonies,
-            ],
+            requests: c.requests.map((r) =>
+              r.id === requestId ? { ...r, answeredAt: r.answeredAt ?? new Date().toISOString() } : r,
+            ),
           })),
         })),
 
-      prayForRequest: (id, requestId) =>
+      markPointRequestsAnswered: (pointId) =>
         set((s) => ({
-          circles: updateCircle(s.circles, id, (c) =>
-            c.partner
-              ? {
-                  ...c,
-                  partner: {
-                    ...c.partner,
-                    requests: c.partner.requests.map((r) =>
-                      r.id === requestId ? { ...r, prayedCount: r.prayedCount + 1 } : r,
-                    ),
-                  },
-                }
-              : c,
-          ),
+          circles: s.circles.map((c) => ({
+            ...c,
+            requests: c.requests.map((r) =>
+              r.pointId === pointId ? { ...r, answeredAt: r.answeredAt ?? new Date().toISOString() } : r,
+            ),
+          })),
+        })),
+
+      removeRequest: (id, requestId) =>
+        set((s) => ({
+          circles: updateCircle(s.circles, id, (c) => ({
+            ...c,
+            requests: c.requests.filter((r) => r.id !== requestId),
+          })),
         })),
 
       thankPartner: (id) =>
@@ -188,9 +308,19 @@ export const useCircles = create<CirclesState>()(
     {
       name: "lamba-circles",
       storage,
-      // Bump `version` when the saved shape changes. Old saved data is replaced by `migrate`.
-      version: 1,
-      migrate: () => seed(),
+      // Bump `version` when the saved shape changes, and teach `migrate` to upgrade old data.
+      // Version 2 moved prayer requests from `partner.requests` to `circle.requests`.
+      // Version 3 removed church-wide circles.
+      version: 3,
+      migrate: (saved, version) => {
+        // Version 0 is from before circles were finished: start fresh.
+        if (version < 1) return seed() as CirclesState;
+        let data = saved as CirclesData;
+        // Each step upgrades one version, so 1 → 3 runs both and 2 → 3 runs only the last.
+        if (version < 2) data = { ...data, circles: data.circles.map(moveRequests) };
+        if (version < 3) data = dropChurchCircles(data);
+        return data as CirclesState;
+      },
     },
   ),
 );

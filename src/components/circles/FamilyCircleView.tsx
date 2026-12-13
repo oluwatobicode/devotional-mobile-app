@@ -13,6 +13,7 @@ import { type Circle, doneCount, ME, type Member } from "@/lib/circles";
 import { useCircles, useGaps, useNudgedToday } from "@/stores/circles";
 import { ChallengeHeader } from "./ChallengeHeader";
 import { RoleChip } from "./Chip";
+import { CircleRequests } from "./CircleRequests";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
@@ -64,6 +65,8 @@ export function FamilyCircleView({ circle }: { circle: Circle }) {
           />
         ))}
       </View>
+
+      <CircleRequests circle={circle} />
 
       <Pressable
         onPress={() => router.push(`/circles/${circle.id}/testimonies`)}

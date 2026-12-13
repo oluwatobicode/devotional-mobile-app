@@ -2,8 +2,6 @@ import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { FireIcon } from "@solar-icons/react-native/bold/fire";
 import { AltArrowRightIcon } from "@solar-icons/react-native/linear/alt-arrow-right";
 import { CalendarIcon } from "@solar-icons/react-native/linear/calendar";
-import { ChatRoundLineIcon } from "@solar-icons/react-native/linear/chat-round-line";
-import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import { HeartIcon } from "@solar-icons/react-native/linear/heart";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
@@ -14,6 +12,7 @@ import { Avatar } from "@/components/you/Avatar";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { type Circle, challengeDay, partnerOf } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
+import { CircleRequests } from "./CircleRequests";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
@@ -23,14 +22,11 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
   const partner = partnerOf(circle);
   const info = circle.partner;
   const thanked = useCircles((s) => s.gapThanked.includes(circle.id));
-  const prayForRequest = useCircles((s) => s.prayForRequest);
   const ink = useThemeColor("brand-ink");
   const flame = useThemeColor("deco-flame");
   const warn = useThemeColor("text-warn");
-  const purple = useThemeColor("chip-purple-text");
   const secondary = useThemeColor("text-secondary");
   const onFill = useThemeColor("text-on-fill");
-  const textInk = useThemeColor("text-primary");
 
   // A partner circle you just made has nobody else in it yet.
   if (!partner || !info) {
@@ -49,7 +45,6 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
   const challenge = circle.challenge;
   const day = challenge ? challengeDay(challenge) : 0;
   const meDone = me.isDone(circle);
-  const request = info.requests.find((r) => !r.answered);
 
   return (
     <>
@@ -131,28 +126,7 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
         </View>
       ) : null}
 
-      {request ? (
-        <View className="gap-sm rounded-md bg-chip-purple-bg p-md">
-          <View className="flex-row items-center gap-xs">
-            <ChatRoundLineIcon size={16} color={purple} />
-            <Text className="font-sans-semibold text-[13px] text-chip-purple-text">
-              {partner.name}&apos;s prayer request
-            </Text>
-          </View>
-          <Text className="font-sans text-[16px] leading-[22px] text-text-primary">“{request.text}”</Text>
-          <Pressable
-            onPress={() => prayForRequest(circle.id, request.id)}
-            accessibilityRole="button"
-            className="flex-row items-center gap-xs self-start rounded-full bg-bg-card px-md py-2 active:opacity-70"
-          >
-            <HandHeartIcon size={18} color={textInk} />
-            <Text className="font-sans-semibold text-[13px] text-text-primary">I prayed for this</Text>
-          </Pressable>
-          <Text className="font-sans text-caption text-text-secondary">
-            Prayed {request.prayedCount} {request.prayedCount === 1 ? "time" : "times"} so far
-          </Text>
-        </View>
-      ) : null}
+      <CircleRequests circle={circle} />
 
       <Pressable
         onPress={() => router.push(`/circles/${circle.id}/partner`)}

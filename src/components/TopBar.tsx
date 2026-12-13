@@ -25,13 +25,14 @@ export function TopBar({ step, title, variant = "back", right, onPress }: TopBar
   const isClose = variant === "close";
 
   return (
-    <View className={`h-7 flex-row items-center gap-md ${isClose ? "justify-between" : ""}`}>
+    // 44px tall so the whole button is tappable on Android (taps outside a parent's bounds are
+    // ignored there), with -8px margins so it still takes 28px of the page.
+    <View className={`-my-2 h-11 flex-row items-center gap-md ${isClose ? "justify-between" : ""}`}>
       <Pressable
         onPress={goBack}
-        hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel={isClose ? "Close" : "Go back"}
-        className="active:opacity-60"
+        className="size-11 justify-center active:opacity-60"
       >
         {isClose ? (
           <CloseCircleIcon size={26} color={ink} />

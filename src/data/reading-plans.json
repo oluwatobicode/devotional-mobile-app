@@ -203,6 +203,7 @@
     "description": "One chapter a day for practical wisdom: money, words, work and friendship.",
     "minutes": 5,
     "readers": 1940,
+    "challenge": "proverbs-31",
     "days": [
       {
         "book": "PRO",
@@ -564,17 +565,16 @@
     ]
   },
   {
-    "id": "cci-prayer-21",
-    "title": "CCI 21 Days of Prayer readings",
+    "id": "prayer-21-readings",
+    "title": "21 Days of Prayer readings",
     "icon": "fire",
     "color": "track-bible",
     "tone": "blue",
-    "summary": "Readings for the church-wide 21 days of prayer.",
-    "description": "A chapter about prayer for each day of the church-wide fast. Read it, then pray with your circle.",
+    "summary": "A chapter about prayer for 21 days.",
+    "description": "A chapter about prayer for each day of a 21-day prayer challenge. Read it, then pray, alone or with your circle.",
     "minutes": 5,
-    "meta": "with the church-wide circle",
-    "tag": "Church-wide",
-    "circleId": "cci21",
+    "tag": "Prayer",
+    "challenge": "prayer-21",
     "days": [
       {
         "book": "PSA",

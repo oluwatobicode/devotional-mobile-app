@@ -20,10 +20,12 @@ type ChallengePickerProps = {
 /** List of challenges, "No challenge", and the daily minutes for prayer challenges. */
 export function ChallengePicker({ value, onChange, minutes, onMinutesChange }: ChallengePickerProps) {
   const selected = value ? findChallenge(value) : undefined;
+  // Started from a tile on Challenges (6.5) that isn't in the short list: show it at the top.
+  const ids = selected && !PICKER_IDS.includes(selected.id) ? [selected.id, ...PICKER_IDS] : PICKER_IDS;
 
   return (
     <View className="gap-sm">
-      {PICKER_IDS.map((id) => {
+      {ids.map((id) => {
         const c = findChallenge(id)!;
         const style = CHALLENGE_COLORS[c.color];
         return (

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "lamb-app",
+    "name": "Lamba",
     "slug": "lamb-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,11 @@
     "scheme": "lambapp",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.treasure.lamba",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.treasure.lamba",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

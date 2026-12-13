@@ -1,19 +1,16 @@
-import { FireIcon } from "@solar-icons/react-native/bold/fire";
 import { AltArrowRightIcon } from "@solar-icons/react-native/linear/alt-arrow-right";
 import { HomeSmileIcon } from "@solar-icons/react-native/linear/home-smile";
-import { MegaphoneIcon } from "@solar-icons/react-native/linear/megaphone";
 import { UsersGroupRoundedIcon } from "@solar-icons/react-native/linear/users-group-rounded";
 import { Pressable, Text, View } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { type Circle, challengeDay, doneCount, formatCount, ME, memberName, partnerOf } from "@/lib/circles";
+import { type Circle, challengeDay, doneCount, ME, memberName, partnerOf } from "@/lib/circles";
 import { Chip } from "./Chip";
 import { AvatarStack } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
-/** One circle in the Circles list (Figma "Circle card": Family, Church-wide, Partner). */
+/** One circle in the Circles list (Figma "Circle card": Family / friends, Partner). */
 export function CircleCard({ circle, onPress }: { circle: Circle; onPress: () => void }) {
-  if (circle.type === "church") return <ChurchCard circle={circle} onPress={onPress} />;
   if (circle.type === "partner") return <PartnerCard circle={circle} onPress={onPress} />;
   return <GroupCard circle={circle} onPress={onPress} />;
 }
@@ -62,44 +59,6 @@ function GroupCard({ circle, onPress }: CardProps) {
         </Text>
         {circle.challenge ? (
           <Chip label={`Day ${challengeDay(circle.challenge)} of ${circle.challenge.totalDays}`} />
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-function ChurchCard({ circle, onPress }: CardProps) {
-  const ink = useThemeColor("text-on-accent");
-  const onDark = useThemeColor("text-on-dark");
-  const flame = useThemeColor("track-prayer");
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="gap-3 rounded-md bg-brand-ink p-4 active:opacity-80"
-    >
-      <View className="flex-row items-center gap-3">
-        <View className="size-11 items-center justify-center rounded-sm bg-track-prayer">
-          <MegaphoneIcon size={23} color={ink} />
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text numberOfLines={1} className="font-sans-bold text-heading-s text-text-on-dark">
-            {circle.name}
-          </Text>
-          <Text className="font-sans text-caption text-alpha-white-85">
-            Church-wide · {circle.church?.reach.toLowerCase() ?? "all campuses"}
-          </Text>
-        </View>
-        <AltArrowRightIcon size={20} color={onDark} />
-      </View>
-      <View className="flex-row items-center gap-2">
-        <FireIcon size={16} color={flame} />
-        <Text className="flex-1 font-sans-semibold text-[13px] text-text-on-dark">
-          {formatCount(circle.church?.prayedToday ?? 0)} prayed today
-        </Text>
-        {circle.challenge ? (
-          <Chip label={`Day ${challengeDay(circle.challenge)} of ${circle.challenge.totalDays}`} tone="prayer" />
         ) : null}
       </View>
     </Pressable>

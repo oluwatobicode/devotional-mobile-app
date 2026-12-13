@@ -34,7 +34,6 @@ export default function CircleSettingsScreen() {
   if (!circle) return <CircleMissing />;
 
   const owner = isOwner(circle);
-  const isChurch = circle.type === "church";
   const { doers, supporters } = roleCounts(circle);
   const daysLeft = inviteDaysLeft(circle);
 
@@ -97,22 +96,19 @@ export default function CircleSettingsScreen() {
         </RowGroup>
       </View>
 
-      {/* Church-wide circles show totals only, so there is no member list to manage. */}
-      {isChurch ? null : (
-        <View className="gap-xs">
-          <SectionLabel>People</SectionLabel>
-          <RowGroup>
-            <LinkRow
-              icon={UsersGroupRoundedIcon}
-              title="Members & roles"
-              description={`${circle.members.length} members · ${doers} ${doers === 1 ? "Doer" : "Doers"}, ${supporters} ${
-                supporters === 1 ? "Supporter" : "Supporters"
-              }`}
-              onPress={() => router.push(`/circles/${circle.id}/members`)}
-            />
-          </RowGroup>
-        </View>
-      )}
+      <View className="gap-xs">
+        <SectionLabel>People</SectionLabel>
+        <RowGroup>
+          <LinkRow
+            icon={UsersGroupRoundedIcon}
+            title="Members & roles"
+            description={`${circle.members.length} members · ${doers} ${doers === 1 ? "Doer" : "Doers"}, ${supporters} ${
+              supporters === 1 ? "Supporter" : "Supporters"
+            }`}
+            onPress={() => router.push(`/circles/${circle.id}/members`)}
+          />
+        </RowGroup>
+      </View>
 
       <View className="gap-xs">
         <SectionLabel>Notifications</SectionLabel>

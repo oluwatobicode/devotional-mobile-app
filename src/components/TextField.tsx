@@ -63,7 +63,12 @@ export function TextField({
             setFocused(false);
             onBlur?.(e); // react-hook-form needs this to know the field was touched
           }}
-          className="h-[52px] flex-1 font-sans text-[16px] text-text-primary"
+          // A multi-line field grows with its text and keeps space above the first line;
+          // without padding, iOS puts the first line right against the top border.
+          textAlignVertical={inputProps.multiline ? "top" : "center"}
+          className={`flex-1 font-sans text-[16px] text-text-primary ${
+            inputProps.multiline ? "min-h-[96px] pb-[14px] pt-[14px] leading-[22px]" : "h-[52px]"
+          }`}
         />
 
         {secureTextEntry ? (

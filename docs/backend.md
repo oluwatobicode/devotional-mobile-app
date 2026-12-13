@@ -12,6 +12,31 @@ Priority order:
 
 ---
 
+## What changed in the app (December 2026)
+
+A summary of what was built since this document was first written, and what each change means for the backend. Details are in the sections below.
+
+| Change in the app                                                                                                                                                                                             | What the backend needs                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Book IDs are now USFM codes** (`GEN`, `JHN`, `1CO`…) everywhere: URLs, saved reading, highlights, bookmarks. Old saved data is converted on the phone.                                                      | Store and return USFM codes only. See section 3.                                                                                        |
+| **Sermons play inside the app** with the official YouTube embed. "Open in YouTube" is now a small link.                                                                                                       | Only sync videos that allow embedding (`status.embeddable`). See 1.1.                                                                   |
+| **My prayers**: add with a suggested verse, answered prayers with testimony, journal, one screen per prayer point.                                                                                            | Prayer points gain `createdAt`, `answeredAt`, `testimony`; sessions gain `pointIds`. See section 3.                                     |
+| **Circles** (all of Figma 6–7): create, join with a code, roles, nudge, stand in the gap, partner, testimony wall, settings (no church-wide circles: small, invite-only).                                     | Circle endpoints. See "Circles: data shapes the app uses today".                                                                        |
+| **Circle prayer requests**: ask a circle to pray, share a prayer point with a circle, share an answered prayer to the testimony wall, manage your own requests.                                               | Request endpoints + push events. See "Circle prayer requests".                                                                          |
+| **No church-wide circles** (decision, Dec 2026): circles are small and invite-only; joining is by code only. Saved church circles are removed on the phone (circles data version 3; reading plans version 2). | Don't build public circle listing or church totals. Enforce the size limits in "Invites".                                               |
+| **New challenge** `proverbs-31` (Proverbs in a month), so the Challenges screen has 6.                                                                                                                        | Include it in the challenge list. See "Challenges".                                                                                     |
+| **Who gets credit for praying** is now defined.                                                                                                                                                               | Enforce the rules in "Counting rules" on the server.                                                                                    |
+| **Notifications**: tapping one opens the right screen; local streak-at-risk alert at 8 pm; badges and answered prayers appear in the inbox.                                                                   | Push for everything involving other people. See "Push notifications".                                                                   |
+| **Notifications inbox** (Figma 12.1–12.3).                                                                                                                                                                    | `GET /me/inbox` with the same item shape. See section 3.                                                                                |
+| **Verse of the day** screen (2.12).                                                                                                                                                                           | Later: personal word of the day. See that section.                                                                                      |
+| **Reading plans and Downloads** (3.12–3.14).                                                                                                                                                                  | Plans list + per-user progress. See section 3.                                                                                          |
+| **Monthly recap, Year in review, Dress up Lamb** (8.5–8.17).                                                                                                                                                  | Recap numbers can be computed on the phone today; the server can take over later. Wardrobe choice syncs with the rest of the user data. |
+| **States**: Day 1, offline, loading, sync toast, force update, maintenance.                                                                                                                                   | `GET /app-status`. See "App status".                                                                                                    |
+| **Home-screen widgets** (9.1–9.5, `expo-widgets`).                                                                                                                                                            | Nothing: widgets read data the app saves on the phone.                                                                                  |
+| **App identity**: name "Lamba", bundle ID / package `com.treasure.lamba`, scheme `lambapp://`.                                                                                                                | Use these for push credentials, deep links and store links.                                                                             |
+
+---
+
 ## 1. Sermons
 
 ### 1.1 Sync job (cron)
@@ -51,6 +76,8 @@ The app only has the first 100 bundled in `src/data/sermons.json`. The backend s
 
 - **Remove videos** that leave the playlist (soft delete, so old notes still have a title to show).
 - **Skip** private or deleted videos and Shorts.
+
+**Embedding:** the app plays sermons inside the app with YouTube's embed player. A video whose owner turned off "Allow embedding" fails there (the app then offers YouTube or the notes). Request `status` in `videos.list` and skip, or flag, videos where `status.embeddable` is `false`. Ask the church to keep embedding on.
 
 ### 1.2 Sermon shape
 
@@ -129,16 +156,20 @@ Planned sign-in options: Google and Apple (Figma 1.6). Error messages are shown 
 
 Today all of this lives only on the phone (Zustand stores persisted to AsyncStorage). Syncing it means a user keeps their streak, notes and highlights after a reinstall or on a new phone. Times are ISO strings; days are local calendar days as `"YYYY-MM-DD"`.
 
-| Data                       | App store     | Shape                                                                                                                                                                       |
-| -------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Daily plan & reminder time | `preferences` | `{ tracks: ("bible"\|"prayer"\|"sermons")[], quietTime: "morning"\|"afternoon"\|"evening" }`                                                                                |
-| What was done each day     | `progress`    | `done: { "2026-12-10": ["bible","prayer"] }`, `graceUsed: ["2026-12-10"]`                                                                                                   |
-| Bible reading              | `bible`       | `read: { "genesis": [1,2,3] }`, `current: { book, chapter }`, `recent: { book, chapter, at }[]`                                                                             |
-| Highlights & bookmarks     | `bible`       | `highlights: { book, chapter, verse, color, at }[]` (color is one of `tint-prayer`, `tint-green`, `tint-bible`, `tint-sermon`); `bookmarks: { book, chapter, verse, at }[]` |
-| Prayer                     | `prayer`      | `settings: { minutes, splitRounds, gentleBell, keepScreenOn }`, `points: { id, text, verses: { ref, suggested }[] }[]`, `sessions: { date, minutes, points, note }[]`       |
-| Sermons                    | `sermons`     | `watched: { [sermonId]: at }`, `notes: { [sermonId]: { stoodOut, verses[], action, updatedAt } }`, `positions: { [sermonId]: seconds }`                                     |
-| Settings                   | `settings`    | `theme`, `avatar`, `notifications: { dailyReminder, streakAlerts, circleActivity }`                                                                                         |
-| Milestones seen            | `milestones`  | `shown: (7\|30\|100)[]`                                                                                                                                                     |
+| Data                       | App store     | Shape                                                                                                                                                                                                                                                     |
+| -------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily plan & reminder time | `preferences` | `{ tracks: ("bible"\|"prayer"\|"sermons")[], quietTime: "morning"\|"afternoon"\|"evening" }`                                                                                                                                                              |
+| What was done each day     | `progress`    | `done: { "2026-12-10": ["bible","prayer"] }`, `graceUsed: ["2026-12-10"]`                                                                                                                                                                                 |
+| Bible reading              | `bible`       | `read: { "GEN": [1,2,3] }`, `current: { book, chapter }`, `recent: { book, chapter, at }[]`                                                                                                                                                               |
+| Highlights & bookmarks     | `bible`       | `highlights: { book, chapter, verse, color, at }[]` (color is one of `tint-prayer`, `tint-green`, `tint-bible`, `tint-sermon`); `bookmarks: { book, chapter, verse, at }[]`                                                                               |
+| Prayer                     | `prayer`      | `settings: { minutes, splitRounds, gentleBell, keepScreenOn }`, `points: { id, text, verses: { ref, suggested }[], createdAt?, answeredAt?, testimony? }[]` (no `answeredAt` = still active), `sessions: { date, minutes, points, note, pointIds? }[]`    |
+| Sermons                    | `sermons`     | `watched: { [sermonId]: at }`, `notes: { [sermonId]: { stoodOut, verses[], action, updatedAt } }`, `positions: { [sermonId]: seconds }`                                                                                                                   |
+| Settings                   | `settings`    | `theme`, `avatar`, `notifications: { dailyReminder, streakAlerts, circleActivity }`                                                                                                                                                                       |
+| Milestones seen            | `milestones`  | `shown: (7\|30\|100)[]`, `askedNotifications: boolean`, `offeredWidget?: boolean`                                                                                                                                                                         |
+| Reading plans              | `plans`       | `activeId: string \| null`, `started: { [planId]: { startedAt, done: number[] } }` (days ticked; a day also counts as done when all its chapters are in `bible.read`)                                                                                     |
+| Inbox                      | `inbox`       | `readIds: string[]`, `dismissedIds: string[]`, `local: { id, title, body, href, icon?, avatar?: { letter, color }, createdAt }[]` (items made on the phone, e.g. badges; `createdAt` in ms). Server items: same fields plus `kind?: "invite"` and `read`. |
+| Dress up Lamb              | `wardrobe`    | `wearing: string[]` (at most one item each for head, face and neck)                                                                                                                                                                                       |
+| Circles                    | `circles`     | See "Circles: data shapes the app uses today". Circle data belongs on the server, not in the per-user state sync.                                                                                                                                         |
 
 Book IDs are the standard USFM codes, the same ones YouVersion uses: `GEN`, `1SA`, `SNG`, `JHN`. A verse is stored as `{ book: "JHN", chapter: 3, verse: 16 }`, which is `JHN.3.16` in YouVersion. The list is in `src/data/bible-books.ts`.
 
@@ -152,14 +183,41 @@ Book IDs are the standard USFM codes, the same ones YouVersion uses: `GEN`, `1SA
 
 ---
 
-## 4. Later features (not built in the app yet)
+## 4. Counting rules (who gets credit)
 
-Figma already has these screens, so they will need endpoints:
+These are the rules the app follows today, written so the server can enforce the same ones. **A prayer only ever counts for the person who prayed.**
 
-- **Circles & challenges** (Figma section 6–7): circles, members and roles, invite codes, challenges, partner check-ins, and the testimony wall.
-- **Notifications inbox** (12.1).
-- **Push notifications:** streak alerts and circle activity. The daily reminder is a local notification on the phone, so it doesn't need the server.
-- **Reading plans** (3.12–3.13) and the verse of the day.
+**When you finish a prayer session** (tap "Amen — mark as done" on the prayer timer):
+
+1. **You:** Prayer is ticked for today. That feeds your streak, your Today screen, your plan, the widgets and your recap. The session (minutes, points prayed, "God said" note) goes to _your_ journal and is private.
+2. **Your circles:** in every circle whose challenge is a prayer challenge, your row shows "Done", and the "3 of 5 done" count includes you. One session counts for all your prayer circles at once; you don't pray separately per circle. Reading challenges look at your Bible tick instead.
+3. **Nobody else:** finishing your own prayer never marks another member done, and never adds to their streak.
+4. **Privacy:** circles see only your tick (done / not yet). They never see your prayer points, your journal or your notes, unless you share a point as a circle prayer request.
+
+**Stand in the gap** (praying for a member who hasn't prayed today):
+
+- It covers _that member_ for today: their row shows done and the circle's shared streak survives. It doesn't change their personal streak.
+- It is limited (`standInGapPerWeek`, 1 by default) per person per circle per week.
+- The prayer you pray while standing in the gap also counts as _your_ prayer for today, because you did pray.
+- **Server rule:** only record the cover when the gap prayer session is actually finished. (Today the app marks the cover when the button is tapped, before the session; see the note below.)
+
+**"I prayed for this" on a circle prayer request:** adds 1 to that request's `prayedCount`, at most once per member per request per day. It doesn't tick your Prayer for the day; only a prayer session does.
+
+**Known gaps in the app today:**
+
+- Stand in the gap marks the member covered as soon as you tap it, even if you then close the prayer timer without finishing.
+- Other members' ticks are demo data until circles come from the server.
+
+---
+
+## 5. Not built yet
+
+- **Real multi-user circles:** everything in Circles currently lives on one phone.
+- **Push notifications:** designed (see below), not wired.
+- **YouVersion translations** through the backend (the bundled KJV stays as the offline fallback).
+- **Sync** of all the user data in section 3.
+- **Personal word of the day** from the server.
+- **Later:** an admin dashboard for church-run challenges (create a big challenge, invite people by email). Not planned for launch; circles are small and invite-only.
 
 ---
 
@@ -208,16 +266,16 @@ Circles (Figma 6–7) now run on fake data: `src/data/circles.json`, loaded into
 Circle {
   id: string
   name: string
-  type: "family" | "group" | "partner" | "church"
+  type: "family" | "group" | "partner"   // small, invite-only circles (no church-wide circles)
   inviteCode: string            // "LAMBA-7Q2K": "LAMBA-" + 4 of A–Z/2–9 (no 0/O/1/I/L)
   inviteExpiresOn: "YYYY-MM-DD" // codes last 7 days
   maxMembers: number            // 12, or 2 for partner circles
   standInGapPerWeek: number     // how many times you can cover someone each week (1)
   challenge: { id, label, rule, minutes?, startedOn: "YYYY-MM-DD", totalDays } | null
   members: { id, name, color, role: "doer" | "supporter", badge?: "owner" | "admin", doneToday, detail }[]
-  testimonies: { id, memberId, date (ISO), answered, text, amens }[]
-  church?: { organisation, reach, dates, prayedToday, joined, minutesPrayed, focus, verses: string[] }  // church-wide: totals only, no board
-  partner?: { partnerId, streak, focus, todayTracks: string[], requests: { id, title, text, prayedCount, answered }[], stoodInGap?: { note } }
+  testimonies: { id, memberId, date (ISO), answered, text, amens, pointId? }[]
+  requests: CircleRequest[]     // see "Circle prayer requests" below
+  partner?: { partnerId, streak, focus, todayTracks: string[], stoodInGap?: { note } }
   notify: { finishes, nudges, evening }  // per-user notification switches for this circle
 }
 ```
@@ -227,8 +285,58 @@ Kept only on the phone today (per user): `nudges` and `gaps` as `{ circleId, mem
 Notes for the API:
 
 - **Your own tick** on a board is not stored in the circle: the app reads it from `progress.done` (prayer challenges use the `prayer` track, reading challenges use `bible`). The server would need each member's daily done state to build boards.
-- **Church-wide circles** need only totals (`prayedToday`, `joined`, `minutesPrayed`), never other members' ticks.
-- **Endpoints the screens map to:** `GET /circles` (list), `GET /circles/:id`, `POST /circles` (create, returns `inviteCode`), `GET /invites/:code` (look up before joining: 404 → "code didn't work", full → "circle is full"), `POST /invites/:code/accept { role }`, `PATCH /circles/:id` (name, challenge), `PATCH /circles/:id/members/:memberId { role }`, `DELETE /circles/:id/members/:memberId` (remove, or leave when it's you), `DELETE /circles/:id` (owner only), `POST /circles/:id/nudges { memberId }`, `POST /circles/:id/gaps { memberId }`, `POST /circles/:id/testimonies`, `POST /circles/:id/testimonies/:tid/amen` (toggle), `POST /circles/:id/requests/:rid/prayed`.
+- **No church-wide circles.** Store version 3 removed the `"church"` type: the app's `migrate` drops any saved church circle (and nudges, gaps, Amens pointing at it) and keeps everything else. The reading plan once linked to it is now `prayer-21-readings` (was `cci-prayer-21`, renamed in `lamba-plans` version 2).
+- **Endpoints the screens map to:** `GET /circles` (list), `GET /circles/:id`, `POST /circles` (create, returns `inviteCode`), `GET /invites/:code` (look up before joining: 404 → "code didn't work", full → "circle is full"), `POST /invites/:code/accept { role }`, `PATCH /circles/:id` (name, challenge), `PATCH /circles/:id/members/:memberId { role }`, `DELETE /circles/:id/members/:memberId` (remove, or leave when it's you), `DELETE /circles/:id` (owner only), `POST /circles/:id/nudges { memberId }`, `POST /circles/:id/gaps { memberId }`, `POST /circles/:id/testimonies`, `POST /circles/:id/testimonies/:tid/amen` (toggle). Prayer requests: see below.
+
+### Challenges
+
+The app ships this list in `src/data/circles.json` (`challenges`). A circle runs at most one challenge at a time. `kind` decides which daily tick counts: `prayer` uses the Prayer tick, `reading` uses the Bible tick. The server can serve the same list from `GET /challenges` later.
+
+| id            | Title               | kind    | days | Rule                       |
+| ------------- | ------------------- | ------- | ---- | -------------------------- |
+| `prayer-21`   | 21 Days of Prayer   | prayer  | 21   | Pray 30 min daily          |
+| `gospels-30`  | Gospels in 30 days  | reading | 30   | Read 3 chapters daily      |
+| `psalms-7`    | 7 days of Psalms    | reading | 7    | Read 1 psalm daily         |
+| `fasting-7`   | Fasting & prayer    | prayer  | 7    | Fast and pray 30 min daily |
+| `bible-year`  | Bible in a year     | reading | 365  | Read 4 chapters daily      |
+| `thanks-40`   | 40 days of thanks   | prayer  | 40   | Write 1 thank-you daily    |
+| `proverbs-31` | Proverbs in a month | reading | 31   | Read 1 chapter daily       |
+
+### Invites (small, invite-only circles)
+
+- Every circle has an invite code like `LAMBA-7Q2K`. Codes are the only way in: there is no public list or search of circles.
+- Size limit: 12 members for family and friends/cell-group circles, 2 for prayer partners. A full circle rejects new members (Figma 11.13); an unknown or expired code shows 11.12.
+- Owners and admins can share the code or ask for a new one (the old code stops working).
+- Later, an admin dashboard may create larger challenges and invite people by email. Not for launch.
+
+### Circle prayer requests
+
+Any member of a circle can ask the circle to pray. Until store version 2 these lived in `partner.requests` and only partner circles had them; the app's `migrate` moves old saved ones to `circle.requests`.
+
+```ts
+CircleRequest {
+  id: string
+  memberId: string        // who asked ("me" = the signed-in user)
+  text: string            // max 200 characters when typed on the board
+  createdAt: string       // ISO
+  prayedCount: number     // "I prayed for this" taps; each member counts at most once a day per request
+  prayedByMe?: "YYYY-MM-DD"  // the day the signed-in user last tapped it (the server can send this per user)
+  answeredAt?: string     // ISO; set = answered, shown with an "Answered" badge below waiting ones
+  pointId?: string        // the asker's own prayer point it came from (Add prayer point → "Share with a circle")
+}
+```
+
+Where it shows: the "Prayer requests" section on family/friends boards and partner boards, and the partner's list on the Prayer partner screen. A prayer point's "Shared with" line is worked out from the requests that carry its `pointId` (the prayer point itself has no extra field).
+
+Endpoints:
+
+- `GET /circles/:id/requests` → `CircleRequest[]` (newest first; the app sorts waiting before answered).
+- `POST /circles/:id/requests { text, pointId? }` → the new `CircleRequest`. Adding a prayer point shared with several circles makes one call per circle.
+- `POST /circles/:id/requests/:rid/pray` → `{ prayedCount, prayedByMe }`. Idempotent per member per day (a second tap the same day changes nothing).
+- `PATCH /circles/:id/requests/:rid { answeredAt }` → owner only. The "God answered!" screen (5.6) with "Share with <circle>" on also calls `POST /circles/:id/testimonies { answered, text, pointId }` (same `pointId` again updates that testimony) and marks every request with that `pointId` answered. The server could offer `PATCH /me/points/:pointId/requests { answeredAt }` to do all circles in one call.
+- `DELETE /circles/:id/requests/:rid` → owner (and circle owner/admin for moderation).
+
+Push events (add to the table below): **new request in your circle** → every other member ("Bisi asked for prayer", `data.url` `/circles/:id`, respects Circle activity and the circle's `notify`); **someone prayed for your request** → the asker ("Mummy prayed for your request", `/circles/:id`, Circle activity; batch to at most one push per request per hour so a big family doesn't flood the phone).
 
 ---
 
@@ -254,13 +362,15 @@ POST /me/push-token
 
 ### Events the server sends
 
-| Event | Example | `data.url` | Respects |
-| --- | --- | --- | --- |
-| Nudge | "Bisi nudged you" | `/circles/:id` | Settings › Circle activity, circle `notify.nudges` |
-| Stood in the gap | "Tobi stood in the gap for you" | `/circles/:id` | Circle activity |
-| Circle invite | "Pastor Seun invited you" | `/circles/join` | always (it's addressed to you) |
-| Answered prayer in a circle | "God answered! Healing for Grandma" | `/circles/:id/testimonies` | Circle activity |
-| New sermon | "New sermon: The Sure Mercies of David" | `/sermons/:id` | Daily reminder (or a future "New sermons" switch) |
+| Event                           | Example                                 | `data.url`                 | Respects                                           |
+| ------------------------------- | --------------------------------------- | -------------------------- | -------------------------------------------------- |
+| Nudge                           | "Bisi nudged you"                       | `/circles/:id`             | Settings › Circle activity, circle `notify.nudges` |
+| Stood in the gap                | "Tobi stood in the gap for you"         | `/circles/:id`             | Circle activity                                    |
+| Circle invite                   | "Pastor Seun invited you"               | `/circles/join`            | always (it's addressed to you)                     |
+| Answered prayer in a circle     | "God answered! Healing for Grandma"     | `/circles/:id/testimonies` | Circle activity                                    |
+| New prayer request              | "Bisi asked for prayer"                 | `/circles/:id`             | Circle activity, circle `notify`                   |
+| Someone prayed for your request | "Mummy prayed for your request"         | `/circles/:id`             | Circle activity (batched per request)              |
+| New sermon                      | "New sermon: The Sure Mercies of David" | `/sermons/:id`             | Daily reminder (or a future "New sermons" switch)  |
 
 The app's switches (`settings.notifications`: `dailyReminder`, `streakAlerts`, `circleActivity`) and per-circle `notify` live on the phone today: they need to be synced to the server (e.g. `PATCH /me/notification-settings`) so it can skip pushes the user turned off. Streak alerts and the daily reminder stay local.
 

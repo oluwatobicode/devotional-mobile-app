@@ -84,7 +84,7 @@ export default function NotificationPermissionScreen() {
       }
     >
       {/* Close sits on the left in this design, unlike the other modals. */}
-      <View className="h-7 flex-row">
+      <View className="-my-2 h-11 flex-row">
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}

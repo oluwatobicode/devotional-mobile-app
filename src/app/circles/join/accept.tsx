@@ -42,12 +42,9 @@ export default function AcceptInviteScreen() {
   }
 
   const inviter = owner(circle);
-  const isChurch = circle.type === "church";
   const ch = circle.challenge;
   const details = ch
-    ? [ch.rule, `Day ${challengeDay(ch)} of ${ch.totalDays}`, isChurch ? null : `${circle.members.length} members`]
-        .filter(Boolean)
-        .join(" · ")
+    ? [ch.rule, `Day ${challengeDay(ch)} of ${ch.totalDays}`, `${circle.members.length} members`].join(" · ")
     : `${circle.members.length} members`;
 
   const accept = () => {

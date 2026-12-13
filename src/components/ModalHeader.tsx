@@ -9,7 +9,7 @@ export function ModalHeader({ title, onClose }: { title?: string; onClose?: () =
   const ink = useThemeColor("text-primary");
 
   return (
-    <View className="h-7 flex-row items-center justify-center">
+    <View className="-my-2 h-11 flex-row items-center justify-center">
       {title ? (
         <Text accessibilityRole="header" className="font-sans-semibold text-[16px] text-text-primary">
           {title}

@@ -123,7 +123,7 @@ export function CirclesSkeleton() {
       <Skeleton width={140} height={34} radius={10} tone="soft" />
       <Skeleton height={12} tone="soft" />
       <Skeleton width={90} height={10} tone="soft" />
-      <RowCard height={112} icon={44} lines={lines} />
+      {/* Seed circles: a family card, then a partner card. */}
       <RowCard height={112} icon={44} lines={lines} />
       <RowCard height={78} icon={44} lines={lines} />
       <View className="flex-row gap-sm">

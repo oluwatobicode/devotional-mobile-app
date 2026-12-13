@@ -16,7 +16,7 @@ import {
 } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { SplashOverlay } from "@/components/SplashOverlay";
@@ -115,6 +115,22 @@ call `setUser(...)` then `router.replace('/')` to land on Today. */}
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="bible" />
               <Stack.Screen name="prayer" />
+            {/* "New prayer point" (Figma 5.3–5.5). Lives here, not in prayer/, so the sheet opens
+                over the screen you were on. iPhone: a sheet. Android: a full-height screen,
+                because there the keyboard lifted the whole sheet and hid its ✕. */}
+            <Stack.Screen
+              name="new-prayer"
+              options={
+                Platform.OS === "ios"
+                  ? {
+                      presentation: "formSheet",
+                      sheetAllowedDetents: [0.7, 0.92],
+                      sheetGrabberVisible: true,
+                      sheetCornerRadius: 28,
+                    }
+                  : { presentation: "modal", animation: "slide_from_bottom" }
+              }
+            />
               <Stack.Screen name="sermons" />
               <Stack.Screen name="circles" />
               <Stack.Screen name="settings" />

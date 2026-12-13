@@ -17,13 +17,14 @@ export function CenterHeader({ title, tone = "strong", right }: CenterHeaderProp
   const ink = useThemeColor("text-primary");
 
   return (
-    <View className="h-7 flex-row items-center justify-center">
+    // 44px tall so the buttons fit inside it (Android ignores taps on the part of a button that
+    // sticks out of its parent), with -8px margins so it still takes 28px of the page.
+    <View className="-my-2 h-11 flex-row items-center justify-center">
       <Pressable
         onPress={() => router.canGoBack() && router.back()}
-        hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        className="absolute left-0 active:opacity-60"
+        className="absolute left-0 size-11 justify-center active:opacity-60"
       >
         <AltArrowLeftIcon size={24} color={ink} />
       </Pressable>

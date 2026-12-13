@@ -2,8 +2,8 @@
 
 Lamba is a devotional app that helps people grow in the Word, one day at a time.
 Users pick what they want to grow in (Bible, prayer, sermons), keep a daily streak
-with Lamb, the mascot, and can do it together with friends, family or their church
-through Circles.
+with Lamb, the mascot, and can do it together with friends, family or a prayer
+partner through Circles.
 
 This repo is the React Native (Expo) app. The API lives in the `lamba-api` repo
 (NestJS + Prisma).
@@ -77,11 +77,12 @@ After the first visit to Today we ask about notifications.
 
 ### 4. Circles
 
-Groups doing a challenge together (partners, families, friends, church-wide).
-Create, join with a code, see who's done today, nudge, stand in the gap, prayer
-partner, testimony wall, members and circle settings.
+Small, invite-only groups doing a challenge together (families, friends or cell
+groups, prayer partners). No church-wide circles for now. Create, join with a
+code, see who's done today, nudge, stand in the gap, prayer partner, testimony
+wall, members and circle settings.
 
-Test codes: `LAMBA-5H3T` (joinable), `LAMBA-9X4P` (full), `LAMBA-CCI2` (church).
+Test codes: `LAMBA-5H3T` (joinable), `LAMBA-9X4P` (full).
 
 ### 5. You
 
@@ -174,7 +175,7 @@ users to onboarding / auth and signed-in users to the tabs.
 /prayer
 ├── /prayer/session                  timer
 ├── /prayer/settings
-├── /prayer/add                      sheet
+├── (/new-prayer)                    add a prayer point (sheet, root stack)
 ├── /prayer/[id]                     one prayer point
 ├── /prayer/answered/[id]            "God answered!"
 └── /prayer/journal

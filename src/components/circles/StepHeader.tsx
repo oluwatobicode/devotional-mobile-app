@@ -11,7 +11,7 @@ export function StepHeader({ step }: { step: 1 | 2 | 3 }) {
 
   return (
     <View className="gap-3">
-      <View className="h-7 flex-row items-center justify-center">
+      <View className="-my-2 h-11 flex-row items-center justify-center">
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}

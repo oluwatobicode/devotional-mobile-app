@@ -1,10 +1,11 @@
+import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { Book2Icon } from "@solar-icons/react-native/linear/book-2";
 import { CloseCircleIcon } from "@solar-icons/react-native/linear/close-circle";
 import { MagicWandIcon } from "@solar-icons/react-native/linear/magic-wand";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/Button";
@@ -13,6 +14,7 @@ import { type ParsedRef, parseRef, refName, refText } from "@/components/prayer/
 import { VerseChip } from "@/components/prayer/VerseChip";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { suggestVerse } from "@/lib/suggest-verse";
+import { useCircles } from "@/stores/circles";
 import { usePrayer } from "@/stores/prayer";
 
 /** How long to wait after the last key press before looking for a verse. */
@@ -30,6 +32,8 @@ type Status = "typing" | "finding" | "found" | "none";
 export default function AddPrayerPointScreen() {
   const insets = useSafeAreaInsets();
   const addPoint = usePrayer((s) => s.addPoint);
+  const circles = useCircles((s) => s.circles);
+  const askForPrayer = useCircles((s) => s.askForPrayer);
   const ink = useThemeColor("text-primary");
   const secondary = useThemeColor("text-secondary");
   const green = useThemeColor("brand-green");
@@ -45,6 +49,13 @@ export default function AddPrayerPointScreen() {
   const [picking, setPicking] = useState(false);
   const [refInput, setRefInput] = useState("");
   const [refError, setRefError] = useState("");
+  /** Circles to share this point with. None by default: prayer points are private. */
+  const [shareWith, setShareWith] = useState<string[]>([]);
+
+  const toggleCircle = (circleId: string) => {
+    Haptics.selectionAsync();
+    setShareWith((ids) => (ids.includes(circleId) ? ids.filter((i) => i !== circleId) : [...ids, circleId]));
+  };
 
   // The pending "find a verse" timer. A ref, because changing it should not re-render.
   const findTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -111,7 +122,9 @@ export default function AddPrayerPointScreen() {
   const save = () => {
     if (!canSave) return;
     // An accepted or hand-picked verse is the user's own; one they left alone stays an "AI suggestion".
-    addPoint(text, verse ? [{ ref: refName(verse), suggested: !accepted }] : []);
+    const pointId = addPoint(text, verse ? [{ ref: refName(verse), suggested: !accepted }] : []);
+    // Also post it as a request in each picked circle, linked to the point.
+    for (const circleId of shareWith) askForPrayer(circleId, text, pointId);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
@@ -119,22 +132,28 @@ export default function AddPrayerPointScreen() {
   return (
     <ScrollView
       className="flex-1 bg-bg-card"
-      contentContainerClassName="gap-3 px-[22px] pt-xl"
-      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 30) }}
+      contentContainerClassName="gap-3 px-[22px]"
+      // iPhone: a sheet, so start below its grabber bar. Android: full height (see
+      // src/app/_layout.tsx), so start below the status bar.
+      contentContainerStyle={{
+        paddingTop: Platform.OS === "android" ? insets.top + 8 : 34,
+        paddingBottom: Math.max(insets.bottom, 30),
+      }}
       keyboardShouldPersistTaps="handled"
     >
       <View className="flex-row items-center justify-between">
         <Text accessibilityRole="header" className="font-sans-bold text-heading-s text-text-primary">
           New prayer point
         </Text>
+        {/* 44×44 tap area so the ✕ is easy to hit. */}
         <Pressable
           onPress={() => router.back()}
-          hitSlop={12}
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          className="active:opacity-60"
+          className="-mr-2.5 size-11 items-center justify-center active:opacity-60"
         >
-          <CloseCircleIcon size={24} color={ink} />
+          <CloseCircleIcon size={26} color={ink} />
         </Pressable>
       </View>
 
@@ -143,7 +162,6 @@ export default function AddPrayerPointScreen() {
         value={text}
         onChangeText={onChangeText}
         placeholder="e.g. Healing for my mum"
-        autoFocus
         returnKeyType="done"
         onSubmitEditing={save}
       />
@@ -220,6 +238,27 @@ export default function AddPrayerPointScreen() {
         </>
       ) : null}
 
+      {circles.length > 0 ? (
+        <View className="gap-2">
+          <Text className="font-sans-semibold text-[13px] text-text-secondary">Share with a circle (optional)</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {circles.map((c) => (
+              <CircleChip
+                key={c.id}
+                label={c.name}
+                selected={shareWith.includes(c.id)}
+                onPress={() => toggleCircle(c.id)}
+              />
+            ))}
+          </View>
+          {shareWith.length > 0 ? (
+            <Text className="font-sans text-caption text-text-secondary">
+              They will see it on the board and can pray with you.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       <View className="mt-1">
         <Button label="Save prayer point" variant="prayer" onPress={save} disabled={!canSave} />
       </View>
@@ -243,6 +282,26 @@ function FindingSkeleton() {
       <View className="h-2.5 w-[85%] rounded-[5px] bg-border-default" />
       <View className="h-2.5 w-[65%] rounded-[5px] bg-border-default" />
     </View>
+  );
+}
+
+/** A circle you can tap to share with. Selected = green with a tick. */
+function CircleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const green = useThemeColor("brand-green");
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      className={`flex-row items-center gap-1 rounded-full px-4 py-[7px] active:opacity-70 ${
+        selected ? "border-[1.5px] border-brand-green bg-chip-green-bg" : "border-[1.5px] border-border-default bg-bg-card"
+      }`}
+    >
+      {selected ? <CheckCircleIcon size={14} color={green} /> : null}
+      <Text className={`font-sans-semibold text-[13px] ${selected ? "text-chip-green-text" : "text-text-primary"}`}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

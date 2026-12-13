@@ -4,6 +4,7 @@ import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { CenterHeader } from "@/components/CenterHeader";
 import { Chip } from "@/components/circles/Chip";
 import { CircleMissing } from "@/components/circles/CircleMissing";
@@ -23,7 +24,6 @@ export default function TestimoniesScreen() {
   const amens = useCircles((s) => s.amens);
   const toggleAmen = useCircles((s) => s.toggleAmen);
   const me = useMe();
-  const white = useThemeColor("text-on-dark");
   const green = useThemeColor("chip-green-text");
   const ink = useThemeColor("text-primary");
   const orange = useThemeColor("chip-orange-text");
@@ -31,21 +31,17 @@ export default function TestimoniesScreen() {
   if (!circle) return <CircleMissing />;
 
   return (
-    <ScreenView>
-      <CenterHeader
-        title={circle.name}
-        tone="soft"
-        right={
-          <Pressable
-            onPress={() => router.push(`/circles/${circle.id}/new-testimony`)}
-            accessibilityRole="button"
-            accessibilityLabel="Share a testimony"
-            className="size-11 items-center justify-center rounded-full bg-brand-green-fill active:opacity-80"
-          >
-            <AddCircleIcon size={24} color={white} />
-          </Pressable>
-        }
-      />
+    <ScreenView
+      footer={
+        // At the bottom, within thumb reach (the Figma frame has a + at the top right).
+        <Button
+          label="Share a testimony"
+          icon={AddCircleIcon}
+          onPress={() => router.push(`/circles/${circle.id}/new-testimony`)}
+        />
+      }
+    >
+      <CenterHeader title={circle.name} tone="soft" />
       <Text accessibilityRole="header" className="mt-xs font-display text-display-l text-text-primary">
         Testimonies
       </Text>
@@ -55,7 +51,7 @@ export default function TestimoniesScreen() {
         <View className="items-center gap-sm pt-lg">
           <Lamb pose="praying" height={120} decorative />
           <Text className="text-center font-sans text-body-m text-text-secondary">
-            No testimonies yet. When a prayer is answered, tap + and tell your circle.
+            No testimonies yet. When a prayer is answered, tap “Share a testimony” and tell your circle.
           </Text>
         </View>
       ) : null}

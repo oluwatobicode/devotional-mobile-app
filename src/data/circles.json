@@ -55,6 +55,15 @@
       "rule": "Write 1 thank-you daily",
       "icon": "star",
       "color": "rose"
+    },
+    {
+      "id": "proverbs-31",
+      "title": "Proverbs in a month",
+      "kind": "reading",
+      "days": 31,
+      "rule": "Read 1 chapter daily",
+      "icon": "lightbulb",
+      "color": "moss"
     }
   ],
 
@@ -107,39 +116,11 @@
           "text": "Got a B3 in WAEC maths after praying with you every night. Never again F9!",
           "amens": 11
         }
-      ]
-    },
-
-    {
-      "id": "cci21",
-      "name": "CCI 21 Days of Prayer",
-      "type": "church",
-      "inviteCode": "LAMBA-CCI2",
-      "inviteDaysLeft": 15,
-      "maxMembers": 100000,
-      "standInGapPerWeek": 0,
-      "challenge": {
-        "id": "prayer-21",
-        "label": "21 Days of Prayer",
-        "rule": "Pray 30 min daily",
-        "minutes": 30,
-        "day": 8,
-        "totalDays": 21
-      },
-      "church": {
-        "organisation": "Celebration Church International",
-        "reach": "All campuses",
-        "dates": "7 Dec to 27 Dec",
-        "prayedToday": 1240,
-        "joined": 18420,
-        "minutesPrayed": 412600,
-        "focus": "Pray for Nigeria, our leaders and peace in our cities.",
-        "verses": ["1 Tim 2:1-2", "Jer 29:7"]
-      },
-      "members": [
-        { "id": "pastor", "name": "Pastor Femi", "color": "prayer", "role": "doer", "badge": "owner", "doneToday": true, "detail": "" }
       ],
-      "testimonies": []
+      "requests": [
+        { "id": "ar1", "memberId": "daddy", "text": "Pray for the contract meeting on Thursday. We need favour and wisdom.", "daysAgo": 1, "prayedCount": 3 },
+        { "id": "ar2", "memberId": "bisi", "text": "Journey mercies for my trip back to school on Sunday.", "daysAgo": 2, "prayedCount": 5 }
+      ]
     },
 
     {
@@ -167,15 +148,15 @@
         "streak": 9,
         "focus": "Pray for your family by name",
         "todayTracks": ["Bible", "Prayer · 25 min"],
-        "requests": [
-          { "id": "r1", "text": "Please pray for my exams on Friday.", "title": "Exams on Friday", "prayedCount": 3, "answered": false },
-          { "id": "r2", "text": "Healing for my dad", "title": "Healing for my dad", "prayedCount": 6, "answered": true }
-        ],
         "stoodInGap": {
           "note": "Prayed for your rest and your exams. You've got this!"
         }
       },
-      "testimonies": []
+      "testimonies": [],
+      "requests": [
+        { "id": "r1", "memberId": "tobi", "text": "Please pray for my exams on Friday.", "daysAgo": 1, "prayedCount": 3 },
+        { "id": "r2", "memberId": "tobi", "text": "Healing for my dad", "daysAgo": 12, "prayedCount": 6, "answeredDaysAgo": 3 }
+      ]
     }
   ],
 

@@ -54,7 +54,7 @@ export default function VerseOfTheDayScreen() {
 
   return (
     <ScreenView>
-      <View className="h-7 flex-row items-center justify-between">
+      <View className="-my-2 h-11 flex-row items-center justify-between">
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}

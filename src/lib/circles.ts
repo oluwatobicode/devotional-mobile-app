@@ -6,7 +6,8 @@ import { addDays, dayKey, weekOf } from "./dates";
 // Shapes. A backend will send these later (see docs/backend.md, "Circles").
 // ---------------------------------------------------------------------------
 
-export type CircleType = "family" | "group" | "partner" | "church";
+/** Circles are small and invite-only: a family, friends or a cell group, or two prayer partners. */
+export type CircleType = "family" | "group" | "partner";
 /** Doers do the daily challenge. Supporters cheer, nudge and pray without it. */
 export type Role = "doer" | "supporter";
 export type AvatarColor = "green" | "coral" | "teal" | "blue" | "rose" | "purple" | "prayer";
@@ -49,25 +50,29 @@ export type Testimony = {
   answered: string;
   text: string;
   amens: number;
+  /** Set when it came from one of your answered prayer points, so sharing again updates it. */
+  pointId?: string;
 };
 
-export type ChurchStats = {
-  organisation: string;
-  reach: string;
-  dates: string;
-  prayedToday: number;
-  joined: number;
-  minutesPrayed: number;
-  focus: string;
-  verses: string[];
-};
-
-export type PrayerRequest = {
+/**
+ * "Please pray for…" posted to a circle board. Any member of a circle can post one.
+ * Later: GET /circles/:id/requests.
+ */
+export type CircleRequest = {
   id: string;
-  title: string;
+  /** Who asked. ME for your own requests. */
+  memberId: string;
   text: string;
+  /** ISO date it was posted. */
+  createdAt: string;
+  /** How many times members tapped "I prayed for this" (max once a day each). */
   prayedCount: number;
-  answered: boolean;
+  /** The day ("YYYY-MM-DD") you last tapped "I prayed for this", so you can only tap once a day. */
+  prayedByMe?: string;
+  /** ISO date it was marked answered. No value = still waiting. */
+  answeredAt?: string;
+  /** Your own prayer point this request came from (Add prayer point → "Share with a circle"). */
+  pointId?: string;
 };
 
 export type PartnerInfo = {
@@ -75,7 +80,6 @@ export type PartnerInfo = {
   streak: number;
   focus: string;
   todayTracks: string[];
-  requests: PrayerRequest[];
   /** Set when the partner covered a day you missed (Figma 6.8). */
   stoodInGap?: { note: string };
 };
@@ -94,7 +98,8 @@ export type Circle = {
   challenge: CircleChallenge | null;
   members: Member[];
   testimonies: Testimony[];
-  church?: ChurchStats;
+  /** Prayer requests on the board. */
+  requests: CircleRequest[];
   partner?: PartnerInfo;
   notify: CircleNotify;
 };
@@ -109,10 +114,10 @@ export type SeedCircle = (typeof data.circles)[number] | (typeof data.joinable)[
 /** Turns a JSON circle into a real one, with dates worked out from today. */
 export function fromSeed(seed: SeedCircle, today = new Date()): Circle {
   const s = seed as SeedCircle & {
-    church?: ChurchStats;
     partner?: PartnerInfo;
     challenge: { id: string; label: string; rule: string; minutes?: number; day: number; totalDays: number } | null;
     testimonies: { id: string; memberId: string; daysAgo: number; answered: string; text: string; amens: number }[];
+    requests?: SeedRequest[];
   };
   return {
     id: s.id,
@@ -137,10 +142,34 @@ export function fromSeed(seed: SeedCircle, today = new Date()): Circle {
       ...t,
       date: addDays(today, -daysAgo).toISOString(),
     })),
-    church: s.church,
+    requests: (s.requests ?? []).map((r) => requestFromSeed(r, today)),
     partner: s.partner,
     notify: { finishes: true, nudges: true, evening: false },
   };
+}
+
+/** How a request looks in circles.json: dates are days back from today. */
+type SeedRequest = {
+  id: string;
+  memberId: string;
+  text: string;
+  daysAgo: number;
+  prayedCount: number;
+  answeredDaysAgo?: number;
+};
+
+function requestFromSeed({ daysAgo, answeredDaysAgo, ...r }: SeedRequest, today: Date): CircleRequest {
+  return {
+    ...r,
+    createdAt: addDays(today, -daysAgo).toISOString(),
+    answeredAt: answeredDaysAgo === undefined ? undefined : addDays(today, -answeredDaysAgo).toISOString(),
+  };
+}
+
+/** The seed version of one circle (used by the store's migrate to fill in new fields). */
+export function seedCircle(id: string) {
+  const s = data.circles.find((c) => c.id === id);
+  return s ? fromSeed(s) : undefined;
 }
 
 /** The circles the user is already in on first open. */
@@ -240,6 +269,34 @@ export function partnerOf(circle: Circle) {
   return circle.members.find((m) => m.id === circle.partner?.partnerId);
 }
 
+// ---------------------------------------------------------------------------
+// Prayer requests
+// ---------------------------------------------------------------------------
+
+/** Waiting requests first (newest on top), then answered ones (newest answer on top). */
+export function sortRequests(requests: CircleRequest[]) {
+  const waiting = requests.filter((r) => !r.answeredAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const answered = requests
+    .filter((r) => r.answeredAt)
+    .sort((a, b) => (b.answeredAt ?? "").localeCompare(a.answeredAt ?? ""));
+  return [...waiting, ...answered];
+}
+
+/** True when you already tapped "I prayed for this" today. */
+export function prayedToday(request: CircleRequest, today = new Date()) {
+  return request.prayedByMe === dayKey(today);
+}
+
+/** "Prayed 3 times so far" */
+export function prayedTimes(count: number) {
+  return `Prayed ${count} ${count === 1 ? "time" : "times"} so far`;
+}
+
+/** The testimony chip shows "Answered · <title>", so keep the title short. */
+export function testimonyTitle(text: string, max = 60) {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
 export function roleCounts(circle: Circle) {
   const doers = circle.members.filter((m) => m.role === "doer").length;
   return { doers, supporters: circle.members.length - doers };
@@ -306,11 +363,8 @@ export function startChallenge(template: ChallengeTemplate, minutes?: number, la
   };
 }
 
-export const CIRCLE_TYPES: { id: Exclude<CircleType, "church">; title: string; description: string; maxMembers: number }[] = [
+export const CIRCLE_TYPES: { id: CircleType; title: string; description: string; maxMembers: number }[] = [
   { id: "family", title: "Family", description: "Pray and read with the people at home", maxMembers: 12 },
   { id: "group", title: "Friends or cell group", description: "Your house fellowship or service unit", maxMembers: 12 },
   { id: "partner", title: "Prayer partner", description: "Just you and one person", maxMembers: 2 },
 ];
-
-/** The 6.1 empty state advertises the church-wide circle. */
-export const FEATURED_CHURCH = fromSeed(data.circles.find((c) => c.type === "church")!);

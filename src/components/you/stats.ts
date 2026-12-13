@@ -146,7 +146,7 @@ export function getBadges(stats: Stats, read: ReadByBook): Badge[] {
     goal("gospels", "Gospels done", "Matthew to John", "crown", "blue", countRead(read, GOSPELS), countChapters(GOSPELS), chapters),
     goal("streak-30", "30-day streak", "30 days in a row", "fire", "orange", best, 30, days),
     goal("new-testament", "New Testament", "All 260 chapters", "book", "blue", countRead(read, booksInTestament("new")), NT_CHAPTERS, () => `${countRead(read, booksInTestament("new"))} of ${NT_CHAPTERS}`),
-    lockedForNow("21-days", "21 Days finisher", "CCI 21 Days", "medal", "purple"),
+    lockedForNow("21-days", "21 Days finisher", "21 Days of Prayer", "medal", "purple"),
     lockedForNow("circle-builder", "Circle builder", "Invite 5 people", "hand", "green"),
     goal("streak-100", "100-day streak", "100 days in a row", "trophy", "orange", best, 100, days),
     goal("prayer-100h", "100 hours", "Prayer", "timer", "orange", prayer, 6000, hours),

@@ -123,11 +123,10 @@ export function listNames(names: string[]) {
 // ── Circles ─────────────────────────────────────────────────────────────────
 
 /**
- * The circle to show on the recap: your first family / group / partner circle (church-wide
- * last). With a challenge running, "19 of 21 days done together" counts your days since day 1.
+ * The circle to show on the recap: your first circle. With a challenge running, "19 of 21 days done together" counts your days since day 1.
  */
 export function topCircle(circles: Circle[], done: DoneByDay, today: Date) {
-  const circle = [...circles].sort((a, b) => Number(a.type === "church") - Number(b.type === "church"))[0];
+  const circle = circles[0];
   if (!circle) return undefined;
 
   const challenge = circle.challenge;

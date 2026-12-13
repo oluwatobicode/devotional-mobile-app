@@ -41,9 +41,9 @@ type PrayerState = {
   saveSettings: (settings: PrayerSettings) => void;
   /**
    * Adds a point. Pass `verses` to choose them yourself (the Add sheet does);
-   * leave it out to get a suggested verse if one matches.
+   * leave it out to get a suggested verse if one matches. Returns the new point's id.
    */
-  addPoint: (text: string, verses?: PrayerVerse[]) => void;
+  addPoint: (text: string, verses?: PrayerVerse[]) => string;
   removePoint: (id: string) => void;
   removeVerse: (pointId: string, ref: string) => void;
   /** Marks a point answered today (or keeps the first answered date) and saves the testimony. */
@@ -77,17 +77,17 @@ export const usePrayer = create<PrayerState>()(
       sessions: [],
 
       saveSettings: (settings) => set({ settings }),
-      addPoint: (text, verses) =>
-        set((s) => {
-          const ref = verses ? null : suggestVerse(text);
-          const point: PrayerPoint = {
-            id: String(Date.now()),
-            text: text.trim(),
-            verses: verses ?? (ref ? [{ ref, suggested: true }] : []),
-            createdAt: new Date().toISOString(),
-          };
-          return { points: [...s.points, point] };
-        }),
+      addPoint: (text, verses) => {
+        const ref = verses ? null : suggestVerse(text);
+        const point: PrayerPoint = {
+          id: String(Date.now()),
+          text: text.trim(),
+          verses: verses ?? (ref ? [{ ref, suggested: true }] : []),
+          createdAt: new Date().toISOString(),
+        };
+        set((s) => ({ points: [...s.points, point] }));
+        return point.id;
+      },
       removePoint: (id) => set((s) => ({ points: s.points.filter((p) => p.id !== id) })),
       removeVerse: (pointId, ref) =>
         set((s) => ({

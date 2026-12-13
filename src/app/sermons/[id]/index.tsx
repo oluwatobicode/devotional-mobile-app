@@ -1,10 +1,9 @@
 import { ClockCircleIcon } from "@solar-icons/react-native/linear/clock-circle";
-import { PlayIcon } from "@solar-icons/react-native/bold/play";
 import { UserIcon } from "@solar-icons/react-native/linear/user";
 import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Text, useWindowDimensions, View } from "react-native";
 import YoutubePlayer, { type YoutubeIframeRef } from "react-native-youtube-iframe";
 
 import { CenterHeader } from "@/components/CenterHeader";
@@ -12,6 +11,7 @@ import { ScreenView } from "@/components/Screen";
 import { NotesCard } from "@/components/sermons/NotesCard";
 import { PlayerControls } from "@/components/sermons/PlayerControls";
 import { SermonsError } from "@/components/sermons/SermonsError";
+import { TextLink } from "@/components/TextLink";
 import { TOPIC_STYLE } from "@/components/sermons/TopicTile";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
@@ -178,17 +178,10 @@ function SermonDetail({ id }: { id: string }) {
             </View>
           </View>
 
-          {/* Plays here in the app; this button is for people who prefer the YouTube app. */}
-          <Pressable
-            onPress={() => Linking.openURL(youtubeUrl(id))}
-            accessibilityRole="button"
-            className="h-[60px] flex-row items-center justify-center gap-sm rounded-full bg-track-sermon active:opacity-80"
-          >
-            <PlayIcon size={22} color="#ffffff" />
-            <Text className="font-sans-semibold text-[17px] text-text-on-dark">Watch on YouTube</Text>
-          </Pressable>
-          <Text className="-mt-1 text-center font-sans text-caption text-text-secondary">
-            Watch here or on YouTube. Come back to add your notes.
+          {/* The video plays above, in the app. This small link is for people who prefer YouTube. */}
+          <Text className="text-center font-sans text-caption text-text-secondary">
+            Prefer YouTube?{" "}
+            <TextLink onPress={() => Linking.openURL(youtubeUrl(id))}>Open in YouTube</TextLink>
           </Text>
 
           <NotesCard sermonId={id} />

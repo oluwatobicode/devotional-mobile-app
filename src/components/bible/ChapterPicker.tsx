@@ -71,7 +71,7 @@ function PickerContent({
 
 function TopBar({ title, left }: { title: string; left: React.ReactNode }) {
   return (
-    <View className="h-7 flex-row items-center justify-between">
+    <View className="-my-2 h-11 flex-row items-center justify-between">
       {left}
       <Text accessibilityRole="header" className="font-sans-semibold text-[13px] text-text-secondary">
         {title}

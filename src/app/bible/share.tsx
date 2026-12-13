@@ -80,7 +80,7 @@ export default function ShareVerseScreen() {
     <ScreenView
       footer={text ? <Button label="Share" onPress={share} loading={sharing} /> : null}
     >
-      <View className="h-7 flex-row items-center justify-between">
+      <View className="-my-2 h-11 flex-row items-center justify-between">
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
           <CloseCircleIcon size={26} color={ink} />
         </Pressable>

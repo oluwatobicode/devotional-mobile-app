@@ -66,11 +66,9 @@ function PlanDetail({ plan }: { plan: ReadingPlan }) {
       { text: "Leave plan", style: "destructive", onPress: () => leave(plan.id) },
     ]);
 
-  // "Do it with a circle": the church circle for this plan, or start a new circle.
+  // "Do it with a circle": start a new circle, with the plan's challenge picked if it has one.
   const withCircle = () =>
-    plan.circleId
-      ? router.push({ pathname: "/circles/[id]", params: { id: plan.circleId } })
-      : router.push({ pathname: "/circles/new", params: plan.challenge ? { challenge: plan.challenge } : {} });
+    router.push({ pathname: "/circles/new", params: plan.challenge ? { challenge: plan.challenge } : {} });
 
   const footer = !progress ? (
     <>
@@ -139,7 +137,7 @@ function Hero({ plan, done, finished }: { plan: ReadingPlan; done: number | null
   const fill = useThemeColor(plan.color);
   const onFill = useThemeColor(plan.darkText ? "text-on-accent" : "text-on-fill");
   const total = plan.days.length;
-  const people = plan.readers ? ` · ${plan.readers.toLocaleString("en-GB")} people at CCI` : "";
+  const people = plan.readers ? ` · ${plan.readers.toLocaleString("en-GB")} people reading` : "";
 
   return (
     <View className="gap-xs rounded-lg p-lg" style={{ backgroundColor: fill }}>

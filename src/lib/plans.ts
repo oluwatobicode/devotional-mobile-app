@@ -24,13 +24,11 @@ export type ReadingPlan = {
   description: string;
   /** About how long a day takes. */
   minutes: number;
-  /** People at church reading it, e.g. "1,940 reading". */
+  /** People reading it, e.g. "1,940 reading". */
   readers?: number;
-  /** Replaces "5 min a day" in the list, e.g. "with the church-wide circle". */
+  /** Replaces "5 min a day" in the list. */
   meta?: string;
   tag?: string;
-  /** The church circle that reads this plan together. */
-  circleId?: string;
   /** The circle challenge to pre-select when starting a new circle for this plan. */
   challenge?: string;
   days: PlanDay[];

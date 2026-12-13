@@ -33,7 +33,7 @@ export default function LibraryPrayersScreen() {
   // The two latest sessions where the user wrote down what God said.
   const notes = sessions.filter((s) => s.note).slice(-2).reverse();
 
-  const addPoint = () => router.push("/prayer/add");
+  const addPoint = () => router.push("/new-prayer");
   const showList = tab === "active" ? active.length > 0 : answered.length > 0;
 
   return (

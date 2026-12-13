@@ -4,9 +4,10 @@ import { CloseCircleIcon } from "@solar-icons/react-native/linear/close-circle";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
+import { ActionRow } from "@/components/circles/ActionRow";
 import { Chip } from "@/components/circles/Chip";
 import { MemberAvatar } from "@/components/circles/MemberAvatar";
 import { SheetView } from "@/components/circles/SheetView";
@@ -109,35 +110,5 @@ export default function MemberActionsSheet() {
         <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
       </View>
     </SheetView>
-  );
-}
-
-type ActionRowProps = {
-  icon: React.ReactNode;
-  box: string;
-  title: string;
-  titleClass?: string;
-  description: string;
-  right?: React.ReactNode;
-  disabled?: boolean;
-  onPress: () => void;
-};
-
-function ActionRow({ icon, box, title, titleClass, description, right, disabled, onPress }: ActionRowProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      className={`flex-row items-center gap-3 py-sm ${disabled ? "opacity-50" : "active:opacity-70"}`}
-    >
-      <View className={`size-[38px] items-center justify-center rounded-sm ${box}`}>{icon}</View>
-      <View className="flex-1 gap-0.5">
-        <Text className={`font-sans-semibold text-[15px] ${titleClass ?? "text-text-primary"}`}>{title}</Text>
-        <Text className="font-sans text-caption text-text-secondary">{description}</Text>
-      </View>
-      {right}
-    </Pressable>
   );
 }

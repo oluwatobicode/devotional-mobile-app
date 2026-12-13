@@ -1,5 +1,6 @@
 import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
+import { UsersGroupRoundedIcon } from "@solar-icons/react-native/linear/users-group-rounded";
 import { TrashBinMinimalisticIcon } from "@solar-icons/react-native/linear/trash-bin-minimalistic";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -11,6 +12,7 @@ import { TextLink } from "@/components/TextLink";
 import { openRef, parseRef, pointSubtitle, refText, shortDate } from "@/components/prayer/helpers";
 import { VerseChip } from "@/components/prayer/VerseChip";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useCircles } from "@/stores/circles";
 import { type PrayerVerse, isAnswered, usePrayer } from "@/stores/prayer";
 
 // Prayer point details (no Figma frame: opened from the chevron on a My prayers card).
@@ -21,9 +23,11 @@ export default function PrayerPointScreen() {
   const sessions = usePrayer((s) => s.sessions);
   const removePoint = usePrayer((s) => s.removePoint);
   const reopenPoint = usePrayer((s) => s.reopenPoint);
+  const circles = useCircles((s) => s.circles);
   const prayer = useThemeColor("chip-orange-text");
   const green = useThemeColor("brand-green");
   const rose = useThemeColor("accent-rose");
+  const purple = useThemeColor("chip-purple-text");
 
   if (!point) {
     return (
@@ -37,6 +41,8 @@ export default function PrayerPointScreen() {
   }
 
   const answered = isAnswered(point);
+  // Circles where this point was posted as a request (Add prayer point → "Share with a circle").
+  const sharedWith = circles.filter((c) => c.requests.some((r) => r.pointId === point.id));
 
   const confirmRemove = () =>
     Alert.alert("Remove prayer point?", point.text, [
@@ -91,6 +97,24 @@ export default function PrayerPointScreen() {
         </View>
         <Text className="font-sans text-caption text-text-secondary">{pointSubtitle(point, sessions)}</Text>
       </View>
+
+      {sharedWith.length > 0 ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <UsersGroupRoundedIcon size={18} color={purple} />
+          <Text className="font-sans-semibold text-[13px] text-text-secondary">Shared with</Text>
+          {sharedWith.map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => router.push(`/circles/${c.id}`)}
+              accessibilityRole="link"
+              accessibilityHint="Opens the circle"
+              className="rounded-full bg-chip-purple-bg px-3 py-1 active:opacity-70"
+            >
+              <Text className="font-sans-semibold text-[12px] text-chip-purple-text">{c.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {answered ? (
         <View className="gap-1 rounded-[16px] bg-chip-green-bg px-4 py-3">

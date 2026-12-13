@@ -29,7 +29,7 @@ export default function ReadingPlansScreen() {
 
       <FeaturedCard plan={featured} day={active && !active.finished ? active.day : null} done={active?.done ?? 0} />
 
-      <Text className="mt-1 font-sans-semibold text-overline uppercase text-text-secondary">Popular at CCI</Text>
+      <Text className="mt-1 font-sans-semibold text-overline uppercase text-text-secondary">Popular plans</Text>
       {others.map((plan) => (
         <PlanRow key={plan.id} plan={plan} />
       ))}

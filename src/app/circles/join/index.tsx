@@ -136,7 +136,7 @@ export default function JoinScreen() {
         <View className="flex-row items-center gap-xs">
           <CheckCircleIcon size={16} color={green} />
           <Text className="font-sans-semibold text-[13px] text-brand-green">
-            Found it: {found.name} · {found.type === "church" ? "church-wide" : `${found.members.length} members`}
+            Found it: {found.name} · {found.members.length} members
           </Text>
         </View>
       ) : null}

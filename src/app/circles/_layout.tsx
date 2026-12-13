@@ -17,6 +17,9 @@ export default function CirclesLayout() {
       <Stack.Screen name="[id]/delete" options={sheet} />
       <Stack.Screen name="[id]/rename" options={sheet} />
       <Stack.Screen name="[id]/new-testimony" options={sheet} />
+      {/* Prayer requests: ask your circle, and manage your own request. */}
+      <Stack.Screen name="[id]/ask" options={sheet} />
+      <Stack.Screen name="[id]/request/[requestId]" options={sheet} />
       {/* 6.8 is a full purple celebration screen. */}
       <Stack.Screen name="[id]/gap" options={{ presentation: "fullScreenModal" }} />
     </Stack>

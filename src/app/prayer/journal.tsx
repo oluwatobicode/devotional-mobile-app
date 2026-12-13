@@ -66,7 +66,7 @@ export default function PrayerJournalScreen() {
           </View>
         </View>
         <Pressable
-          onPress={() => router.push("/prayer/add")}
+          onPress={() => router.push("/new-prayer")}
           accessibilityRole="button"
           accessibilityLabel="Add a prayer point"
           className="size-12 items-center justify-center rounded-full bg-track-prayer active:opacity-80"

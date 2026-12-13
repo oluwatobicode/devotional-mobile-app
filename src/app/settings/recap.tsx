@@ -48,7 +48,7 @@ export default function MonthlyRecapScreen() {
       }
     >
       {/* Top bar: ✕, title, share */}
-      <View className="h-7 flex-row items-center justify-between">
+      <View className="-my-2 h-11 flex-row items-center justify-between">
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" className="active:opacity-60">
           <CloseCircleIcon size={26} color={ink} />
         </Pressable>
