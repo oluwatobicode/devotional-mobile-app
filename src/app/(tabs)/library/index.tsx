@@ -28,7 +28,7 @@ import {
 import { relativeDay } from "@/lib/dates";
 import { useBible } from "@/stores/bible";
 
-// Figma 3.1 · Library · Bible
+// library page
 export default function LibraryBibleScreen() {
   const current = useBible((s) => s.current);
   const recent = useBible((s) => s.recent);
@@ -36,7 +36,6 @@ export default function LibraryBibleScreen() {
   const book = getBook(current.book);
   const total = book?.chapters ?? 1;
   const online = useIsOnline();
-  // Skeleton (Figma 11.4) until reading progress has loaded.
   const ready = useHydrated(useBible);
 
   if (!ready) return <LibrarySkeleton />;
@@ -46,7 +45,6 @@ export default function LibraryBibleScreen() {
       {online ? null : <OfflinePill />}
       <LibraryHeader active="bible" />
 
-      {/* Continue reading */}
       <Pressable
         onPress={() => router.push(chapterHref(current))}
         accessibilityRole="button"
@@ -101,7 +99,6 @@ export default function LibraryBibleScreen() {
                 </Text>
               </Pressable>
             ))}
-            {/* Keep cards the same width when there are fewer than 3. */}
             {Array.from({ length: Math.max(0, 3 - recent.length) }, (_, i) => (
               <View key={i} className="flex-1" />
             ))}
@@ -117,6 +114,7 @@ const TESTAMENT_STYLE = {
   new: { box: "bg-chip-green-bg", icon: "brand-green", percent: "text-brand-green", fill: "bg-accent-teal" },
 } as const;
 
+// testament progress card
 function TestamentCard({ testament }: { testament: Testament }) {
   const read = useBible((s) => s.read);
   const style = TESTAMENT_STYLE[testament];
@@ -149,7 +147,6 @@ function TestamentCard({ testament }: { testament: Testament }) {
         <AltArrowRightIcon size={20} color={secondary} />
       </View>
       <View className="h-1.5 overflow-hidden rounded-[3px] bg-bg-muted">
-        {/* At least a sliver, so a started testament never looks empty. */}
         <View
           className={`h-full rounded-[3px] ${style.fill}`}
           style={{ width: `${done > 0 ? Math.max(2, (done / chapters) * 100) : 0}%` }}
@@ -159,7 +156,7 @@ function TestamentCard({ testament }: { testament: Testament }) {
   );
 }
 
-/** Opens the reading plans (Figma 3.12). Shows the plan in progress, if any. */
+// reading plans link
 function PlansLink() {
   const active = useActivePlan();
   const bible = useThemeColor("track-bible");

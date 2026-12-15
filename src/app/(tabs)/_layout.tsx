@@ -8,6 +8,7 @@ import { BooksIcon } from "@/components/icons/BooksIcon";
 import { NavItem } from "@/components/NavItem";
 import { TAB_BAR_HEIGHT, useTabBarBottom } from "@/components/TabScreen";
 
+// bottom tabs layout
 export default function TabsLayout() {
   const bottom = useTabBarBottom();
 

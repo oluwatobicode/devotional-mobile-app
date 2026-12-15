@@ -7,7 +7,7 @@ import { DangerButton } from "@/components/you/DangerButton";
 import { isOwner, nextOwner } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.11 · Leave circle
+// leave circle page
 export default function LeaveCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -20,8 +20,8 @@ export default function LeaveCircleSheet() {
     heir ? ` Owner role passes to ${heir.name}.` : ""
   }`;
 
+  // leave the circle
   const leave = () => {
-    // Go back to the Circles tab first, so the circle screens don't flash "not found".
     router.dismissTo("/circles");
     leaveCircle(circle.id);
   };

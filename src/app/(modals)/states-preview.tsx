@@ -21,14 +21,10 @@ const skeletons = {
   You: YouSkeleton,
 };
 
-/**
- * Dev-only page to look at the Figma "11 · States" screens that real data rarely triggers.
- * Open it with router.push("/states-preview") (or the URL lambapp:///states-preview).
- */
+// states preview page
 export default function StatesPreview() {
   const [skeleton, setSkeleton] = useState<keyof typeof skeletons | null>(null);
 
-  // Tap anywhere on a skeleton to go back to the list.
   if (skeleton) {
     const Skeleton = skeletons[skeleton];
     return (
@@ -38,7 +34,7 @@ export default function StatesPreview() {
     );
   }
 
-  // Pretends offline activity is uploading: pill on Circles, then the toast on any tab.
+  // fake an offline sync
   const fakeSync = () => {
     useSync.getState().startSync();
     setTimeout(() => useSync.getState().finishSync(3, { label: "View", href: "/circles" }), 2500);

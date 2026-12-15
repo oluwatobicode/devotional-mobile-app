@@ -1,17 +1,3 @@
-/**
- * Keeps the home screen and lock screen widgets (src/widgets/) up to date.
- *
- * The widgets can't read our stores: they run in a separate runtime inside the widget
- * extension. So the app works out everything they show and hands it over with expo-widgets,
- * which saves it in the shared app group (iOS) / widget storage (Android).
- *
- * On iOS we send a timeline: one entry per hour until tomorrow night, so Lamb's mood
- * (morning → evening → night) and "3 h left" change on their own while the app is closed.
- * Android only takes one snapshot, refreshed whenever the app changes something.
- *
- * Widgets need a development build. In Expo Go (and on web) the native module is missing,
- * so everything here quietly does nothing.
- */
 import { requireOptionalNativeModule } from "expo";
 import { Asset } from "expo-asset";
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -30,11 +16,11 @@ import { useBible } from "@/stores/bible";
 import { usePrayer } from "@/stores/prayer";
 import { usePreferences } from "@/stores/preferences";
 import { useProgress } from "@/stores/progress";
+import { useSermonCatalog } from "@/stores/sermon-catalog";
 import type { LambaWidgetProps, LambaWidgets, WidgetMood, WidgetTask } from "@/widgets/types";
 
 const ALL_TRACKS = tracks.map((t) => t.id as TrackId);
 
-/** Lamb picture per mood. PNGs, because widgets can't draw SVGs. Exported from Figma 9.1. */
 const LAMBS = {
   morning: require("@/assets/widgets/lamb-hello.png"),
   halfway: require("@/assets/widgets/lamb-waiting.png"),
@@ -45,13 +31,10 @@ const LAMBS = {
 } as const;
 type LambKey = keyof typeof LAMBS;
 
-// ---------- What the widgets show ----------
-
-/** Evening starts at 5 pm, night at 9 pm. */
 const EVENING = 17;
 const NIGHT = 21;
 
-/** Everything the widgets need, worked out for one moment in time (pure, no native calls). */
+// everything the widgets show at a moment
 export function widgetSnapshot(date: Date, lambs: Partial<Record<LambKey, string>> = {}): LambaWidgetProps {
   const { done, graceUsed } = useProgress.getState();
   const plan = usePreferences.getState().tracks;
@@ -80,7 +63,6 @@ export function widgetSnapshot(date: Date, lambs: Partial<Record<LambKey, string
         ? "halfway"
         : "morning";
 
-  // Bible: the chapter to read now, and the one after it for "Tomorrow: Genesis 4".
   const bibleDone = doneToday.includes("bible");
   const readToday = lastRead && dayKey(new Date(lastRead.at)) === dayKey(date);
   const reading = chapterName(current);
@@ -146,7 +128,7 @@ export function widgetSnapshot(date: Date, lambs: Partial<Record<LambKey, string
 
   const today = dayKey(date);
   const week = weekOf(date).map((d, i) => ({
-    letter: "MTWTFSS"[i], // weekOf starts on Monday
+    letter: "MTWTFSS"[i],
     date: d.getDate(),
     done: dayKey(d) <= today && keepsStreak(progress, d),
     today: dayKey(d) === today,
@@ -183,34 +165,22 @@ export function widgetSnapshot(date: Date, lambs: Partial<Record<LambKey, string
   };
 }
 
-/** "Bible and prayer", "Bible, prayer and sermon". */
+// join names like "Bible, prayer and sermon"
 function joinNames(names: string[]) {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-// ---------- Talking to the widgets ----------
-
-/**
- * The widget files (src/widgets/widgets.ios|android.tsx) import expo-widgets, whose module
- * calls requireNativeModule("ExpoWidgets") as soon as it's evaluated, and that throws where the
- * native module is missing (Expo Go, web, or a dev build made before expo-widgets was added).
- * So nothing in the app imports them at the top level: they're only `require`d here, lazily,
- * after three checks, and inside try/catch.
- */
 let loaded: LambaWidgets | null | undefined;
+// load the widget files only when the native module exists
 function getWidgets(): LambaWidgets | null {
   if (loaded !== undefined) return loaded;
   loaded = null;
   try {
     if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
-    // 1. Expo Go never has widgets.
     if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return null;
-    // 2. The native module must really be installed in this build (the JSI module, plus the
-    //    same lookup expo-widgets itself does), so its own requireNativeModule can't throw.
     const jsiModules = (globalThis as { expo?: { modules?: Record<string, unknown> } }).expo?.modules;
     if (!jsiModules?.ExpoWidgets || !requireOptionalNativeModule("ExpoWidgets")) return null;
-    // 3. Only now load the widget files (and with them expo-widgets).
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     loaded = (require("@/widgets/widgets") as { widgets: LambaWidgets }).widgets;
   } catch (e) {
@@ -220,15 +190,14 @@ function getWidgets(): LambaWidgets | null {
   return loaded;
 }
 
-/** Copies the lamb PNGs into the folder widgets can read (once per install). */
 let lambUris: Partial<Record<LambKey, string>> | null = null;
+// copy lamb pictures where widgets can read them
 async function copyLambs(directory: string | null | undefined): Promise<Partial<Record<LambKey, string>>> {
   if (lambUris) return lambUris;
   if (!directory) return {};
   const uris: Partial<Record<LambKey, string>> = {};
   for (const key of Object.keys(LAMBS) as LambKey[]) {
     try {
-      // "v1" in the name: bump it when the pictures change, so old copies aren't reused.
       const target = new File(directory, `lamb-${key}-v1.png`);
       if (!target.exists) {
         const asset = await Asset.fromModule(LAMBS[key]).downloadAsync();
@@ -244,7 +213,7 @@ async function copyLambs(directory: string | null | undefined): Promise<Partial<
   return uris;
 }
 
-/** Start of each hour from `now` until the end of tomorrow (iOS timeline entries). */
+// each hour from now until the end of tomorrow
 function timelineDates(now: Date) {
   const dates = [now];
   const next = new Date(now);
@@ -256,7 +225,7 @@ function timelineDates(now: Date) {
   return dates;
 }
 
-/** Pushes fresh data to every widget. Safe to call any time; does nothing without widgets. */
+// push fresh data to every widget
 export async function updateWidgets() {
   const widgets = getWidgets();
   if (!widgets) return;
@@ -276,18 +245,14 @@ export async function updateWidgets() {
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-/** Waits a moment so a burst of store changes sends one update. */
+// update widgets after a short pause
 function scheduleUpdate() {
   clearTimeout(timer);
   timer = setTimeout(updateWidgets, 500);
 }
 
 let started = false;
-/**
- * Call once at app start (src/app/_layout.tsx). Updates the widgets whenever progress,
- * the plan, the Bible position, prayer settings or the signed-in user change, and when the
- * app comes back to the foreground (a new day may have started).
- */
+// keep widgets in sync with the app
 export function startWidgetSync() {
   if (started) return;
   started = true;
@@ -298,9 +263,9 @@ export function startWidgetSync() {
   }
 }
 
+// update widgets when stores change
 function subscribeToStores() {
-  const stores = [useProgress, usePreferences, useBible, usePrayer, useAuth];
-  // Wait for saved data to load, so the widgets never show the fake seed for a moment.
+  const stores = [useProgress, usePreferences, useBible, usePrayer, useAuth, useSermonCatalog];
   const loadedAll = () => stores.every((s) => s.persist.hasHydrated());
   stores.forEach((s) => {
     s.persist.onFinishHydration(() => loadedAll() && scheduleUpdate());

@@ -2,7 +2,7 @@ import { ClockCircleIcon } from "@solar-icons/react-native/linear/clock-circle";
 import { LetterIcon } from "@solar-icons/react-native/linear/letter";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Linking, Platform, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Lamb } from "@/components/Lamb";
@@ -10,14 +10,17 @@ import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
 import { TopBar } from "@/components/TopBar";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { sendResetLink } from "@/lib/api/auth";
+import { useForgotPassword } from "@/hooks/auth/usePasswordReset";
+import { apiMessage } from "@/lib/apiMessage";
 
 const RESEND_AFTER = 45;
 
+// check-email page
 export default function CheckEmailScreen() {
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   const [seconds, setSeconds] = useState(RESEND_AFTER);
   const secondary = useThemeColor("text-secondary");
+  const forgotPassword = useForgotPassword();
 
   useEffect(() => {
     if (seconds === 0) return;
@@ -25,10 +28,21 @@ export default function CheckEmailScreen() {
     return () => clearTimeout(id);
   }, [seconds]);
 
-  const resend = async () => {
-    await sendResetLink(email);
-    setSeconds(RESEND_AFTER);
-  };
+  // resend the reset link
+  const resend = () =>
+    forgotPassword.mutate(
+      { email },
+      {
+        onSuccess: () => setSeconds(RESEND_AFTER),
+        onError: (error) => Alert.alert("Couldn't send it", apiMessage(error)),
+      },
+    );
+
+  // open the mail app
+  const openMail = () =>
+    Linking.openURL(Platform.OS === "ios" ? "message://" : "mailto:").catch(() =>
+      Alert.alert("No email app found", "Open your email and tap the link we sent."),
+    );
 
   return (
     <ScreenView
@@ -36,7 +50,7 @@ export default function CheckEmailScreen() {
         <>
           <Button
             label="Open email app"
-            onPress={() => router.push("/reset-password")}
+            onPress={openMail}
           />
           <View className="flex-row items-center justify-center gap-xs">
             {seconds > 0 ? (
@@ -66,8 +80,8 @@ export default function CheckEmailScreen() {
         Check your email
       </Text>
       <Text className="text-center font-sans text-body-m text-text-secondary">
-        We sent a reset link to {email || "your email"}. It works for 30
-        minutes.
+        We sent a reset link to {email || "your email"}. It works for 1
+        hour.
       </Text>
 
       <View className="flex-row items-center gap-sm rounded-sm bg-bg-muted px-md py-sm">

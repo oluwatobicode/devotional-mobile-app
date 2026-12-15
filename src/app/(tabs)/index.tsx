@@ -18,25 +18,28 @@ import tracks from "@/data/tracks.json";
 import type { TrackId } from "@/data/types";
 import verses from "@/data/verses.json";
 import { addDays, dayKey, dayOfYear } from "@/lib/dates";
-import { graceDaysLeft, isDayComplete, missedYesterday, streakLength } from "@/lib/progress";
+import { graceDaysLeft, isDayComplete, missedYesterday } from "@/lib/progress";
 import { useAskForReminders } from "@/hooks/useAskForReminders";
 import { useActivePlan } from "@/hooks/useActivePlan";
+import { useTodaysSermon } from "@/hooks/sermons/useSermonList";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useStreak } from "@/hooks/useStreak";
 import { useIsOnline } from "@/hooks/useIsOnline";
 import { chapterHref, chapterName, readingMinutes } from "@/lib/bible";
 import { formatMinutes } from "@/lib/duration";
 import { dayName } from "@/lib/plans";
-import { sermonHref, sermonLength, todaysSermon } from "@/lib/sermons";
+import { sermonHref, sermonLength } from "@/lib/sermons";
 import { useAuth } from "@/stores/auth";
 import { useBible } from "@/stores/bible";
 import { usePrayer } from "@/stores/prayer";
 import { usePreferences } from "@/stores/preferences";
 import { useProgress } from "@/stores/progress";
+import { useSync } from "@/stores/sync";
 
 const ALL_TRACKS = tracks.map((t) => t.id as TrackId);
 
-// Figma 2.11 · Today
+// today page
 export default function TodayScreen() {
   const name = useAuth((s) => s.user?.name ?? "");
   const plan = usePreferences((s) => s.tracks);
@@ -48,38 +51,36 @@ export default function TodayScreen() {
   const completeTask = useCompleteTask();
   const reading = useBible((s) => s.current);
   const online = useIsOnline();
-  // Skeleton (Figma 11.3) until saved progress has loaded. See useHydrated for why it rarely shows.
   const ready = useHydrated(useProgress, usePreferences, useAuth);
   const activePlan = useActivePlan();
+  const synced = useSync((s) => s.ready);
 
   const now = new Date();
   const doneToday = done[dayKey(now)] ?? [];
   const progress = { done, plan, graceUsed };
-  const streak = streakLength(progress, now);
+  const streak = useStreak(progress, now);
   const verse = verses[dayOfYear(now) % verses.length];
 
   const planTracks = ALL_TRACKS.filter((id) => plan.includes(id));
   const upNext = planTracks.find((id) => !doneToday.includes(id));
+  // status of a task
   const statusOf = (id: TrackId): TaskStatus =>
     doneToday.includes(id) ? "done" : id === upNext ? "up-next" : "todo";
   const optionalTracks = ALL_TRACKS.filter((id) => !plan.includes(id));
 
-  // First visit after sign-up: ask about a daily reminder (once). Keep above the effect below.
   useAskForReminders();
 
-  // Missed yesterday? Spend a grace day so the streak survives, and tell the user.
-  // Runs again when graceUsed changes, but by then yesterday is covered, so it stops.
   useEffect(() => {
+    if (!synced) return;
     const date = new Date();
     if (missedYesterday({ done, plan, graceUsed }, date) && graceDaysLeft(graceUsed, date) > 0) {
       spendGraceDay(dayKey(addDays(date, -1)));
       router.push("/missed-day");
     }
-  }, [done, plan, graceUsed, spendGraceDay]);
+  }, [synced, done, plan, graceUsed, spendGraceDay]);
 
-  // Bible opens the reader (reading to the end marks it done); prayer opens the timer ("Amen").
-  // Sermons open today's sermon (watching to the end or "Save & mark done" marks it done).
-  const sermon = todaysSermon(now);
+  const sermon = useTodaysSermon(now);
+  // open or tick a task
   const onTask = (id: TrackId) => {
     if (id === "bible") return router.push(chapterHref(reading));
     if (id === "sermons") return router.push(sermonHref(sermon.id));
@@ -88,10 +89,11 @@ export default function TodayScreen() {
     if (completeTask(id)) router.push("/full-day");
   };
 
+  // title of a task
   const titleOf = (id: TrackId) =>
     id === "bible" ? `Read ${chapterName(reading)}` : id === "sermons" ? `Watch ${sermon.title}` : today[id].title;
-  // Figma 11.1 · Day 1: nothing has ever been ticked off, on any day.
   const isFirstDay = Object.values(done).every((tracks) => tracks.length === 0);
+  // first-day detail of a task
   const firstDayDetail = (id: TrackId) =>
     id === "bible"
       ? `Bible · about ${readingMinutes(reading)} min`
@@ -99,6 +101,7 @@ export default function TodayScreen() {
         ? "Prayer · a gentle start"
         : "Sermons · whenever you like";
 
+  // meta text of a task
   const metaOf = (id: TrackId) =>
     id === "prayer"
       ? formatMinutes(prayerMinutes)
@@ -159,7 +162,6 @@ export default function TodayScreen() {
 
       <VerseCard verse={verse} />
 
-      {/* The reading plan in progress (Figma 2.11). Opens the plan's days (Figma 3.13). */}
       {activePlan && !activePlan.finished ? (
         <PlanCard
           plan={{

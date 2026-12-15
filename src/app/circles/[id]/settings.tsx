@@ -22,7 +22,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { type CircleNotify, inviteDaysLeft, isOwner, roleCounts } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.9 · Circle settings
+// circle settings page
 export default function CircleSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -37,12 +37,14 @@ export default function CircleSettingsScreen() {
   const { doers, supporters } = roleCounts(circle);
   const daysLeft = inviteDaysLeft(circle);
 
+  // copy invite code
   const copyCode = async () => {
     await Clipboard.setStringAsync(circle.inviteCode);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
   };
 
+  // toggle a notify setting
   const toggle = (key: keyof CircleNotify) => (value: boolean) => setNotify(circle.id, key, value);
 
   return (
@@ -141,6 +143,7 @@ export default function CircleSettingsScreen() {
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
+// row with a switch
 function ToggleRow({
   icon: Icon,
   title,
@@ -175,6 +178,7 @@ function ToggleRow({
   );
 }
 
+// red danger row
 function DangerRow({
   icon: Icon,
   title,

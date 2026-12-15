@@ -5,16 +5,13 @@ import { SyncToast } from "@/components/states/Sync";
 
 export const TAB_BAR_HEIGHT = 56;
 
-/** Gap between the floating tab bar and the bottom of the screen (28px on Face ID iPhones). */
+// gap between the tab bar and screen bottom
 export function useTabBarBottom() {
   const insets = useSafeAreaInsets();
   return insets.bottom > 0 ? insets.bottom - 6 : 16;
 }
 
-/**
- * Page wrapper for the 4 tab screens. Like ScreenView, but with extra space at the bottom
- * so the last card can scroll out from under the floating tab bar.
- */
+// page wrapper for the tab screens
 export function TabScreen({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const barBottom = useTabBarBottom();
@@ -29,7 +26,6 @@ export function TabScreen({ children }: { children: React.ReactNode }) {
           {children}
         </View>
       </ScrollView>
-      {/* "Synced 3 offline activities" toast, above the tab bar (Figma 11.15). */}
       <SyncToast bottom={barBottom + TAB_BAR_HEIGHT + 14} />
     </View>
   );

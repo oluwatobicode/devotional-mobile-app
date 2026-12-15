@@ -22,14 +22,12 @@ import {
 } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
-// Figma 6.5 · Challenges
+// challenges page
 export default function ChallengesScreen() {
   const circles = useCircles((s) => s.circles);
   const ink = useThemeColor("text-primary");
-  // Width of the tile grid, measured once it's laid out, so exactly three tiles fit a row.
   const [gridWidth, setGridWidth] = useState(0);
   const tileWidth = gridWidth ? Math.floor((gridWidth - 2 * TILE_GAP) / 3) : 0;
-  // Your partner challenge, if you have one (the dark card at the top).
   const partnerCircle = circles.find(
     (c) => c.type === "partner" && c.challenge && partnerOf(c),
   );
@@ -93,13 +91,12 @@ export default function ChallengesScreen() {
   );
 }
 
-/** Dark card: "With your partner · 21 Days of Prayer", two progress bars, party Lamb. */
+// partner challenge card
 function PartnerChallengeCard({ circle }: { circle: Circle }) {
   const me = useMe();
   const partner = partnerOf(circle)!;
   const ch = circle.challenge!;
   const day = challengeDay(ch);
-  // Past days count as done; today counts once ticked.
   const mine = (day - 1 + (me.isDone(circle) ? 1 : 0)) / ch.totalDays;
   const theirs = (day - 1 + (partner.doneToday ? 1 : 0)) / ch.totalDays;
 
@@ -131,6 +128,7 @@ function PartnerChallengeCard({ circle }: { circle: Circle }) {
   );
 }
 
+// progress bar row
 function ProgressRow({
   label,
   value,
@@ -155,7 +153,6 @@ function ProgressRow({
   );
 }
 
-/** Space between tiles: matches `gap-sm` (10px) on the grid. */
 const TILE_GAP = 10;
 
 type TileProps = {
@@ -168,7 +165,7 @@ type TileProps = {
   onPress: () => void;
 };
 
-/** Bold coloured square on the "Start a challenge" grid, three to a row. */
+// challenge tile on the grid
 function ChallengeTile({
   width,
   title,
@@ -188,8 +185,6 @@ function ChallengeTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${meta}`}
-      // Three per row: (grid width - two gaps) / 3, rounded down so the row never overflows.
-      // A percentage width + gaps came out slightly wider than the row and wrapped to two.
       style={{ width: width || "30%", boxShadow: `0px 4px 0px 0px ${ink}` }}
       className={`min-h-[118px] justify-between gap-sm rounded-md p-3 active:opacity-90 ${tile}`}
     >

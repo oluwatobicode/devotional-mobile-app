@@ -15,7 +15,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { canManage, isOwner } from "@/lib/circles";
 import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
 
-// Figma 6.4 · Member actions sheet
+// member actions page
 export default function MemberActionsSheet() {
   const { id, memberId } = useLocalSearchParams<{ id: string; memberId: string }>();
   const circle = useCircle(id);

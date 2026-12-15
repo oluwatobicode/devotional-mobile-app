@@ -9,7 +9,7 @@ type DangerButtonProps = {
   loading?: boolean;
 };
 
-/** Rose pill button for actions that can't be undone (Figma Button · Danger). */
+// red button for destructive actions
 export function DangerButton({ label, onPress, disabled = false, loading = false }: DangerButtonProps) {
   const isDisabled = disabled || loading;
   const white = useThemeColor("text-on-fill");

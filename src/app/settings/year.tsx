@@ -16,7 +16,6 @@ import { getVerse, verseName } from "@/lib/bible";
 
 type Recap = ReturnType<typeof useYearRecap>;
 
-// Each page's background and text colour (Figma 8.14, 8.15, 8.16, 8.17).
 const PAGES = [
   { bg: "bg-brand-green-fill", text: "text-on-dark", bar: "light" },
   { bg: "bg-brand-ink", text: "text-on-dark", bar: "light" },
@@ -24,12 +23,10 @@ const PAGES = [
   { bg: "bg-bg-app", text: "text-primary", bar: "auto" },
 ] as const;
 
-// Full class names so Tailwind can find them.
 const TEXT = { "text-on-dark": "text-text-on-dark", "text-on-fill": "text-text-on-fill", "text-primary": "text-text-primary" };
 const SEGMENT = { "text-on-dark": "bg-text-on-dark", "text-on-fill": "bg-text-on-fill", "text-primary": "bg-text-primary" };
 
-// Figma 8.14–8.17 · Year in review. Story-style pages: tap the right of the screen for the
-// next page, the left third to go back.
+// year in review page
 export default function YearInReviewScreen() {
   const recap = useYearRecap();
   const [page, setPage] = useState(0);
@@ -40,6 +37,7 @@ export default function YearInReviewScreen() {
   const text = TEXT[style.text];
 
   const last = PAGES.length - 1;
+  // tap to change page
   const onTap = (e: GestureResponderEvent) => {
     if (e.nativeEvent.locationX < width / 3) setPage((p) => Math.max(0, p - 1));
     else setPage((p) => Math.min(last, p + 1));
@@ -49,7 +47,6 @@ export default function YearInReviewScreen() {
     <View className={`flex-1 ${style.bg}`} style={{ paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 24) }}>
       <StatusBar style={style.bar} />
 
-      {/* Story progress: one segment per page. Each one is also a button, for screen readers. */}
       <View className="flex-row gap-1 px-[22px]">
         {PAGES.map((_, i) => (
           <Pressable
@@ -72,7 +69,6 @@ export default function YearInReviewScreen() {
       {page === last ? (
         <SharePage recap={recap} />
       ) : (
-        // accessible={false} keeps the words readable by screen readers inside the tap area.
         <Pressable onPress={onTap} accessible={false} className="flex-1 px-[22px]">
           {page === 0 ? <IntroPage recap={recap} text={text} /> : null}
           {page === 1 ? <NumbersPage recap={recap} text={text} /> : null}
@@ -85,7 +81,7 @@ export default function YearInReviewScreen() {
 
 type PageProps = { recap: Recap; text: string };
 
-/** 8.14 · "2026 with God" */
+// intro page
 function IntroPage({ recap, text }: PageProps) {
   const firstName = recap.user?.name.split(" ")[0];
   return (
@@ -110,9 +106,8 @@ function IntroPage({ recap, text }: PageProps) {
   );
 }
 
-/** 8.15 · Your numbers */
+// numbers page
 function NumbersPage({ recap, text }: PageProps) {
-  // No sermon notes yet? Count sermons watched instead.
   const sermons =
     recap.sermonNotes > 0
       ? { value: String(recap.sermonNotes), label: recap.sermonNotes === 1 ? "sermon with notes" : "sermons with notes" }
@@ -145,7 +140,7 @@ function NumbersPage({ recap, text }: PageProps) {
   );
 }
 
-/** 8.16 · Your top books, and a verse you highlighted */
+// top books page
 function BooksPage({ recap, text }: PageProps) {
   const verse = recap.highlight ? getVerse(recap.highlight) : undefined;
   const when = recap.highlight
@@ -191,9 +186,8 @@ function BooksPage({ recap, text }: PageProps) {
   );
 }
 
-/** 8.17 · Share your year */
+// share your year page
 function SharePage({ recap }: { recap: Recap }) {
-  // Share a sharp 9:16 picture of the small card on screen.
   const { ref, sharing, share } = useShareImage({ dialogTitle: "Share my year", size: { width: 1080, height: 1920 } });
   const firstName = recap.user?.name.split(" ")[0];
   const footer = [firstName, "lamba.app"].filter(Boolean).join(" · ");
@@ -210,7 +204,6 @@ function SharePage({ recap }: { recap: Recap }) {
         <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">
           Share your year
         </Text>
-        {/* collapsable={false} stops Android from optimising this View away before the snapshot. */}
         <View
           ref={ref}
           collapsable={false}
@@ -229,7 +222,6 @@ function SharePage({ recap }: { recap: Recap }) {
 
       <View className="gap-lg">
         <Button label="Share" onPress={share} loading={sharing} />
-        {/* No photo-library module in the app yet: the share sheet has "Save Image". */}
         <Text className="text-center">
           <TextLink size={14} onPress={share}>
             Save image

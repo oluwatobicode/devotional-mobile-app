@@ -2,14 +2,14 @@ import { Alert, Pressable, Text, View } from "react-native";
 
 import { type PrayerPoint, isAnswered, usePrayer } from "@/stores/prayer";
 
-/** One prayer point with its verse chips (Figma "Prayer point row"). Long-press to remove. */
+// prayer point row with verse chips
 export function PrayerPointRow({ point }: { point: PrayerPoint }) {
   const removePoint = usePrayer((s) => s.removePoint);
   const removeVerse = usePrayer((s) => s.removeVerse);
 
-  // Answered points are done: they no longer show on the prayer timer's list.
   if (isAnswered(point)) return null;
 
+  // asks before removing the point
   const confirmRemove = () =>
     Alert.alert("Remove prayer point?", point.text, [
       { text: "Cancel", style: "cancel" },

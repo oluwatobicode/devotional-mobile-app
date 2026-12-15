@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-/** Temporary screen for routes that are not built yet. */
+// placeholder screen for routes not built yet
 export function ComingSoon({ title }: { title: string }) {
   return (
     <View className="flex-1 items-center justify-center bg-bg-app px-xl">

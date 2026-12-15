@@ -16,6 +16,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { chapterName } from "@/lib/bible";
 import { dayKey } from "@/lib/dates";
 import { formatMinutes } from "@/lib/duration";
+import { useSermonList } from "@/hooks/sermons/useSermonList";
 import { getSermon } from "@/lib/sermons";
 import { streakLength } from "@/lib/progress";
 import { useBible } from "@/stores/bible";
@@ -27,7 +28,7 @@ import { useProgress } from "@/stores/progress";
 
 const LAMB_HEIGHT = 218;
 
-// Figma 2.2 · Full day! Opens from Today when the last task in the plan is done.
+// full day page
 export default function FullDayScreen() {
   const plan = usePreferences((s) => s.tracks);
   const done = useProgress((s) => s.done);
@@ -36,6 +37,7 @@ export default function FullDayScreen() {
   const sessions = usePrayer((s) => s.sessions);
   const lastRead = useBible((s) => s.lastRead);
   const lastWatched = useSermons((s) => s.lastWatched);
+  const { sermons } = useSermonList();
 
   const now = new Date();
   const streak = streakLength({ done, plan, graceUsed }, now);
@@ -43,13 +45,13 @@ export default function FullDayScreen() {
   const finished = tracks.map((t) => t.id as TrackId).filter((id) => doneToday.includes(id));
   const verse = today.fullDayVerse;
 
-  // "Prayed 20 min · 3 prayer points", from today's prayer sessions.
   const prayedToday = sessions.filter((s) => s.date === dayKey(now));
+  // label for a finished track
   const labelOf = (id: TrackId) => {
     if (id === "bible" && lastRead && dayKey(new Date(lastRead.at)) === dayKey(now)) {
       return `Read ${chapterName(lastRead)}`;
     }
-    const watchedSermon = getSermon(lastWatched?.id);
+    const watchedSermon = getSermon(sermons, lastWatched?.id);
     if (id === "sermons" && watchedSermon && lastWatched && dayKey(new Date(lastWatched.at)) === dayKey(now)) {
       return `Watched ${watchedSermon.title}`;
     }
@@ -65,7 +67,6 @@ export default function FullDayScreen() {
         <Button
           label="Finish"
           onPress={() => {
-            // Just hit 7, 30 or 100 days for the first time? Celebrate instead of closing.
             const milestone = claimMilestone(streak);
             if (milestone) router.replace({ pathname: "/streak-milestone", params: { days: milestone } });
             else if (claimWidgetOffer()) router.replace("/widget-prompt");
@@ -76,7 +77,6 @@ export default function FullDayScreen() {
     >
       <ModalHeader title="Full day!" />
 
-      {/* Hero: confetti behind, Lamb on a shadow, bubble top-right, streak below. */}
       <View className="items-center pt-[46px]">
         <Image
           source={require("@/assets/decor/confetti.svg")}

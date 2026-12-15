@@ -6,10 +6,11 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type Verse = { text: string; ref: string };
 
-// The green "Verse of the day" card on Today. Tapping it opens the full screen (Figma 2.12).
+// verse of the day card
 export function VerseCard({ verse }: { verse: Verse }) {
   const onDark = useThemeColor("text-on-dark");
 
+  // shares the verse
   const share = () => Share.share({ message: `"${verse.text}" (${verse.ref}, KJV)` });
 
   return (
@@ -23,7 +24,6 @@ export function VerseCard({ verse }: { verse: Verse }) {
         <Text className="font-sans-semibold text-overline uppercase text-text-on-dark">
           Verse of the day
         </Text>
-        {/* A Pressable inside a Pressable: tapping the icon shares and does not open the screen. */}
         <Pressable
           onPress={share}
           accessibilityRole="button"

@@ -25,6 +25,7 @@ const initial: OnboardingData = {
   pendingUser: null,
 };
 
+// answers collected during onboarding
 export const useOnboarding = create<OnboardingState>((set) => ({
   ...initial,
   setName: (name) => set({ name }),

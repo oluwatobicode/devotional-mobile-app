@@ -13,21 +13,17 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { relativeDay } from "@/lib/dates";
 import { type InboxItem, isRead, useInbox, useInboxItems, useUnreadCount } from "@/stores/inbox";
 
-/** "checking" until the phone answers; then whether Lamba may show notifications. */
 type Permission = "checking" | "on" | "off";
 
-/**
- * Asks the phone whether notifications are allowed. Checks again whenever the app comes back
- * to the front, so after turning them on in Settings the inbox appears straight away.
- */
+// notification permission state
 function useNotificationPermission() {
   const [permission, setPermission] = useState<Permission>("checking");
   const [canAskAgain, setCanAskAgain] = useState(false);
 
   useEffect(() => {
+    // read the permission
     const check = () =>
       Notifications.getPermissionsAsync().then((p) => {
-        // These run later, when the answer arrives (not during the effect itself).
         setPermission(p.granted ? "on" : "off");
         setCanAskAgain(p.canAskAgain);
       });
@@ -38,7 +34,7 @@ function useNotificationPermission() {
     return () => sub.remove();
   }, []);
 
-  /** Shows the system prompt if the phone still allows it, otherwise opens Lamba's settings. */
+  // ask for permission or open settings
   const turnOn = async () => {
     if (canAskAgain) {
       const answer = await Notifications.requestPermissionsAsync();
@@ -52,15 +48,14 @@ function useNotificationPermission() {
   return { permission, turnOn };
 }
 
-/** True if the item arrived today (its "minutes ago" lands on today's date). */
+// check if an item arrived today
 const isToday = (item: InboxItem, now: Date) =>
   relativeDay(new Date(now.getTime() - item.minutesAgo * 60_000), now) === "Today";
 
-// Figma 12.1 · Notifications inbox, 12.2 · All caught up, 12.3 · Notifications turned off
+// notifications page
 export default function NotificationsScreen() {
   const ink = useThemeColor("text-primary");
   const { permission, turnOn } = useNotificationPermission();
-  // "Not now" on 12.3 lets you see the inbox anyway.
   const [skipOff, setSkipOff] = useState(false);
 
   const items = useInboxItems();
@@ -71,9 +66,9 @@ export default function NotificationsScreen() {
   const dismiss = useInbox((s) => s.dismiss);
   const clearAll = useInbox((s) => s.clearAll);
 
+  // go back
   const back = () => router.canGoBack() && router.back();
 
-  // Wait for the phone's answer, so the "off" screen doesn't flash.
   if (permission === "checking") return <ScreenView>{null}</ScreenView>;
 
   if (permission === "off" && !skipOff) {
@@ -100,11 +95,13 @@ export default function NotificationsScreen() {
   const today = items.filter((n) => isToday(n, now));
   const earlier = items.filter((n) => !isToday(n, now));
 
+  // open a notification
   const open = (item: InboxItem) => {
     markRead(item.id);
     router.push(item.href);
   };
 
+  // render one row
   const renderRow = (item: InboxItem) => (
     <NotificationRow
       key={item.id}
@@ -120,7 +117,6 @@ export default function NotificationsScreen() {
     <ScreenView>
       <View className="-my-2 h-11 flex-row items-center justify-between">
         <BackButton color={ink} onPress={back} />
-        {/* With unread items: mark them all read. Once everything is read: clear the list. */}
         {items.length === 0 ? null : unread > 0 ? (
           <TextLink onPress={markAllRead}>Mark all read</TextLink>
         ) : (
@@ -146,6 +142,7 @@ export default function NotificationsScreen() {
   );
 }
 
+// back button
 function BackButton({ color, onPress }: { color: string; onPress: () => void }) {
   return (
     <Pressable
@@ -160,6 +157,7 @@ function BackButton({ color, onPress }: { color: string; onPress: () => void }) 
   );
 }
 
+// section label
 function SectionLabel({ title }: { title: string }) {
   return (
     <Text className="pt-xs font-sans-semibold text-overline uppercase text-text-secondary">{title}</Text>

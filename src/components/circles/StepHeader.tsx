@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-/** "New circle · 2 of 3" with three progress bars. Step 1 has ✕, later steps a back arrow. */
+// new circle step header with progress
 export function StepHeader({ step }: { step: 1 | 2 | 3 }) {
   const ink = useThemeColor("text-primary");
 

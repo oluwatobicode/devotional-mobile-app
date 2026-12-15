@@ -2,6 +2,7 @@ import { ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// page wrapper with safe area and scrolling
 export function ScreenView({
   children,
   footer,

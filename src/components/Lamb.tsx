@@ -66,6 +66,7 @@ export interface LambProps {
   decorative?: boolean;
 }
 
+// lamb illustration in the given pose
 export function Lamb({ pose, height, decorative = false }: LambProps) {
   const { source, ratio } = POSES[pose];
 

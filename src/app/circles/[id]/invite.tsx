@@ -17,9 +17,8 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { inviteDaysLeft, inviteLink } from "@/lib/circles";
 import { useCircle } from "@/stores/circles";
 
-// Figma 7.3 · Create circle · invite. Also opened from "Invite more people" (6.10).
+// invite page
 export default function InviteScreen() {
-  // `step=new` when we come from the create flow, so the header shows "New circle · 3 of 3".
   const { id, step } = useLocalSearchParams<{ id: string; step?: string }>();
   const circle = useCircle(id);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
@@ -30,15 +29,16 @@ export default function InviteScreen() {
   const fromCreate = step === "new";
   const days = inviteDaysLeft(circle);
 
+  // copy code or link
   const copy = async (what: "code" | "link") => {
     await Clipboard.setStringAsync(what === "code" ? circle.inviteCode : `https://${inviteLink(circle.inviteCode)}`);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(what);
   };
 
+  // finish inviting
   const done = () => {
     if (fromCreate) {
-      // Close the whole create flow and open the new circle.
       router.dismissTo("/circles");
       router.push(`/circles/${circle.id}`);
     } else {
@@ -57,7 +57,6 @@ export default function InviteScreen() {
     >
       {fromCreate ? <StepHeader step={3} /> : <CenterHeader title={circle.name} tone="soft" />}
 
-      {/* Figma uses "Lamb · Love"; the closest pose we have is "happy". */}
       <LambSays pose="happy">Two lambs are better than one. Bring your people!</LambSays>
 
       <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">

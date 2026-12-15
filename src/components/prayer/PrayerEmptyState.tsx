@@ -9,7 +9,7 @@ type PrayerEmptyStateProps = {
   body: string;
 };
 
-/** Lamb, title and a short explanation (Figma 11.10 and 11.11). */
+// empty state with lamb, title and text
 export function PrayerEmptyState({ pose, lambHeight, title, body }: PrayerEmptyStateProps) {
   return (
     <View className="items-center gap-sm px-sm pt-2">

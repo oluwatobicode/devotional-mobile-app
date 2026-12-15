@@ -7,15 +7,17 @@ import { CenterHeader } from "@/components/CenterHeader";
 import { ScreenView } from "@/components/Screen";
 import { SermonCard } from "@/components/sermons/SermonCard";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { getCollection, PLAYLIST_URL, thumbnailUrl } from "@/lib/sermons";
+import { useSermonList } from "@/hooks/sermons/useSermonList";
+import { getCollection, thumbnailUrl } from "@/lib/sermons";
 import { useSermons } from "@/stores/sermons";
 
 const HEADER_TITLE = { series: "Series", topic: "Topic", all: "Sermons" } as const;
 
-// Figma 4.2 · Sermon series. Also lists one topic (/sermons/series/topic-faith) or every sermon (/sermons/series/all).
+// sermon series page
 export default function SermonSeriesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const collection = getCollection(id);
+  const { sermons: all, playlistUrl } = useSermonList();
+  const collection = getCollection(all, id);
   const watched = useSermons((s) => s.watched);
   const ink = useThemeColor("text-primary");
 
@@ -31,7 +33,8 @@ export default function SermonSeriesScreen() {
   const { kind, title, overline, subtitle, sermons } = collection;
   const done = sermons.filter((s) => watched[s.id]).length;
 
-  const share = () => Share.share({ message: `${title} · sermons from Emmanuel Iren Live\n${PLAYLIST_URL}` });
+  // share the series
+  const share = () => Share.share({ message: `${title} · sermons from Emmanuel Iren Live\n${playlistUrl}` });
 
   return (
     <ScreenView>
@@ -45,7 +48,6 @@ export default function SermonSeriesScreen() {
         }
       />
 
-      {/* Cover: the first sermon's thumbnail, darkened so the white text is readable. */}
       <View className="h-[170px] justify-end gap-xs overflow-hidden rounded-lg bg-media-thumbnail p-5">
         <Image
           source={thumbnailUrl(sermons[0].id)}

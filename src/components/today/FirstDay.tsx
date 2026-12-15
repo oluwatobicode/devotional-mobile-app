@@ -15,7 +15,7 @@ const tints = { bible: "bg-tint-bible", prayer: "bg-tint-prayer", sermons: "bg-t
 
 export type FirstDayTask = { track: TrackId; title: string; detail: string; onPress: () => void };
 
-/** Grey "Day 1" pill in the Today header, where the streak pill usually is. */
+// day 1 pill in the today header
 export function DayOnePill() {
   const secondary = useThemeColor("text-secondary");
 
@@ -31,10 +31,7 @@ export function DayOnePill() {
   );
 }
 
-/**
- * Figma 11.1 · Day 1 (empty Today): the middle of Today before anything was ever done.
- * Lamb says hi, then the plan as simple cards with an empty tick circle.
- */
+// today content before anything is done
 export function FirstDay({ tasks }: { tasks: FirstDayTask[] }) {
   return (
     <>
@@ -60,6 +57,7 @@ export function FirstDay({ tasks }: { tasks: FirstDayTask[] }) {
   );
 }
 
+// one task card on day 1
 function FirstDayCard({ task }: { task: FirstDayTask }) {
   const Icon = icons[task.track];
   const iconColor = useThemeColor(iconColors[task.track]);
@@ -78,7 +76,6 @@ function FirstDayCard({ task }: { task: FirstDayTask }) {
         <Text className="font-sans-semibold text-[16px] text-text-primary">{task.title}</Text>
         <Text className="font-sans text-caption text-text-secondary">{task.detail}</Text>
       </View>
-      {/* Empty tick circle: nothing done yet. */}
       <View className="size-6 rounded-full border-[1.5px] border-border-default" />
     </Pressable>
   );

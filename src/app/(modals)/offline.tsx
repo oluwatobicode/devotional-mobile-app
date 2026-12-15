@@ -22,21 +22,19 @@ type Feature = {
   href: Href;
 };
 
-// Figma 11.2 · Offline. Opened from the "No internet connection" pill on Today / Library.
+// offline page
 export default function OfflineScreen() {
   const insets = useSafeAreaInsets();
   const reading = useBible((s) => s.current);
   const [stillOffline, setStillOffline] = useState(false);
 
-  // The whole KJV ships inside the app, so every chapter works offline (Figma says
-  // "Genesis 1–3", but here all of it is on the phone).
   const features: Feature[] = [
     { icon: BookBookmarkIcon, title: "Bible chapters", detail: "The whole Bible is on your phone", href: chapterHref(reading) },
     { icon: NotebookIcon, title: "Prayer journal", detail: "Saves on your phone, syncs later", href: "/prayer/journal" },
     { icon: StopwatchIcon, title: "Prayer timer", detail: "Works without internet", href: "/prayer/session" },
   ];
 
-  // Ask the phone again. Back online → close this screen; still offline → say so.
+  // check the connection again
   const tryAgain = async () => {
     const { isConnected, isInternetReachable } = await getNetworkStateAsync();
     if (isConnected !== false && isInternetReachable !== false) {
@@ -83,6 +81,7 @@ export default function OfflineScreen() {
   );
 }
 
+// row showing one offline feature
 function FeatureRow({ feature }: { feature: Feature }) {
   const green = useThemeColor("chip-green-text");
   const ink = useThemeColor("text-primary");

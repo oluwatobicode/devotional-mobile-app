@@ -1,6 +1,7 @@
+import { ShieldCheckIcon } from "@solar-icons/react-native/linear/shield-check";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { CenterHeader } from "@/components/CenterHeader";
 import { Headline } from "@/components/Headline";
@@ -8,85 +9,128 @@ import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ConfirmSheet } from "@/components/you/ConfirmSheet";
 import { DangerButton } from "@/components/you/DangerButton";
-import { deleteAccount } from "@/lib/api/auth";
+import { useDeleteAccount } from "@/hooks/account/useAccount";
+import { useSignInMethods } from "@/hooks/auth/useMe";
+import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
+import { confirmProvider, confirmWithProvider } from "@/lib/social";
 import { useAuth } from "@/stores/auth";
+import type { Confirmation } from "@/types/api";
 
-// Figma 8.10 · Delete account · confirm it is you, and 8.11 · final confirmation (the sheet)
+const PROVIDER_NAME = { google: "Google", apple: "Apple" } as const;
+
+// delete account confirm page
 export default function DeleteConfirmScreen() {
   const user = useAuth((s) => s.user);
-  const [word, setWord] = useState("");
+  const methods = useSignInMethods();
+  const secondary = useThemeColor("text-secondary");
+
+  const hasPassword = methods === undefined || methods.includes("password");
+  const provider = methods && !hasPassword ? confirmProvider(methods) : null;
+
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string>();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = useDeleteAccount();
+  const deleting = deleteAccount.isPending;
 
-  const typedDelete = word === "DELETE";
-  const canContinue = typedDelete || password.length > 0;
+  const canContinue = hasPassword ? password.length > 0 : provider !== null;
   const firstName = user?.name.split(" ")[0] ?? "";
 
+  // delete the account
   const confirmDelete = async () => {
     if (!user) return;
-    setDeleting(true);
-    try {
-      // Typed DELETE? Then the password isn't needed.
-      await deleteAccount(user.id, typedDelete ? undefined : password);
+    let confirm: Confirmation | null;
+    if (hasPassword) {
+      confirm = { password };
+    } else {
       setSheetOpen(false);
-      // Remember it, so the next app start finishes signing out if the app is closed now.
-      useAuth.getState().setPendingDeletion(true);
-      router.replace({ pathname: "/settings/deleted", params: { name: firstName } });
-    } catch (e) {
-      setSheetOpen(false);
-      setPasswordError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setDeleting(false);
+      try {
+        confirm = provider ? await confirmWithProvider(provider) : null;
+      } catch (e) {
+        return Alert.alert("Couldn't confirm it's you", apiMessage(e));
+      }
+      if (!confirm) return;
     }
+
+    deleteAccount.mutate(confirm, {
+      onSuccess: () => {
+        setSheetOpen(false);
+        useAuth.getState().setPendingDeletion(true);
+        router.replace({
+          pathname: "/settings/deleted",
+          params: { name: firstName },
+        });
+      },
+      onError: (error) => {
+        setSheetOpen(false);
+        if (
+          isApiError(
+            error,
+            "WRONG_PASSWORD",
+            "TOO_MANY_ATTEMPTS",
+            "CONFIRM_WITH_PASSWORD",
+            "VALIDATION_FAILED",
+          )
+        ) {
+          setPasswordError(apiMessage(error));
+        } else {
+          Alert.alert("Couldn't delete your account", apiMessage(error));
+        }
+      },
+    });
   };
 
   return (
     <ScreenView
       footer={
-        <DangerButton label="Delete my account" disabled={!canContinue} onPress={() => setSheetOpen(true)} />
+        <DangerButton
+          label="Delete my account"
+          disabled={!canContinue}
+          loading={deleting && !sheetOpen}
+          onPress={() => setSheetOpen(true)}
+        />
       }
     >
       <CenterHeader title="Delete account" tone="soft" />
       <Headline highlight="you">{"Confirm it's"}</Headline>
-      <Text className="font-sans text-body-m text-text-secondary">
-        Type DELETE in capitals, or enter your password.
-      </Text>
 
-      <TextField
-        label="Type DELETE"
-        value={word}
-        onChangeText={setWord}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        helper={typedDelete ? "Matches. You can continue." : undefined}
-      />
-
-      <View className="flex-row items-center gap-sm">
-        <View className="h-px flex-1 bg-border-default" />
-        <Text className="font-sans text-caption text-text-secondary">or</Text>
-        <View className="h-px flex-1 bg-border-default" />
-      </View>
-
-      {/* Greyed out once DELETE is typed (Figma "Disabled" text field). */}
-      <View className={typedDelete ? "opacity-50" : ""}>
-        <TextField
-          label="Password"
-          value={typedDelete ? "" : password}
-          onChangeText={(text) => {
-            setPassword(text);
-            setPasswordError(undefined);
-          }}
-          editable={!typedDelete}
-          placeholder={typedDelete ? "Not needed, DELETE typed" : undefined}
-          error={passwordError}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="current-password"
-          textContentType="password"
-        />
-      </View>
+      {hasPassword ? (
+        <>
+          <Text className="font-sans text-body-m text-text-secondary">
+            Enter your password to delete your account.
+          </Text>
+          <TextField
+            label="Password"
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              setPasswordError(undefined);
+            }}
+            error={passwordError}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+          />
+        </>
+      ) : (
+        <>
+          <Text className="font-sans text-body-m text-text-secondary">
+            {provider
+              ? `You sign in with ${PROVIDER_NAME[provider]}, so there's no password to type.`
+              : "We couldn't tell how you sign in. Please try again later."}
+          </Text>
+          {provider ? (
+            <View className="flex-row items-center gap-sm rounded-sm bg-bg-muted px-md py-sm">
+              <ShieldCheckIcon size={18} color={secondary} />
+              <Text className="flex-1 font-sans text-caption text-text-secondary">
+                {`After you tap delete, ${PROVIDER_NAME[provider]} will ask you to sign in once more. That's how we know it's really you.`}
+              </Text>
+            </View>
+          ) : null}
+        </>
+      )}
 
       <ConfirmSheet
         visible={sheetOpen}

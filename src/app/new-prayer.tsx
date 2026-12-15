@@ -5,30 +5,36 @@ import { MagicWandIcon } from "@solar-icons/react-native/linear/magic-wand";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/Button";
-import { TextField } from "@/components/TextField";
-import { type ParsedRef, parseRef, refName, refText } from "@/components/prayer/helpers";
+import {
+  type ParsedRef,
+  parseRef,
+  refName,
+  refText,
+} from "@/components/prayer/helpers";
 import { VerseChip } from "@/components/prayer/VerseChip";
+import { TextField } from "@/components/TextField";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { suggestVerse } from "@/lib/suggest-verse";
 import { useCircles } from "@/stores/circles";
 import { usePrayer } from "@/stores/prayer";
+import { TEXT_LIMITS } from "@/lib/limits";
 
-/** How long to wait after the last key press before looking for a verse. */
 const FIND_DELAY = 700;
 
-/**
- * - typing:   not enough words yet, nothing to show
- * - finding:  "Finding a verse…" skeleton (Figma 5.3)
- * - found:    a verse card with Accept / Change / Remove (5.4)
- * - none:     "No close match found" with Add a verse (5.5)
- */
 type Status = "typing" | "finding" | "found" | "none";
 
-// Figma 5.3–5.5 · Add prayer point
+// new prayer page
 export default function AddPrayerPointScreen() {
   const insets = useSafeAreaInsets();
   const addPoint = usePrayer((s) => s.addPoint);
@@ -41,32 +47,33 @@ export default function AddPrayerPointScreen() {
   const [text, setText] = useState("");
   const [status, setStatus] = useState<Status>("typing");
   const [verse, setVerse] = useState<ParsedRef | null>(null);
-  /** True once the user accepted Lamb's verse or picked their own. */
   const [accepted, setAccepted] = useState(false);
-  /** True after the user chose or removed a verse themselves: stop suggesting new ones. */
   const [userChose, setUserChose] = useState(false);
-  /** The "type a reference" box opened by Change / Add a verse. */
   const [picking, setPicking] = useState(false);
   const [refInput, setRefInput] = useState("");
   const [refError, setRefError] = useState("");
-  /** Circles to share this point with. None by default: prayer points are private. */
   const [shareWith, setShareWith] = useState<string[]>([]);
 
+  // toggle a circle to share with
   const toggleCircle = (circleId: string) => {
     Haptics.selectionAsync();
-    setShareWith((ids) => (ids.includes(circleId) ? ids.filter((i) => i !== circleId) : [...ids, circleId]));
+    setShareWith((ids) =>
+      ids.includes(circleId)
+        ? ids.filter((i) => i !== circleId)
+        : [...ids, circleId],
+    );
   };
 
-  // The pending "find a verse" timer. A ref, because changing it should not re-render.
-  const findTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Stop the timer if the sheet closes while it is waiting.
+  const findTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   useEffect(() => () => clearTimeout(findTimer.current), []);
 
+  // update text and look for a verse
   const onChangeText = (value: string) => {
     setText(value);
     if (userChose) return;
 
-    // Wait until they stop typing, then look for a verse (the "pretend AI" in suggestVerse).
     clearTimeout(findTimer.current);
     if (value.trim().length < 3) {
       setStatus("typing");
@@ -83,12 +90,14 @@ export default function AddPrayerPointScreen() {
     }, FIND_DELAY);
   };
 
+  // accept the suggested verse
   const accept = () => {
     Haptics.selectionAsync();
     setAccepted(true);
     setUserChose(true);
   };
 
+  // remove the verse
   const remove = () => {
     clearTimeout(findTimer.current);
     setVerse(null);
@@ -97,16 +106,20 @@ export default function AddPrayerPointScreen() {
     setStatus("none");
   };
 
+  // open the verse picker
   const openPicker = () => {
     setRefInput(verse ? refName(verse) : "");
     setRefError("");
     setPicking(true);
   };
 
+  // use the typed verse
   const applyPickedVerse = () => {
     const parsed = parseRef(refInput);
     if (!parsed) {
-      setRefError("We could not find that verse. Try something like Psalm 46:10.");
+      setRefError(
+        "We could not find that verse. Try something like Psalm 46:10.",
+      );
       return;
     }
     clearTimeout(findTimer.current);
@@ -119,11 +132,13 @@ export default function AddPrayerPointScreen() {
 
   const canSave = text.trim().length > 0 && status !== "finding";
 
+  // save the prayer point
   const save = () => {
     if (!canSave) return;
-    // An accepted or hand-picked verse is the user's own; one they left alone stays an "AI suggestion".
-    const pointId = addPoint(text, verse ? [{ ref: refName(verse), suggested: !accepted }] : []);
-    // Also post it as a request in each picked circle, linked to the point.
+    const pointId = addPoint(
+      text,
+      verse ? [{ ref: refName(verse), suggested: !accepted }] : [],
+    );
     for (const circleId of shareWith) askForPrayer(circleId, text, pointId);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
@@ -133,8 +148,6 @@ export default function AddPrayerPointScreen() {
     <ScrollView
       className="flex-1 bg-bg-card"
       contentContainerClassName="gap-3 px-[22px]"
-      // iPhone: a sheet, so start below its grabber bar. Android: full height (see
-      // src/app/_layout.tsx), so start below the status bar.
       contentContainerStyle={{
         paddingTop: Platform.OS === "android" ? insets.top + 8 : 34,
         paddingBottom: Math.max(insets.bottom, 30),
@@ -142,10 +155,12 @@ export default function AddPrayerPointScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="font-sans-bold text-heading-s text-text-primary">
+        <Text
+          accessibilityRole="header"
+          className="font-sans-bold text-heading-s text-text-primary"
+        >
           New prayer point
         </Text>
-        {/* 44×44 tap area so the ✕ is easy to hit. */}
         <Pressable
           onPress={() => router.back()}
           hitSlop={8}
@@ -161,6 +176,7 @@ export default function AddPrayerPointScreen() {
         label="What are you praying for?"
         value={text}
         onChangeText={onChangeText}
+        maxLength={TEXT_LIMITS.prayerPoint}
         placeholder="e.g. Healing for my mum"
         returnKeyType="done"
         onSubmitEditing={save}
@@ -170,7 +186,9 @@ export default function AddPrayerPointScreen() {
         <>
           <View className="flex-row items-center gap-xs">
             <MagicWandIcon size={16} color={green} />
-            <Text className="font-sans-semibold text-[13px] text-text-secondary">Matching verse</Text>
+            <Text className="font-sans-semibold text-[13px] text-text-secondary">
+              Matching verse
+            </Text>
           </View>
 
           {picking ? (
@@ -178,6 +196,7 @@ export default function AddPrayerPointScreen() {
               <TextInput
                 autoFocus
                 value={refInput}
+                maxLength={TEXT_LIMITS.verse}
                 onChangeText={(v) => {
                   setRefInput(v);
                   setRefError("");
@@ -191,30 +210,57 @@ export default function AddPrayerPointScreen() {
                 className="h-11 rounded-sm bg-bg-card px-3 font-sans text-[15px] text-text-primary"
               />
               {refError ? (
-                <Text className="font-sans text-caption text-accent-rose">{refError}</Text>
+                <Text className="font-sans text-caption text-accent-rose">
+                  {refError}
+                </Text>
               ) : null}
               <View className="flex-row items-center gap-2">
-                <SmallButton label="Use verse" tone="green" onPress={applyPickedVerse} />
-                <SmallButton label="Cancel" tone="outline" onPress={() => setPicking(false)} />
+                <SmallButton
+                  label="Use verse"
+                  tone="green"
+                  onPress={applyPickedVerse}
+                />
+                <SmallButton
+                  label="Cancel"
+                  tone="outline"
+                  onPress={() => setPicking(false)}
+                />
               </View>
             </View>
           ) : status === "finding" ? (
             <FindingSkeleton />
           ) : status === "found" && verse ? (
             <View className="gap-2 rounded-[16px] bg-chip-blue-bg px-md py-3">
-              <VerseChip reference={refName(verse)} tone="white" linked={false} />
+              <VerseChip
+                reference={refName(verse)}
+                tone="white"
+                linked={false}
+              />
               <Text className="font-scripture text-[14px] leading-[24px] text-text-primary">
                 &ldquo;{refText(verse)}&rdquo;
               </Text>
               <View className="flex-row items-center gap-2">
                 {accepted ? (
-                  <Text className="font-sans-semibold text-[13px] text-brand-green">Added ✓</Text>
+                  <Text className="font-sans-semibold text-[13px] text-brand-green">
+                    Added ✓
+                  </Text>
                 ) : (
                   <SmallButton label="Accept" tone="green" onPress={accept} />
                 )}
-                <SmallButton label="Change" tone="outline" onPress={openPicker} />
-                <Pressable onPress={remove} hitSlop={8} accessibilityRole="button" className="active:opacity-60">
-                  <Text className="font-sans-semibold text-[13px] text-text-primary underline">Remove</Text>
+                <SmallButton
+                  label="Change"
+                  tone="outline"
+                  onPress={openPicker}
+                />
+                <Pressable
+                  onPress={remove}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  className="active:opacity-60"
+                >
+                  <Text className="font-sans-semibold text-[13px] text-text-primary underline">
+                    Remove
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -231,7 +277,9 @@ export default function AddPrayerPointScreen() {
                 className="flex-row items-center gap-1 self-start rounded-full border-[1.5px] border-border-default bg-bg-card px-4 py-[7px] active:opacity-70"
               >
                 <Book2Icon size={14} color={ink} />
-                <Text className="font-sans-semibold text-[13px] text-text-primary">Add a verse</Text>
+                <Text className="font-sans-semibold text-[13px] text-text-primary">
+                  Add a verse
+                </Text>
               </Pressable>
             </View>
           )}
@@ -240,7 +288,9 @@ export default function AddPrayerPointScreen() {
 
       {circles.length > 0 ? (
         <View className="gap-2">
-          <Text className="font-sans-semibold text-[13px] text-text-secondary">Share with a circle (optional)</Text>
+          <Text className="font-sans-semibold text-[13px] text-text-secondary">
+            Share with a circle (optional)
+          </Text>
           <View className="flex-row flex-wrap gap-2">
             {circles.map((c) => (
               <CircleChip
@@ -260,13 +310,18 @@ export default function AddPrayerPointScreen() {
       ) : null}
 
       <View className="mt-1">
-        <Button label="Save prayer point" variant="prayer" onPress={save} disabled={!canSave} />
+        <Button
+          label="Save prayer point"
+          variant="prayer"
+          onPress={save}
+          disabled={!canSave}
+        />
       </View>
     </ScrollView>
   );
 }
 
-/** Grey placeholder while a verse is being found (Figma 5.3). */
+// verse loading skeleton
 function FindingSkeleton() {
   const secondary = useThemeColor("text-secondary");
   return (
@@ -277,7 +332,9 @@ function FindingSkeleton() {
     >
       <View className="flex-row items-center gap-xs self-start rounded-full bg-border-default px-3 py-[5px]">
         <MagicWandIcon size={14} color={secondary} />
-        <Text className="font-sans-semibold text-caption text-text-secondary">Finding a verse…</Text>
+        <Text className="font-sans-semibold text-caption text-text-secondary">
+          Finding a verse…
+        </Text>
       </View>
       <View className="h-2.5 w-[85%] rounded-[5px] bg-border-default" />
       <View className="h-2.5 w-[65%] rounded-[5px] bg-border-default" />
@@ -285,8 +342,16 @@ function FindingSkeleton() {
   );
 }
 
-/** A circle you can tap to share with. Selected = green with a tick. */
-function CircleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+// circle share chip
+function CircleChip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
   const green = useThemeColor("brand-green");
   return (
     <Pressable
@@ -294,17 +359,22 @@ function CircleChip({ label, selected, onPress }: { label: string; selected: boo
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       className={`flex-row items-center gap-1 rounded-full px-4 py-[7px] active:opacity-70 ${
-        selected ? "border-[1.5px] border-brand-green bg-chip-green-bg" : "border-[1.5px] border-border-default bg-bg-card"
+        selected
+          ? "border-[1.5px] border-brand-green bg-chip-green-bg"
+          : "border-[1.5px] border-border-default bg-bg-card"
       }`}
     >
       {selected ? <CheckCircleIcon size={14} color={green} /> : null}
-      <Text className={`font-sans-semibold text-[13px] ${selected ? "text-chip-green-text" : "text-text-primary"}`}>
+      <Text
+        className={`font-sans-semibold text-[13px] ${selected ? "text-chip-green-text" : "text-text-primary"}`}
+      >
         {label}
       </Text>
     </Pressable>
   );
 }
 
+// small button
 function SmallButton({
   label,
   tone,
@@ -319,7 +389,9 @@ function SmallButton({
       onPress={onPress}
       accessibilityRole="button"
       className={`rounded-full px-4 py-[7px] active:opacity-70 ${
-        tone === "green" ? "bg-brand-green-fill" : "border-[1.5px] border-border-default bg-bg-card"
+        tone === "green"
+          ? "bg-brand-green-fill"
+          : "border-[1.5px] border-border-default bg-bg-card"
       }`}
     >
       <Text

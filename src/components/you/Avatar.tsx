@@ -3,13 +3,13 @@ import { Text, View } from "react-native";
 import { Lamb } from "@/components/Lamb";
 import { useSettings } from "@/stores/settings";
 
-/** "Tolu Adebayo" → "TA" */
+// initials from a name
 export function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
-/** Round profile picture: the Lamb, or your initials (picked on Edit profile). */
+// round profile picture or initials
 export function Avatar({ name, size }: { name: string; size: number }) {
   const style = useSettings((s) => s.avatar);
 

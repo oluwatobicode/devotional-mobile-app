@@ -22,7 +22,7 @@ import { useAuth } from "@/stores/auth";
 import { useMilestones } from "@/stores/milestones";
 import { useProgress } from "@/stores/progress";
 
-// Figma 8.1 · You
+// you page
 export default function YouScreen() {
   const user = useAuth((s) => s.user);
   const { progress, stats, badges, earned } = useStats();
@@ -37,9 +37,7 @@ export default function YouScreen() {
     : undefined;
   const subtitle = [user?.campus, joined].filter(Boolean).join(" · ") || user?.email;
 
-  // Earned badges first, then fill the row of 5 with locked ones.
   const row = [...badges.filter((b) => b.earned), ...badges.filter((b) => !b.earned)].slice(0, 5);
-  // Skeleton (Figma 11.7) until profile, progress and badges have loaded.
   const ready = useHydrated(useAuth, useProgress, useMilestones);
 
   if (!ready) return <YouSkeleton />;
@@ -63,7 +61,6 @@ export default function YouScreen() {
         </View>
       </View>
 
-      {/* Profile: tap to edit */}
       <Pressable
         onPress={() => router.push("/settings/profile")}
         accessibilityRole="button"
@@ -91,7 +88,6 @@ export default function YouScreen() {
 
       <MonthCalendar progress={progress} />
 
-      {/* Stats: tap for the full "Your walk" page */}
       <Pressable
         onPress={() => router.push("/settings/walk")}
         accessibilityRole="button"
@@ -129,7 +125,6 @@ export default function YouScreen() {
         ))}
       </Pressable>
 
-      {/* Recaps and Lamb's wardrobe (Figma 8.5, 8.13, 8.14). */}
       <RowGroup>
         <LinkRow
           icon={CalendarMarkIcon}
@@ -156,6 +151,7 @@ export default function YouScreen() {
   );
 }
 
+// stat tile
 function Stat({ value, label, bg }: { value: string; label: string; bg: string }) {
   return (
     <View className={`flex-1 items-center gap-0.5 rounded-md p-3 ${bg}`}>

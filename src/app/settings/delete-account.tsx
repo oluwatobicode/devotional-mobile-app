@@ -14,7 +14,7 @@ import { useStats } from "@/components/you/useStats";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { usePrayer } from "@/stores/prayer";
 
-// Figma 8.9 · Delete account · warning
+// delete account page
 export default function DeleteAccountScreen() {
   const { stats, earned } = useStats();
   const points = usePrayer((s) => s.points);
@@ -25,7 +25,7 @@ export default function DeleteAccountScreen() {
   const blue = useThemeColor("chip-blue-text");
   const green = useThemeColor("chip-green-text");
 
-  // Shares the prayer journal as plain text (Notes, email, WhatsApp…).
+  // export the prayer journal
   const exportJournal = () => {
     const lines = [
       "My Lamba prayer journal",
@@ -55,7 +55,6 @@ export default function DeleteAccountScreen() {
       <CenterHeader title="Delete account" tone="soft" />
 
       <View className="items-center">
-        {/* Figma uses "Lamb · Sad"; closest pose we have is "oops". */}
         <Lamb pose="oops" height={120} decorative />
       </View>
       <Text accessibilityRole="header" className="text-center font-display text-display-l text-text-primary">
@@ -100,6 +99,7 @@ export default function DeleteAccountScreen() {
   );
 }
 
+// row showing one thing you lose
 function LossRow({ icon, box, title, detail }: { icon: React.ReactNode; box: string; title: string; detail: string }) {
   return (
     <View className="flex-row items-center gap-3 py-sm">

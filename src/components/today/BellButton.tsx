@@ -6,13 +6,10 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { useUnreadCount } from "@/stores/inbox";
 
 type BellButtonProps = {
-  /**
-   * Pass `false` to never show the dot. By default the dot shows only when the
-   * notifications inbox has unread items (the count comes from the inbox store).
-   */
   unread?: boolean;
 };
 
+// bell button with unread dot
 export function BellButton({ unread = true }: BellButtonProps) {
   const ink = useThemeColor("text-primary");
   const unreadCount = useUnreadCount();

@@ -4,7 +4,7 @@ import { usePreferences } from "@/stores/preferences";
 import { useProgress } from "@/stores/progress";
 import { getBadges, getStats } from "./stats";
 
-/** Reads the stores the You screens need and works out the numbers and badges. */
+// stats and badges for the you screens
 export function useStats() {
   const plan = usePreferences((s) => s.tracks);
   const done = useProgress((s) => s.done);

@@ -21,7 +21,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { partnerOf, prayedTimes, prayedToday, sortRequests } from "@/lib/circles";
 import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
 
-// Figma 6.7 · Partner circle · prayer partner
+// prayer partner page
 export default function PrayerPartnerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -41,13 +41,12 @@ export default function PrayerPartnerScreen() {
   if (!circle || !partner || !circle.partner) return <CircleMissing />;
 
   const info = circle.partner;
-  // Requests now live on the circle; this screen lists the ones your partner asked.
   const partnerRequests = sortRequests(circle.requests.filter((r) => r.memberId === partner.id));
   const nudged = nudgedToday.includes(partner.id);
   const covered = coveredToday.includes(partner.id);
-  // You can only stand in the gap for a partner who hasn't prayed yet today.
   const canCover = !partner.doneToday && !covered && leftThisWeek > 0;
 
+  // send a verse to partner
   const sendVerse = () =>
     Share.share({ message: `“${today.fullDayVerse.text}” (${today.fullDayVerse.ref})\n\nPraying for you, ${partner.name}!` });
 
@@ -150,7 +149,6 @@ export default function PrayerPartnerScreen() {
               )}
             </View>
             {r.answeredAt ? (
-              // Figma uses "Lamb · Love"; the closest pose we have is "happy".
               <Lamb pose="happy" height={44} decorative />
             ) : (
               <Pressable

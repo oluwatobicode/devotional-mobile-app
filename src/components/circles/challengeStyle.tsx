@@ -10,7 +10,6 @@ import type { colors } from "@/theme/colors";
 type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
 type Token = keyof typeof colors;
 
-/** Icon names used in circles.json → Solar icons. */
 export const CHALLENGE_ICONS: Record<string, IconComponent> = {
   "hand-heart": HandHeartIcon,
   book: BookIcon,
@@ -20,7 +19,6 @@ export const CHALLENGE_ICONS: Record<string, IconComponent> = {
   lightbulb: LightbulbIcon,
 };
 
-/** Colours per challenge: the soft box on lists (7.2) and the bold tile on Challenges (6.5). */
 export const CHALLENGE_COLORS: Record<string, { box: string; icon: Token; tile: string; tileText: string }> = {
   prayer: { box: "bg-chip-orange-bg", icon: "chip-orange-text", tile: "bg-track-prayer", tileText: "text-text-on-accent" },
   bible: { box: "bg-chip-blue-bg", icon: "chip-blue-text", tile: "bg-track-bible", tileText: "text-text-on-fill" },

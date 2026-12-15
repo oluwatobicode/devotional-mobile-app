@@ -11,7 +11,7 @@ type ActionRowProps = {
   onPress: () => void;
 };
 
-/** One tappable row in an actions sheet (Figma 6.4): icon box, title, grey line, optional right side. */
+// tappable row in an actions sheet
 export function ActionRow({ icon, box, title, titleClass, description, right, disabled, onPress }: ActionRowProps) {
   return (
     <Pressable

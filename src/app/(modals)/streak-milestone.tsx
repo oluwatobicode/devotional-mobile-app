@@ -22,7 +22,6 @@ import { useProgress } from "@/stores/progress";
 
 const LAMB_HEIGHT = 210;
 
-/** What each milestone says (Figma 2.13 · 7 days, 2.14 · 30 days, 2.15 · 100 days). */
 const COPY: Record<Milestone, { body: (name: string) => string; badge: string; verse?: { text: string; ref: string } }> = {
   7: {
     body: (name) => `A whole week with God, ${name}. Lamb is throwing a party.`,
@@ -40,7 +39,7 @@ const COPY: Record<Milestone, { body: (name: string) => string; badge: string; v
   },
 };
 
-// Figma 2.13–2.15 · Streak milestone. Opened from Full day's "Finish" with ?days=7|30|100.
+// streak milestone page
 export default function StreakMilestoneScreen() {
   const params = useLocalSearchParams<{ days?: string }>();
   const parsed = Number(params.days);
@@ -55,16 +54,14 @@ export default function StreakMilestoneScreen() {
 
   const firstName = user?.name.split(" ")[0] || "friend";
 
-  // Numbers for the story card.
   const prayerMinutes = sessions.reduce((sum, s) => sum + s.minutes, 0);
   const prayer = prayerMinutes >= 60 ? `${Math.round(prayerMinutes / 60)} hrs` : formatMinutes(prayerMinutes);
   const sermons = Object.values(done).filter((list) => list.includes("sermons")).length;
   const footer = [firstName, user?.campus, "lamba.app"].filter(Boolean).join(" · ");
 
-  // ── Share ─────────────────────────────────────────────────────────────────
-  // Take a picture of the (hidden) story card, then open the phone's share sheet with it.
   const cardRef = useRef<ComponentRef<typeof View>>(null);
   const [sharing, setSharing] = useState(false);
+  // share the story card
   const share = async () => {
     setSharing(true);
     try {
@@ -122,7 +119,6 @@ export default function StreakMilestoneScreen() {
         ) : null}
       </View>
 
-      {/* The story card lives far off-screen: it only exists to be photographed by `share`. */}
       <View pointerEvents="none" style={{ position: "absolute", left: -10000, top: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <StoryCard
           ref={cardRef}
@@ -137,7 +133,7 @@ export default function StreakMilestoneScreen() {
   );
 }
 
-/** 7 days: party. 30: too cool. 100: at the cross. */
+// lamb pose for a milestone
 function MilestoneLamb({ days }: { days: Milestone }) {
   const pose = days === 30 ? "too-cool" : days === 100 ? "at-the-cross" : "party";
   return <Lamb pose={pose} height={LAMB_HEIGHT} decorative />;

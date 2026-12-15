@@ -10,7 +10,7 @@ import { ScreenView } from "@/components/Screen";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { findCircleByCode, owner } from "@/lib/circles";
 
-// Figma 11.13 · Circle is full
+// circle full page
 export default function CircleFullScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const circle = code ? findCircleByCode(code) : undefined;
@@ -37,7 +37,6 @@ export default function CircleFullScreen() {
     >
       <CenterHeader title="Invitation" tone="soft" />
       <View className="items-center gap-md pt-md">
-        {/* Figma uses a crying Lamb; the closest pose we have is "oops". */}
         <Lamb pose="oops" height={170} decorative />
         <Text accessibilityRole="header" className="text-center font-display text-display-l text-text-primary">
           {name} is full

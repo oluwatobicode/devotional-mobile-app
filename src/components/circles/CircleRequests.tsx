@@ -16,10 +16,7 @@ import { Chip } from "./Chip";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
-/**
- * "Prayer requests" on a family, friends or partner board (no Figma frame: the cards reuse the
- * look of the partner request in 6.6). Waiting requests first, answered ones sink to the bottom.
- */
+// prayer requests on a circle board
 export function CircleRequests({ circle }: { circle: Circle }) {
   const onDark = useThemeColor("text-on-dark");
   const requests = sortRequests(circle.requests);
@@ -59,7 +56,7 @@ export function CircleRequests({ circle }: { circle: Circle }) {
   );
 }
 
-/** Someone else's request: tap "I prayed for this" (once a day). */
+// someone else's prayer request
 function TheirRequestCard({ circle, request }: { circle: Circle; request: CircleRequest }) {
   const prayForRequest = useCircles((s) => s.prayForRequest);
   const purple = useThemeColor("chip-purple-text");
@@ -105,7 +102,7 @@ function TheirRequestCard({ circle, request }: { circle: Circle; request: Circle
   );
 }
 
-/** Your own request: tap to see who prayed, mark it answered or remove it. */
+// your own prayer request
 function MyRequestCard({ circle, request }: { circle: Circle; request: CircleRequest }) {
   const me = useMe();
   const secondary = useThemeColor("text-secondary");
@@ -130,6 +127,7 @@ function MyRequestCard({ circle, request }: { circle: Circle; request: CircleReq
   );
 }
 
+// answered label chip
 export function AnsweredChip() {
   const green = useThemeColor("chip-green-text");
   return <Chip label="Answered" icon={<CheckCircleIcon size={12} color={green} />} />;

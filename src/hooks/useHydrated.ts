@@ -7,6 +7,7 @@ type PersistedStore = {
   };
 };
 
+// true once the given stores have loaded
 export function useHydrated(...stores: PersistedStore[]) {
   return useSyncExternalStore(
     (onChange) => {

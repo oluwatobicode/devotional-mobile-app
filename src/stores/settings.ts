@@ -4,11 +4,14 @@ import { persist } from "zustand/middleware";
 
 import { useBible } from "./bible";
 import { useCircles } from "./circles";
+import { useMilestones } from "./milestones";
+import { touchPreferences } from "./outbox";
 import { usePlans } from "./plans";
 import { useInbox } from "./inbox";
 import { usePrayer } from "./prayer";
 import { usePreferences } from "./preferences";
 import { useProgress } from "./progress";
+import { useSermons } from "./sermons";
 import { storage } from "./storage";
 import { useWardrobe } from "./wardrobe";
 
@@ -16,11 +19,8 @@ export type ThemeChoice = "system" | "light" | "dark";
 export type AvatarStyle = "lamb" | "initials";
 
 export type Notifications = {
-  /** A nudge at your quiet time. */
   dailyReminder: boolean;
-  /** "Your streak ends tonight" in the evening if today is not done. */
   streakAlerts: boolean;
-  /** New prayer requests and replies in your circles. */
   circleActivity: boolean;
 };
 
@@ -42,23 +42,28 @@ const initial: SettingsData = {
   notifications: { dailyReminder: true, streakAlerts: true, circleActivity: false },
 };
 
+// theme, avatar and notification settings
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       ...initial,
       setTheme: (theme) => {
-        // NativeWind tells the phone which appearance to use; every `bg-…`/`text-…` follows.
         colorScheme.set(theme);
         set({ theme });
+        touchPreferences();
       },
-      setAvatar: (avatar) => set({ avatar }),
-      setNotification: (key, on) =>
-        set((s) => ({ notifications: { ...s.notifications, [key]: on } })),
+      setAvatar: (avatar) => {
+        set({ avatar });
+        touchPreferences();
+      },
+      setNotification: (key, on) => {
+        set((s) => ({ notifications: { ...s.notifications, [key]: on } }));
+        touchPreferences();
+      },
     }),
     {
       name: "lamba-settings",
       storage,
-      // Runs once the saved settings are loaded: apply the saved theme on app start.
       onRehydrateStorage: () => (state) => {
         if (state && state.theme !== "system") colorScheme.set(state.theme);
       },
@@ -66,12 +71,8 @@ export const useSettings = create<SettingsState>()(
   ),
 );
 
-/**
- * Wipes everything this phone remembers about the user (used after deleting the account).
- * Each store goes back to how it was on first install. Sign-out is done separately.
- */
+// reset every store to its first-install state
 export function clearLocalData() {
-  // `true` replaces the whole state instead of merging into it.
   usePreferences.setState(usePreferences.getInitialState(), true);
   useProgress.setState(useProgress.getInitialState(), true);
   usePrayer.setState(usePrayer.getInitialState(), true);
@@ -80,6 +81,8 @@ export function clearLocalData() {
   useCircles.setState(useCircles.getInitialState(), true);
   usePlans.setState(usePlans.getInitialState(), true);
   useWardrobe.setState(useWardrobe.getInitialState(), true);
-  useSettings.getState().setTheme("system");
+  useSermons.setState(useSermons.getInitialState(), true);
+  useMilestones.setState(useMilestones.getInitialState(), true);
+  colorScheme.set("system");
   useSettings.setState(useSettings.getInitialState(), true);
 }

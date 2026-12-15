@@ -11,17 +11,15 @@ const ICONS: Record<PlanIconName, React.ComponentType<{ size?: number; color?: s
   leaf: LeafIcon,
   star: StarIcon,
   heart: HeartIcon,
-  // Figma uses the filled flame here ("icon/fireB").
   fire: FireIcon,
 };
 
-/** The icon for a plan (Figma 3.12, "Icon box"). */
+// icon for a reading plan
 export function PlanIcon({ name, size = 23, color }: { name: PlanIconName; size?: number; color: string }) {
   const Icon = ICONS[name];
   return <Icon size={size} color={color} />;
 }
 
-/** Chip colours per tone. Written out in full so NativeWind can find the class names. */
 export const TONE_STYLE = {
   green: { bg: "bg-chip-green-bg", text: "text-chip-green-text", token: "chip-green-text" },
   blue: { bg: "bg-chip-blue-bg", text: "text-chip-blue-text", token: "chip-blue-text" },

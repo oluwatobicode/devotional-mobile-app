@@ -7,12 +7,14 @@ import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
 import { TopBar } from "@/components/TopBar";
+import { useResendVerifyEmail } from "@/hooks/auth/useVerifyEmail";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage } from "@/lib/apiMessage";
 import { useAuth } from "@/stores/auth";
 import { useOnboarding } from "@/stores/onboarding";
 import { usePreferences } from "@/stores/preferences";
 
-// Figma 1.12 · Verify your email (not blocking)
+// verify-email page
 export default function VerifyEmailScreen() {
   const pendingUser = useOnboarding((s) => s.pendingUser);
   const resetOnboarding = useOnboarding((s) => s.reset);
@@ -21,7 +23,18 @@ export default function VerifyEmailScreen() {
   const setPlan = usePreferences((s) => s.setPlan);
   const setUser = useAuth((s) => s.setUser);
   const ink = useThemeColor("text-primary");
+  const resendLink = useResendVerifyEmail();
 
+  // resend the verify link
+  const resend = () => {
+    if (resendLink.isPending) return;
+    resendLink.mutate(undefined, {
+      onSuccess: () => Alert.alert("Sent", `We sent a new link to ${pendingUser?.email ?? "your email"}.`),
+      onError: (error) => Alert.alert("Couldn't send it", apiMessage(error)),
+    });
+  };
+
+  // finish onboarding
   const finish = () => {
     if (!pendingUser) return router.replace("/create-account");
     setPlan(tracks, quietTime);
@@ -69,11 +82,7 @@ export default function VerifyEmailScreen() {
             Check spam, or send it again.
           </Text>
         </View>
-        <TextLink
-          onPress={() => Alert.alert("Sent", "We sent the link again.")}
-        >
-          Resend
-        </TextLink>
+        <TextLink onPress={resend}>{resendLink.isPending ? "Sending…" : "Resend"}</TextLink>
       </View>
     </ScreenView>
   );

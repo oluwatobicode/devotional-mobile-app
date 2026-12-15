@@ -9,7 +9,7 @@ import { Chip } from "./Chip";
 import { AvatarStack } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
-/** One circle in the Circles list (Figma "Circle card": Family / friends, Partner). */
+// card showing one circle
 export function CircleCard({ circle, onPress }: { circle: Circle; onPress: () => void }) {
   if (circle.type === "partner") return <PartnerCard circle={circle} onPress={onPress} />;
   return <GroupCard circle={circle} onPress={onPress} />;
@@ -17,6 +17,7 @@ export function CircleCard({ circle, onPress }: { circle: Circle; onPress: () =>
 
 type CardProps = { circle: Circle; onPress: () => void };
 
+// card for a family or friends circle
 function GroupCard({ circle, onPress }: CardProps) {
   const me = useMe();
   const secondary = useThemeColor("text-secondary");
@@ -65,6 +66,7 @@ function GroupCard({ circle, onPress }: CardProps) {
   );
 }
 
+// card for a partner circle
 function PartnerCard({ circle, onPress }: CardProps) {
   const me = useMe();
   const secondary = useThemeColor("text-secondary");

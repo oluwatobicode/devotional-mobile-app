@@ -8,10 +8,9 @@ import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
 import { useCircle, useCircles } from "@/stores/circles";
 
-/** Short enough to read at a glance on the board. */
 const MAX_LENGTH = 200;
 
-// "Ask for prayer" on a circle board (no Figma frame: same sheet style as New testimony).
+// ask for prayer page
 export default function AskForPrayerSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -22,6 +21,7 @@ export default function AskForPrayerSheet() {
 
   const ready = text.trim() !== "";
 
+  // post the request
   const post = () => {
     if (!ready) return;
     askForPrayer(circle.id, text);

@@ -9,15 +9,18 @@ import { Button } from "@/components/Button";
 import { Lamb } from "@/components/Lamb";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useSermonList } from "@/hooks/sermons/useSermonList";
 import { getSermon } from "@/lib/sermons";
 import { useSermons } from "@/stores/sermons";
+import { TEXT_LIMITS } from "@/lib/limits";
 
 const INPUT = "rounded-[16px] border border-border-default bg-bg-card px-[14px] py-3 font-sans text-[15px] text-text-primary";
 
-// Figma 2.10 · Sermon notes (a sheet over the sermon, set up in sermons/_layout.tsx)
+// sermon notes page
 export default function SermonNotesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sermon = getSermon(id);
+  const { sermons } = useSermonList();
+  const sermon = getSermon(sermons, id);
   const insets = useSafeAreaInsets();
   const saveNote = useSermons((s) => s.saveNote);
   const markWatched = useSermons((s) => s.markWatched);
@@ -25,29 +28,29 @@ export default function SermonNotesScreen() {
   const secondary = useThemeColor("text-secondary");
   const ink = useThemeColor("text-primary");
 
-  // Start from what was saved before. getState() reads it once, without re-rendering on changes.
   const [saved] = useState(() => useSermons.getState().notes[id]);
   const [stoodOut, setStoodOut] = useState(saved?.stoodOut ?? "");
   const [verses, setVerses] = useState<string[]>(saved?.verses ?? []);
   const [action, setAction] = useState(saved?.action ?? "");
-  // null = not adding a verse; a string = the verse being typed.
   const [verseDraft, setVerseDraft] = useState<string | null>(null);
 
+  // add the typed verse
   const addVerse = () => {
     const ref = verseDraft?.trim();
-    if (ref && !verses.includes(ref)) setVerses([...verses, ref]);
+    if (ref && !verses.includes(ref) && verses.length < TEXT_LIMITS.sermonVerses) setVerses([...verses, ref]);
     setVerseDraft(null);
   };
 
+  // save the note
   const save = () => saveNote(id, { stoodOut: stoodOut.trim(), verses, action: action.trim() });
 
-  // "Later": keep what's written, close the sheet.
+  // save and close
   const later = () => {
     save();
     router.back();
   };
 
-  // "Save & mark done": also marks the sermon watched and ticks off today's sermon task.
+  // save and mark the sermon done
   const saveAndDone = () => {
     save();
     markWatched(id);
@@ -79,6 +82,7 @@ export default function SermonNotesScreen() {
       <TextInput
         value={stoodOut}
         onChangeText={setStoodOut}
+        maxLength={TEXT_LIMITS.sermonNote}
         placeholder="What spoke to you most?"
         placeholderTextColor={secondary}
         multiline
@@ -112,6 +116,7 @@ export default function SermonNotesScreen() {
           <TextInput
             value={verseDraft}
             onChangeText={setVerseDraft}
+            maxLength={TEXT_LIMITS.verse}
             onSubmitEditing={addVerse}
             onBlur={addVerse}
             autoFocus
@@ -127,6 +132,7 @@ export default function SermonNotesScreen() {
       <TextInput
         value={action}
         onChangeText={setAction}
+        maxLength={TEXT_LIMITS.sermonNote}
         placeholder="e.g. Call my sister and pray with her"
         placeholderTextColor={secondary}
         className={INPUT}

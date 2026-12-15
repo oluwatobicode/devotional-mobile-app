@@ -5,8 +5,8 @@ Users pick what they want to grow in (Bible, prayer, sermons), keep a daily stre
 with Lamb, the mascot, and can do it together with friends, family or a prayer
 partner through Circles.
 
-This repo is the React Native (Expo) app. The API lives in the `lamba-api` repo
-(NestJS + Prisma).
+This repo is the React Native (Expo) app. The API lives in the `lamba-mobile-app-backend`
+repo (NestJS + Prisma).
 
 ---
 
@@ -26,21 +26,29 @@ This repo is the React Native (Expo) app. The API lives in the `lamba-api` repo
 | Read aloud    | expo-speech                                                       |
 | Sermons       | YouTube via react-native-youtube-iframe                           |
 | Share images  | react-native-view-shot + expo-sharing (needs a dev build)         |
-| Auth          | Fake API in `src/lib/api/auth.ts` (demo account in `users.json`)  |
+| Auth          | Lamba API (email, Google, Apple), tokens in expo-secure-store     |
+| Server data   | One axios instance (`src/api/`) + TanStack Query hooks (`src/hooks/`) |
 
-Planned, once the API exists:
+Planned:
 
 | Area         | Plan                                                                  |
 | ------------ | --------------------------------------------------------------------- |
-| Server data  | TanStack Query (installed, not wired up yet)                          |
 | Fast storage | MMKV in place of AsyncStorage                                         |
-| Offline data | expo-sqlite for the offline activity queue                            |
+| Offline data | An outbox of unsent changes for sync (see Offline and sync)           |
 | Bible text   | YouVersion Platform API **through our NestJS API**, KJV kept as the offline fallback |
-| Auth         | Email + password, Google, Apple via our API                           |
 
-What the backend needs to provide is written up in [docs/backend.md](docs/backend.md).
+What the backend needs to provide is written up in [docs/backend.md](docs/backend.md). What the real
+API does today (auth, app status, sermons) is in [docs/api-handoff.md](docs/api-handoff.md).
 
-Demo sign-in: `demo@lamba.app` / `Lamba123!`
+### Running against the API
+
+1. Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` (locally `http://localhost:3000`).
+2. Start the backend (`lamba-mobile-app-backend`).
+3. Android phone over USB: `adb reverse tcp:3000 tcp:3000`, so the phone's `localhost` is your Mac.
+4. Sign up in the app: there is no demo account any more.
+
+Google sign-in also needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`,
+and a new dev build after setting them. Apple sign-in is iPhone only.
 
 ---
 
@@ -103,21 +111,26 @@ src/
     bible/ circles/ milestone/ notifications/ prayer/ sermons/ today/ you/
     icons/
   data/                        Bundled data: KJV, books, sections, sermons,
-                               circles, notifications, verses (fake data until
-                               the API exists)
-  hooks/                       useThemeColor, useCompleteTask, useAskForReminders
+                               circles, notifications, verses (still local; auth
+                               and account use the real API)
+  api/                         axios instance, React Query client, saved tokens
+  hooks/                       React Query hooks per area (auth/, account/) +
+                               useThemeColor, useCompleteTask, useAskForReminders…
   lib/                         Helpers: bible, circles, dates, notifications,
                                sermons, verse-of-the-day…
-    api/                       Fake API (auth)
   providers/                   ThemeProvider
   schemas/                     Zod schemas for forms
   stores/                      Zustand stores, each saved under a "lamba-*" key
   theme/                       Colours matching the Figma variables
+  types/                       API response types
+  widgets/                     Home and Lock Screen widgets
 assets/
   lamb/                        Lamb poses
   brand/ decor/ images/
 docs/
+  api-handoff.md               What the real API does today (wins over backend.md)
   backend.md                   What the API needs to provide
+  onboarding-plan.md           Step-by-step onboarding build plan
 ```
 
 Every saved store must be listed in `persistedStores` in `src/app/_layout.tsx`, so
@@ -241,16 +254,19 @@ open the app if installed, or the store if not.
 
 ## Offline and sync
 
-Today everything is saved on the phone, so the whole app works offline. When the
-API exists, the plan is:
+Everything is saved on the phone first, so the app works offline, and sync keeps the
+server up to date:
 
-1. Every action (chapter read, prayer finished, sermon noted) is saved to SQLite
-   with an ID created on the phone.
-2. When the phone is online, the queue is sent to `POST /sync`.
-3. The server saves each event once, recalculates the streak and returns it.
-4. The app shows "Synced 3 activities" and updates Today.
+1. Every action (chapter read, prayer finished, sermon noted) is added to an outbox
+   saved on the phone (`src/stores/outbox.ts`).
+2. A few seconds later, or when the phone is back online, the outbox is sent to
+   `POST /v1/sync/push`, and other phones' changes come back from `GET /v1/sync/pull`
+   (`src/api/sync.ts`).
+3. The server saves each change once, recalculates the streak and returns it.
+4. After a backlog, the app shows "Synced 3 activities" and Today uses the server's streak.
 
-The server becomes the source of truth for streaks. See [docs/backend.md](docs/backend.md).
+The first time an account signs in on a phone with history, that history is uploaded once.
+Full rules are in [docs/api-handoff.md](docs/api-handoff.md) (section 7).
 
 ---
 
@@ -270,12 +286,13 @@ version that matches the SDK:
 npx expo install react-native-safe-area-context
 ```
 
-The app is wrapped in `SafeAreaProvider` in `src/app/_layout.tsx`. On screens, use
+Expo Router already wraps the app in `SafeAreaProvider`. On screens, use
 `SafeAreaView` from `react-native-safe-area-context` (not the one from
 `react-native`), or `useSafeAreaInsets()` for things like the floating Bible
 reader controls which sit above the home indicator.
 
-Share images, the native splash, Google and Apple sign-in and widgets need a\ndevelopment build:
+Share images, the native splash, Google and Apple sign-in and widgets need a
+development build:
 
 ```bash
 npx expo run:ios
@@ -284,7 +301,15 @@ npx expo run:android
 
 ### Environment variables
 
-None yet. When the API exists, add `EXPO_PUBLIC_API_URL` and the Google client IDs.
+Copy `.env.example` to `.env.local` (git ignores it) and restart `npx expo start`
+after any change.
+
+| Variable                           | What it is                                        |
+| ---------------------------------- | ------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`              | Where the Lamba API runs (`http://localhost:3000`) |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in, needed on both phones              |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google sign-in on iPhone; rebuild after setting it |
+
 Do not put secrets in them: anything starting with `EXPO_PUBLIC_` ships inside the
 app. The YouVersion key stays on the server.
 

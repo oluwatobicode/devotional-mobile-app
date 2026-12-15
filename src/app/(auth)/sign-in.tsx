@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Lamb } from "@/components/Lamb";
@@ -10,33 +10,34 @@ import { SignInButton } from "@/components/SignInButton";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
 import { TopBar } from "@/components/TopBar";
-import { signIn } from "@/lib/api/auth";
+import { useSocialSignIn } from "@/hooks/auth/useSocialSignIn";
+import { useSignIn } from "@/hooks/auth/useSignIn";
+import { apiMessage } from "@/lib/apiMessage";
 import { signInSchema, type SignInSchema } from "@/schemas/auth";
 import { useAuth } from "@/stores/auth";
 
-const comingSoon = () =>
-  Alert.alert("Coming soon", "Apple and Google sign-in arrive with the API.");
-
-// Figma 1.8 · Sign in
+// sign-in page
 export default function SignInScreen() {
   const setUser = useAuth((s) => s.setUser);
+  const signIn = useSignIn();
+  const social = useSocialSignIn();
 
-  const { control, handleSubmit, setError, formState } = useForm<SignInSchema>({
+  const { control, handleSubmit, setError } = useForm<SignInSchema>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async ({ email, password }: SignInSchema) => {
-    try {
-      const user = await signIn(email, password);
-      setUser(user); // the root layout now allows (tabs)
-      router.replace("/");
-    } catch {
-      setError("password", { message: "Wrong email or password" });
-    }
-  };
+  // sign in with email
+  const onSubmit = (input: SignInSchema) =>
+    signIn.mutate(input, {
+      onSuccess: (user) => {
+        setUser(user);
+        router.replace("/");
+      },
+      onError: (error) => setError("password", { message: apiMessage(error) }),
+    });
 
-  // One function for the button and the keyboard "go" key.
+  // submit the form
   const submit = () => handleSubmit(onSubmit)();
 
   return (
@@ -114,7 +115,7 @@ export default function SignInScreen() {
 
       <Button
         label="Sign in"
-        loading={formState.isSubmitting}
+        loading={signIn.isPending}
         onPress={submit}
       />
 
@@ -124,8 +125,20 @@ export default function SignInScreen() {
         <View className="h-px flex-1 bg-border-default" />
       </View>
 
-      <SignInButton provider="apple" onPress={comingSoon} />
-      <SignInButton provider="google" onPress={comingSoon} />
+      {Platform.OS === "ios" ? (
+        <SignInButton
+          provider="apple"
+          loading={social.isPending && social.variables === "apple"}
+          disabled={social.isPending}
+          onPress={() => social.mutate("apple")}
+        />
+      ) : null}
+      <SignInButton
+        provider="google"
+        loading={social.isPending && social.variables === "google"}
+        disabled={social.isPending}
+        onPress={() => social.mutate("google")}
+      />
     </ScreenView>
   );
 }

@@ -17,7 +17,7 @@ import { CircleRequests } from "./CircleRequests";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
-// Figma 6.2 · Circle detail (family or friends circle)
+// board for a family or friends circle
 export function FamilyCircleView({ circle }: { circle: Circle }) {
   const me = useMe();
   const { coveredToday } = useGaps(circle);
@@ -99,16 +99,14 @@ type BoardRowProps = {
   last: boolean;
 };
 
-/** One person on Today's board: avatar, name, role, and Done / Not yet. */
+// one member row on today's board
 function BoardRow({ circle, member, name, meDone, covered, last }: BoardRowProps) {
   const isMe = member.id === ME;
   const done = isMe ? meDone : member.doneToday;
   const green = useThemeColor("brand-green");
   const rose = useThemeColor("accent-rose");
 
-  // Your own line comes from your ticks on Today.
   const detail = isMe ? (meDone ? "Done today" : "Not yet today") : covered ? "You stood in the gap today" : member.detail;
-  // Doers who haven't finished get Nudge / Stand in the gap buttons.
   const needsHelp = !isMe && member.role === "doer" && !done && !covered;
 
   const status =
@@ -149,14 +147,13 @@ function BoardRow({ circle, member, name, meDone, covered, last }: BoardRowProps
   );
 }
 
-/** "Nudge" and "Stand in the gap" under someone who hasn't finished. */
+// nudge and stand in the gap buttons
 export function HelpButtons({ circle, member }: { circle: Circle; member: Member }) {
   const nudge = useCircles((s) => s.nudge);
   const nudged = useNudgedToday(circle.id).includes(member.id);
   const { leftThisWeek } = useGaps(circle);
   const ink = useThemeColor("text-primary");
   const onAccent = useThemeColor("text-on-accent");
-  // Offline (Figma 11.14): both buttons fade out, they need the server to reach the person.
   const offline = !useIsOnline();
 
   return (

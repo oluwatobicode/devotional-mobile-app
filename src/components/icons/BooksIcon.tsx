@@ -1,9 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-/**
- * The Figma "library-linear" icon (custom, not in Solar). Same props as a Solar icon
- * so it can be used anywhere they are. Paths copied from the Figma export.
- */
+// custom library books icon
 export function BooksIcon({ size = 24, color = "#1d1d1b" }: { size?: number; color?: string }) {
   const stroke = { stroke: color, strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 

@@ -15,10 +15,9 @@ import { isAnswered, usePrayer } from "@/stores/prayer";
 
 type Tab = "active" | "answered";
 
-/** Shown on the empty Answered tab (Figma 11.11). */
 const ENCOURAGEMENT = parseRef("Philippians 4:6");
 
-// Figma 5.1 · Library · My prayers (empty states: 11.10 and 11.11)
+// my prayers page
 export default function LibraryPrayersScreen() {
   const points = usePrayer((s) => s.points);
   const sessions = usePrayer((s) => s.sessions);
@@ -26,13 +25,12 @@ export default function LibraryPrayersScreen() {
   const ink = useThemeColor("text-primary");
 
   const active = points.filter((p) => !isAnswered(p));
-  // Most recently answered first.
   const answered = points
     .filter(isAnswered)
     .sort((a, b) => (b.answeredAt ?? "").localeCompare(a.answeredAt ?? ""));
-  // The two latest sessions where the user wrote down what God said.
   const notes = sessions.filter((s) => s.note).slice(-2).reverse();
 
+  // open new prayer
   const addPoint = () => router.push("/new-prayer");
   const showList = tab === "active" ? active.length > 0 : answered.length > 0;
 
@@ -100,7 +98,6 @@ export default function LibraryPrayersScreen() {
         </>
       )}
 
-      {/* What God said in recent prayer times, with a link to the full journal (Figma 5.2). */}
       {tab === "active" && sessions.length > 0 ? (
         <>
           <View className="mt-1 flex-row items-center justify-between">
@@ -127,6 +124,7 @@ export default function LibraryPrayersScreen() {
   );
 }
 
+// tab pill
 function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable

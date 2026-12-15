@@ -23,7 +23,6 @@ const icons = {
   trophy: CupStarIcon,
 };
 
-// Full class names so Tailwind can find them.
 const tones = {
   blue: { bg: "bg-chip-blue-bg", ink: "chip-blue-text" },
   orange: { bg: "bg-chip-orange-bg", ink: "chip-orange-text" },
@@ -33,13 +32,11 @@ const tones = {
 
 type BadgeIconProps = {
   badge: Badge;
-  /** "tile" = rounded square (You row), "circle" = 52px circle (All badges). */
   shape: "tile" | "circle";
-  /** Background for a locked badge. */
   lockedBg?: string;
 };
 
-/** The coloured icon of a badge, or a padlock while it is locked. */
+// badge icon or padlock
 export function BadgeIcon({ badge, shape, lockedBg = "bg-bg-muted" }: BadgeIconProps) {
   const tone = tones[badge.tone];
   const ink = useThemeColor(tone.ink);

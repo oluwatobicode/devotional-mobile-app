@@ -15,7 +15,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { partnerOf } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.8 · Partner stood in the gap
+// stood in the gap page
 export default function StoodInTheGapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -27,6 +27,7 @@ export default function StoodInTheGapScreen() {
   const partner = circle ? partnerOf(circle) : undefined;
   if (!circle || !partner || !circle.partner) return <CircleMissing />;
 
+  // thank the partner
   const sayThanks = () => {
     thankPartner(circle.id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -43,7 +44,6 @@ export default function StoodInTheGapScreen() {
 
       <ScrollView className="flex-1" contentContainerClassName="items-center gap-md px-xl pb-xl">
         <View className="flex-row items-end">
-          {/* Figma uses "Lamb · Love"; the closest pose we have is "happy". */}
           <Lamb pose="happy" height={170} decorative />
           <View className="-ml-8 mb-4 rounded-full border-4 border-text-on-dark">
             <MemberAvatar name={partner.name} color="prayer" size={68} />

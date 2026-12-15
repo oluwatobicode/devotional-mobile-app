@@ -16,10 +16,7 @@ import { Segmented } from "./Segmented";
 
 const COLUMNS = 6;
 
-/**
- * Figma 3.6 / 3.7 · Chapter picker. A full-screen modal: choose a book, then a chapter.
- * `current` is the chapter open in the reader, shown in green.
- */
+// full-screen modal to pick a book and chapter
 export function ChapterPicker({
   visible,
   current,
@@ -33,12 +30,12 @@ export function ChapterPicker({
 }) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      {/* Rendering the content only while open resets it (back to the book list) each time. */}
       {visible ? <PickerContent current={current} onClose={onClose} onPick={onPick} /> : null}
     </Modal>
   );
 }
 
+// switches between book list and chapter grid
 function PickerContent({
   current,
   onClose,
@@ -49,7 +46,6 @@ function PickerContent({
   onPick: (p: Position) => void;
 }) {
   const insets = useSafeAreaInsets();
-  // null = the book list (3.6); a book = its chapter grid (3.7).
   const [book, setBook] = useState<Book | null>(null);
 
   return (
@@ -69,6 +65,7 @@ function PickerContent({
   );
 }
 
+// picker header with title and left button
 function TopBar({ title, left }: { title: string; left: React.ReactNode }) {
   return (
     <View className="-my-2 h-11 flex-row items-center justify-between">
@@ -76,13 +73,12 @@ function TopBar({ title, left }: { title: string; left: React.ReactNode }) {
       <Text accessibilityRole="header" className="font-sans-semibold text-[13px] text-text-secondary">
         {title}
       </Text>
-      {/* Same width as the button on the left, so the title stays centred. */}
       <View className="size-6" />
     </View>
   );
 }
 
-// Figma 3.6 · Chapter picker · books
+// list of bible books
 function BookList({
   current,
   onClose,
@@ -98,7 +94,6 @@ function BookList({
   const [testament, setTestament] = useState<Testament>(currentTestament);
   const [query, setQuery] = useState("");
 
-  // While searching, look in both testaments.
   const books = query.trim() ? searchBooks(query) : booksInTestament(testament);
 
   return (
@@ -156,6 +151,7 @@ function BookList({
   );
 }
 
+// one book in the book list
 function BookRow({ book, reading, last, onPress }: { book: Book; reading: boolean; last: boolean; onPress: () => void }) {
   const done = useBible((s) => s.read[book.id]?.length ?? 0);
   const secondary = useThemeColor("text-secondary");
@@ -190,7 +186,7 @@ function BookRow({ book, reading, last, onPress }: { book: Book; reading: boolea
   );
 }
 
-// Figma 3.7 · Chapter picker · chapters
+// grid of chapters for a book
 function ChapterGrid({
   book,
   current,
@@ -208,7 +204,6 @@ function ChapterGrid({
   const onCurrentBook = current.book === book.id;
 
   const chapters = Array.from({ length: book.chapters }, (_, i) => i + 1);
-  // Split into rows of 6, so every cell can be flex-1 and the grid fills the width.
   const rows: number[][] = [];
   for (let i = 0; i < chapters.length; i += COLUMNS) rows.push(chapters.slice(i, i + COLUMNS));
 
@@ -250,7 +245,6 @@ function ChapterGrid({
                 onPress={() => onPick({ book: book.id, chapter })}
               />
             ))}
-            {/* Empty cells keep the last row's chapters the same width as the rest. */}
             {Array.from({ length: COLUMNS - row.length }, (_, i) => (
               <View key={`empty-${i}`} className="flex-1" />
             ))}
@@ -267,6 +261,7 @@ function ChapterGrid({
   );
 }
 
+// one chapter number cell
 function ChapterCell({
   chapter,
   isRead,
@@ -279,7 +274,6 @@ function ChapterCell({
   onPress: () => void;
 }) {
   const greenText = useThemeColor("chip-green-text");
-  // "Current" wins over "read" when you reopen a chapter you have already read.
   const box = isCurrent ? "bg-brand-green-fill" : isRead ? "bg-chip-green-bg" : "border border-border-default bg-bg-card";
   const text = isCurrent ? "text-text-on-dark" : isRead ? "text-chip-green-text" : "text-text-primary";
 
@@ -296,6 +290,7 @@ function ChapterCell({
   );
 }
 
+// colour swatch with a label
 function Legend({ swatch, label }: { swatch: string; label: string }) {
   return (
     <View className="flex-row items-center gap-xs">

@@ -7,26 +7,20 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { OnboardingProgress, type OnboardingStep } from "./OnboardingProgress";
 
 type TopBarProps = {
-  /** Shows the onboarding progress bars. */
   step?: OnboardingStep;
-  /** Shows a small grey title next to the back arrow, e.g. "Sign in". */
   title?: string;
-  /** "close" shows a ✕ instead of the back arrow. */
   variant?: "back" | "close";
-  /** Grey text on the far right (close variant only), e.g. "You can do this later". */
   right?: string;
-  /** What the arrow / ✕ does. Defaults to going back. */
   onPress?: () => void;
 };
 
+// top bar with back or close button
 export function TopBar({ step, title, variant = "back", right, onPress }: TopBarProps) {
   const ink = useThemeColor("text-primary");
   const goBack = onPress ?? (() => router.canGoBack() && router.back());
   const isClose = variant === "close";
 
   return (
-    // 44px tall so the whole button is tappable on Android (taps outside a parent's bounds are
-    // ignored there), with -8px margins so it still takes 28px of the page.
     <View className={`-my-2 h-11 flex-row items-center gap-md ${isClose ? "justify-between" : ""}`}>
       <Pressable
         onPress={goBack}

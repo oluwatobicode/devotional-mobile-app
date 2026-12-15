@@ -8,13 +8,11 @@ type OptionCardProps = {
   description: string;
   selected: boolean;
   onPress: () => void;
-  /** Coloured square on the left with an icon inside. Leave out for a text-only option. */
   icon?: React.ReactNode;
-  /** Background class for the icon square, e.g. "bg-chip-green-bg". */
   iconBox?: string;
 };
 
-/** A choice in a list where you pick one (circle type, challenge, role). */
+// selectable option card
 export function OptionCard({ title, description, selected, onPress, icon, iconBox }: OptionCardProps) {
   const green = useThemeColor("brand-green-fill");
 

@@ -15,16 +15,17 @@ import { TextLink } from "@/components/TextLink";
 import { TOPIC_STYLE } from "@/components/sermons/TopicTile";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useSermonList } from "@/hooks/sermons/useSermonList";
 import { getSermon, neighbours, notesHref, sermonHref, sermonLength, topicLabel, youtubeUrl } from "@/lib/sermons";
 import { useSermons } from "@/stores/sermons";
 
-// ScreenView has 24px padding on each side.
 const SIDE_PADDING = 24;
 
-// Figma 2.9 · Sermon detail
+// sermon detail page
 export default function SermonDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sermon = getSermon(id);
+  const { sermons } = useSermonList();
+  const sermon = getSermon(sermons, id);
 
   if (!sermon) {
     return (
@@ -34,13 +35,14 @@ export default function SermonDetailScreen() {
       </ScreenView>
     );
   }
-  // `key` gives each sermon a fresh screen state when previous / next swaps the id.
   return <SermonDetail key={sermon.id} id={sermon.id} />;
 }
 
+// sermon detail content
 function SermonDetail({ id }: { id: string }) {
-  const sermon = getSermon(id)!;
-  const { previous, next } = neighbours(sermon);
+  const { sermons } = useSermonList();
+  const sermon = getSermon(sermons, id)!;
+  const { previous, next } = neighbours(sermons, sermon);
   const { width } = useWindowDimensions();
   const playerWidth = width - SIDE_PADDING * 2;
   const playerHeight = Math.round((playerWidth * 9) / 16);
@@ -55,7 +57,6 @@ function SermonDetail({ id }: { id: string }) {
   const secondary = useThemeColor("text-secondary");
   const green = useThemeColor("brand-green");
 
-  // Where to start: the saved position, unless the sermon was (nearly) finished last time.
   const [start] = useState(() => {
     const saved = useSermons.getState().positions[id] ?? 0;
     return saved < sermon.duration - 60 ? saved : 0;
@@ -63,39 +64,39 @@ function SermonDetail({ id }: { id: string }) {
   const [current, setCurrent] = useState(start);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Bumping this remounts the player, which is how "Try again" reloads it.
+  const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const player = useRef<YoutubeIframeRef>(null);
 
-  // Remember that this sermon was opened, for "Recently watched" in the Library.
   useEffect(() => {
     open(id);
   }, [id, open]);
 
-  // While playing, read the time once a second for the clock, and save it every 5 seconds.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !ready) return;
     let ticks = 0;
     const timer = setInterval(async () => {
-      const seconds = (await player.current?.getCurrentTime()) ?? 0;
+      const seconds = await player.current?.getCurrentTime().catch(() => undefined);
+      if (seconds === undefined) return;
       setCurrent(seconds);
       ticks += 1;
       if (ticks % 5 === 0) savePosition(id, seconds);
     }, 1000);
     return () => clearInterval(timer);
-  }, [playing, id, savePosition]);
+  }, [playing, ready, id, savePosition]);
 
-  /** Mark the sermon watched and tick off today's sermon task. Shows Full day! if that was the last task. */
+  // mark the sermon watched
   const finish = () => {
     markWatched(id);
     if (completeTask("sermons")) router.push("/full-day");
   };
 
+  // handle player state changes
   const onChangeState = (state: string) => {
     if (state === "playing") setPlaying(true);
     if (state === "paused" || state === "ended") {
       setPlaying(false);
-      player.current?.getCurrentTime().then((seconds) => savePosition(id, seconds));
+      if (ready) player.current?.getCurrentTime().then((seconds) => savePosition(id, seconds)).catch(() => {});
     }
     if (state === "ended") {
       setCurrent(sermon.duration);
@@ -103,8 +104,10 @@ function SermonDetail({ id }: { id: string }) {
     }
   };
 
+  // reload the player
   const retry = () => {
     setFailed(false);
+    setReady(false);
     setAttempt((n) => n + 1);
   };
 
@@ -119,7 +122,6 @@ function SermonDetail({ id }: { id: string }) {
         <SermonsError onRetry={retry} onSeeNotes={() => router.push(notesHref(id))} />
       ) : (
         <>
-          {/* Player with the purple offset shadow from the design. */}
           <View
             className="mt-2 overflow-hidden rounded-[22px] bg-media-thumbnail"
             style={{ height: playerHeight, boxShadow: `4px 5px 0px 0px ${sermonColor}` }}
@@ -132,6 +134,7 @@ function SermonDetail({ id }: { id: string }) {
               height={playerHeight}
               play={playing}
               initialPlayerParams={{ start, rel: false }}
+              onReady={() => setReady(true)}
               onChangeState={onChangeState}
               onError={() => setFailed(true)}
             />
@@ -178,7 +181,6 @@ function SermonDetail({ id }: { id: string }) {
             </View>
           </View>
 
-          {/* The video plays above, in the app. This small link is for people who prefer YouTube. */}
           <Text className="text-center font-sans text-caption text-text-secondary">
             Prefer YouTube?{" "}
             <TextLink onPress={() => Linking.openURL(youtubeUrl(id))}>Open in YouTube</TextLink>

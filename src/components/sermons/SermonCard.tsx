@@ -10,14 +10,11 @@ import { SermonThumb } from "./SermonThumb";
 
 type SermonCardProps = {
   sermon: Sermon;
-  /** Shown before the title, e.g. "Part 2". */
   prefix?: string;
-  /** "status" (Library, Figma 4.1): green "Done" line once watched.
-   *  "progress" (Series, Figma 4.2): time left + a thin bar, and a tick on the right once watched. */
   variant?: "status" | "progress";
 };
 
-/** A sermon in a list: thumbnail, title and one line of detail. Opens the sermon. */
+// sermon row with thumbnail and title
 export function SermonCard({ sermon, prefix, variant = "status" }: SermonCardProps) {
   const watched = useSermons((s) => !!s.watched[sermon.id]);
   const noted = useSermons((s) => hasNote(s.notes[sermon.id]));
@@ -26,7 +23,6 @@ export function SermonCard({ sermon, prefix, variant = "status" }: SermonCardPro
 
   const title = prefix ? `${prefix} · ${sermon.title}` : sermon.title;
   const length = sermonLength(sermon.duration);
-  // Only count it as "started" after a minute, and not once it is basically finished.
   const started = !watched && position > 60 && position < sermon.duration - 60;
   const minutesLeft = Math.ceil((sermon.duration - position) / 60);
 

@@ -7,10 +7,7 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useSync } from "@/stores/sync";
 
-// Figma 11.15 · Sync. Both pieces read the `useSync` store (src/stores/sync.ts), so the
-// future sync code only has to call startSync() / finishSync(count).
-
-/** Small "Syncing..." pill for screen headers. Renders nothing when not syncing. */
+// syncing spinner indicator
 export function SyncingIndicator() {
   const syncing = useSync((s) => s.syncing);
   const green = useThemeColor("brand-green");
@@ -30,10 +27,7 @@ export function SyncingIndicator() {
   );
 }
 
-/**
- * Dark toast 14px above the floating tab bar, e.g. "Synced 3 offline activities · View".
- * TabScreen renders it (passing `bottom`), so it shows on all four tabs. It hides itself after a few seconds.
- */
+// toast after offline activities sync
 export function SyncToast({ bottom }: { bottom: number }) {
   const toast = useSync((s) => s.toast);
   const hideToast = useSync((s) => s.hideToast);

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// Edit profile (Figma 8.7)
 export const profileSchema = z.object({
   name: z.string().trim().min(1, "Enter your name"),
   email: z.email("Enter a valid email address"),
@@ -9,7 +8,6 @@ export const profileSchema = z.object({
 
 export type ProfileSchema = z.infer<typeof profileSchema>;
 
-// Change password (Figma 8.8)
 export const changePasswordSchema = z
   .object({
     current: z.string().min(1, "Enter your current password"),

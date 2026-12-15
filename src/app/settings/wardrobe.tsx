@@ -13,24 +13,24 @@ import { toggleItem, WARDROBE, wardrobeItem, type WardrobeItem } from "@/compone
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useWardrobe, type WardrobeItemId } from "@/stores/wardrobe";
 
-// Figma 8.13 · Dress up Lamb · wardrobe
+// wardrobe page
 export default function WardrobeScreen() {
   const saved = useWardrobe((s) => s.wearing);
   const setWearing = useWardrobe((s) => s.setWearing);
   const { badges } = useStats();
 
-  // Try things on here; nothing is kept until "Save".
   const [wearing, setDraft] = useState<WardrobeItemId[]>(saved);
 
+  // check if an item is unlocked
   const isUnlocked = (item: WardrobeItem) =>
     !item.unlock || badges.some((b) => b.id === item.unlock?.badge && b.earned);
 
+  // save the outfit
   const save = () => {
     setWearing(wearing);
     router.back();
   };
 
-  // Two rows of three, like Figma.
   const rows = [WARDROBE.slice(0, 3), WARDROBE.slice(3, 6)];
 
   return (
@@ -94,7 +94,7 @@ export default function WardrobeScreen() {
 
 type ItemCardProps = { item: WardrobeItem; wearing: boolean; unlocked: boolean; onPress: () => void };
 
-/** One item: picture, name, and "Wearing", "Owned" or the badge that unlocks it. */
+// card showing one item
 function ItemCard({ item, wearing, unlocked, onPress }: ItemCardProps) {
   const green = useThemeColor("brand-green");
   const grey = useThemeColor("text-secondary");

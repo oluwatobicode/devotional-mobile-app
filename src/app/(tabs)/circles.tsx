@@ -16,7 +16,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useCircles } from "@/stores/circles";
 
-// Figma 6.1 · Circles, and 11.9 · No circles yet
+// circles page
 export default function CirclesScreen() {
   const circles = useCircles((s) => s.circles);
   const ready = useHydrated(useCircles);
@@ -27,7 +27,6 @@ export default function CirclesScreen() {
   return (
     <TabScreen>
       <View className="gap-1">
-        {/* "Syncing..." pill on the right while offline activity uploads (Figma 11.15). */}
         <View className="flex-row items-center justify-between">
           <Text
             accessibilityRole="header"
@@ -60,7 +59,6 @@ export default function CirclesScreen() {
         />
       ))}
 
-      {/* Two buttons side by side, so each one takes half the row. */}
       <View className="flex-row gap-sm">
         <View className="flex-1">
           <Button
@@ -84,7 +82,7 @@ export default function CirclesScreen() {
   );
 }
 
-// Figma 11.9 · Empty · No circles yet
+// empty circles state
 function EmptyCircles() {
   const ink = useThemeColor("text-on-accent");
   const onDark = useThemeColor("text-on-dark");
@@ -117,7 +115,6 @@ function EmptyCircles() {
         onPress={() => router.push("/circles/join")}
       />
 
-      {/* Ideas for a first circle: the Challenges grid (Figma 6.5). */}
       <Pressable
         onPress={() => router.push("/circles/challenges")}
         accessibilityRole="button"

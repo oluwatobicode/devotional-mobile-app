@@ -11,14 +11,18 @@ import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
 import { changePasswordSchema, type ChangePasswordSchema } from "@/components/you/schemas";
-import { changePassword, sendResetLink } from "@/lib/api/auth";
+import { useChangePassword } from "@/hooks/account/useAccount";
+import { useForgotPassword } from "@/hooks/auth/usePasswordReset";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
 import { useAuth } from "@/stores/auth";
 
-// Figma 8.8 · Change password
+// change password page
 export default function ChangePasswordScreen() {
   const user = useAuth((s) => s.user);
+  const changePassword = useChangePassword();
+  const forgotPassword = useForgotPassword();
 
-  const { control, handleSubmit, formState, setError } = useForm<ChangePasswordSchema>({
+  const { control, handleSubmit, setError } = useForm<ChangePasswordSchema>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { current: "", password: "", confirm: "" },
   });
@@ -26,30 +30,46 @@ export default function ChangePasswordScreen() {
   const [password, confirm] = useWatch({ control, name: ["password", "confirm"] });
   const matches = password.length > 0 && password === confirm;
 
-  const onSubmit = async ({ current, password }: ChangePasswordSchema) => {
-    if (!user) return;
-    try {
-      await changePassword(user.id, current, password);
-      Alert.alert("Password updated", "Use your new password next time you sign in.");
-      router.back();
-    } catch (e) {
-      setError("current", { message: e instanceof Error ? e.message : "Something went wrong" });
-    }
-  };
+  // change the password
+  const onSubmit = ({ current, password }: ChangePasswordSchema) =>
+    changePassword.mutate(
+      { currentPassword: current, newPassword: password },
+      {
+        onSuccess: () => {
+          Alert.alert("Password updated", "You're still signed in here. Other phones will need the new password.");
+          router.back();
+        },
+        onError: (error) => {
+          if (isApiError(error, "SAME_PASSWORD", "WEAK_PASSWORD"))
+            setError("password", { message: apiMessage(error) });
+          else if (isApiError(error, "WRONG_PASSWORD", "TOO_MANY_ATTEMPTS", "VALIDATION_FAILED"))
+            setError("current", { message: apiMessage(error) });
+          else Alert.alert("Couldn't change it", apiMessage(error));
+        },
+      },
+    );
 
+  // submit the form
   const submit = () => handleSubmit(onSubmit)();
 
-  const forgot = async () => {
+  // go to forgot password
+  const forgot = () => {
     if (!user) return;
-    await sendResetLink(user.email);
-    Alert.alert("Check your inbox", `We sent a reset link to ${user.email}.`);
+    forgotPassword.mutate(
+      { email: user.email },
+      {
+        onSuccess: () =>
+          Alert.alert("Check your inbox", `We sent a reset link to ${user.email}. It works for 1 hour.`),
+        onError: (error) => Alert.alert("Couldn't send it", apiMessage(error)),
+      },
+    );
   };
 
   return (
     <ScreenView
       footer={
         <>
-          <Button label="Update password" loading={formState.isSubmitting} onPress={submit} />
+          <Button label="Update password" loading={changePassword.isPending} onPress={submit} />
           <View className="items-center">
             <TextLink size={14} onPress={forgot}>
               Forgot current password?

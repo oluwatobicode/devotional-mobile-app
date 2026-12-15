@@ -6,10 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useSync } from "@/stores/sync";
 
-/**
- * Dark "No internet connection" pill (top of Figma 11.2). Shown on Today and Library while
- * offline; tap it to see what still works (the full 11.2 screen).
- */
+// no internet pill
 export function OfflinePill() {
   const onDark = useThemeColor("text-on-dark");
 
@@ -26,12 +23,12 @@ export function OfflinePill() {
   );
 }
 
-/** "7:42 AM" */
+// time like 7:42 am
 function clockTime(ms: number) {
   return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-/** Figma 11.14 · Offline banner on a circle board: the board may be out of date. */
+// offline banner on a circle board
 export function BoardOfflineBanner() {
   const onDark = useThemeColor("text-on-dark");
   const lastSyncedAt = useSync((s) => s.lastSyncedAt);
@@ -46,7 +43,6 @@ export function BoardOfflineBanner() {
         <Text className="font-sans-semibold text-[13px] leading-[17px] text-text-on-dark">
           {"Board may be out of date. We'll sync when you're back online."}
         </Text>
-        {/* Nothing has synced yet (no backend), so this line only appears once a sync has run. */}
         {lastSyncedAt ? (
           <Text className="font-sans text-caption text-text-on-dark">Last synced {clockTime(lastSyncedAt)}</Text>
         ) : null}

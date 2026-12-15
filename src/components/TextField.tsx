@@ -7,16 +7,11 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type TextFieldProps = Omit<TextInputProps, "style" | "className"> & {
   label: string;
-  /** Grey hint under the field, e.g. "At least 8 characters". */
   helper?: string;
-  /** Red message under the field. Wins over `helper`. */
   error?: string;
 };
 
-/**
- * Labelled input from Figma ("Text field": Default, Focused, Error).
- * Any normal TextInput prop (keyboardType, autoComplete, …) passes straight through.
- */
+// labelled text input with error state
 export function TextField({
   label,
   helper,
@@ -61,10 +56,8 @@ export function TextField({
           }}
           onBlur={(e) => {
             setFocused(false);
-            onBlur?.(e); // react-hook-form needs this to know the field was touched
+            onBlur?.(e);
           }}
-          // A multi-line field grows with its text and keeps space above the first line;
-          // without padding, iOS puts the first line right against the top border.
           textAlignVertical={inputProps.multiline ? "top" : "center"}
           className={`flex-1 font-sans text-[16px] text-text-primary ${
             inputProps.multiline ? "min-h-[96px] pb-[14px] pt-[14px] leading-[22px]" : "h-[52px]"

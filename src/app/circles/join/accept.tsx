@@ -19,7 +19,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { challengeDay, findCircleByCode, owner, type Role } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
-// Figma 7.5 · Accept invite · choose role
+// accept invite page
 export default function AcceptInviteScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const joinCircle = useCircles((s) => s.joinCircle);
@@ -30,7 +30,6 @@ export default function AcceptInviteScreen() {
 
   const circle = code ? findCircleByCode(code) : undefined;
   if (!circle) {
-    // Bad link: send them to the code screen, which shows the 11.12 error.
     return (
       <ScreenView footer={<Button label="Enter a code" onPress={() => router.replace("/circles/join")} />}>
         <ModalHeader title="Invitation" />
@@ -47,11 +46,11 @@ export default function AcceptInviteScreen() {
     ? [ch.rule, `Day ${challengeDay(ch)} of ${ch.totalDays}`, `${circle.members.length} members`].join(" · ")
     : `${circle.members.length} members`;
 
+  // join the circle
   const accept = () => {
     const id = joinCircle(circle.inviteCode, role);
     if (!id) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Close the join screens and open the circle.
     router.dismissTo("/circles");
     router.push(`/circles/${id}`);
   };

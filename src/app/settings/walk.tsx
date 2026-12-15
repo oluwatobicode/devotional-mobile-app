@@ -17,9 +17,8 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { addDays, weekOf } from "@/lib/dates";
 import { type DoneByDay, graceDaysLeft } from "@/lib/progress";
 
-const WEEKS = 15; // columns in the heatmap
+const WEEKS = 15;
 
-// Full class names so Tailwind can find them.
 const heat: Record<HeatLevel, string> = {
   0: "bg-bg-muted",
   1: "bg-deco-heat-2",
@@ -27,7 +26,7 @@ const heat: Record<HeatLevel, string> = {
   3: "bg-brand-green-fill",
 };
 
-// Figma 8.2 · Your walk (progress)
+// your walk page
 export default function WalkScreen() {
   const { progress, stats, badges } = useStats();
   const today = new Date();
@@ -35,7 +34,6 @@ export default function WalkScreen() {
   const white = useThemeColor("text-on-dark");
   const ink = useThemeColor("text-primary");
 
-  // Columns are weeks (oldest on the left), rows are Monday to Sunday.
   const firstMonday = addDays(weekOf(today)[0], -7 * (WEEKS - 1));
   const columns = Array.from({ length: WEEKS }, (_, w) => weekOf(addDays(firstMonday, 7 * w)));
   const range = `${firstMonday.toLocaleDateString("en-GB", { month: "short" })} – ${today.toLocaleDateString("en-GB", { month: "short" })}`;
@@ -47,7 +45,6 @@ export default function WalkScreen() {
       <CenterHeader title="Your walk" tone="soft" />
 
       <View className="h-[101px] flex-row items-center gap-sm rounded-[22px] bg-brand-green-fill px-sm">
-        {/* Figma uses "Lamb · Party"; closest pose we have is "happy". */}
         <Lamb pose="party" height={74} decorative />
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-1.5">
@@ -113,6 +110,7 @@ export default function WalkScreen() {
   );
 }
 
+// white card
 function Card({ children }: { children: React.ReactNode }) {
   return <View className="gap-3 rounded-[20px] bg-bg-card p-[14px]">{children}</View>;
 }
@@ -126,7 +124,7 @@ type WeekBarProps = {
   bar: string;
 };
 
-/** "Bible ▓▓▓▓░░ 5/7 days" */
+// weekly bar for a track
 function WeekBar({ done, track, label, icon: Icon, color, bar }: WeekBarProps) {
   const count = daysThisWeek(done, track, new Date());
   const tint = useThemeColor(color);

@@ -16,10 +16,9 @@ import { type Circle, testimonyTitle } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 import { useInbox } from "@/stores/inbox";
 import { usePrayer } from "@/stores/prayer";
+import { TEXT_LIMITS } from "@/lib/limits";
 
-// Figma 5.6 · Prayer answered · celebration
-// Opened from a prayer point ("Mark answered"). Nothing is saved until the user taps Save,
-// so closing with ✕ leaves the point active.
+// prayer answered page
 export default function PrayerAnsweredScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const point = usePrayer((s) => s.points.find((p) => p.id === id));
@@ -35,10 +34,8 @@ export default function PrayerAnsweredScreen() {
 
   const [testimony, setTestimony] = useState(point?.testimony ?? "");
 
-  // "Share with <circle>": the circle this point was shared with, otherwise your first family circle.
   const circle = id ? shareCircle(circles, id) : undefined;
   const request = circle?.requests.find((r) => r.pointId === id);
-  // On by default the first time; when editing an answered point, on only if it was shared before.
   const [share, setShare] = useState(
     () => !point?.answeredAt || Boolean(circle?.testimonies.some((t) => t.pointId === id)),
   );
@@ -54,8 +51,8 @@ export default function PrayerAnsweredScreen() {
     );
   }
 
+  // save the answer
   const save = () => {
-    // First time only (this screen also edits the testimony of an answered point).
     if (!point.answeredAt) {
       useInbox.getState().addItem({
         id: `answered-${point.id}`,
@@ -67,7 +64,6 @@ export default function PrayerAnsweredScreen() {
     }
     markAnswered(point.id, testimony);
     if (circle && share) {
-      // Put it on the circle's testimony wall and mark the point's circle requests answered.
       addTestimony(
         circle.id,
         testimonyTitle(point.text),
@@ -80,7 +76,6 @@ export default function PrayerAnsweredScreen() {
     router.back();
   };
 
-  // "Prayed for 19 days · Proverbs 3:5–6"
   const created = createdDate(point);
   const details = [
     created ? `Prayed for ${daysBetween(created, new Date())} days` : null,
@@ -113,12 +108,12 @@ export default function PrayerAnsweredScreen() {
         helper={circle ? "It helps your circle remember what God did." : "It helps you remember what God did."}
         value={testimony}
         onChangeText={setTestimony}
+        maxLength={TEXT_LIMITS.testimony}
         placeholder="e.g. Visa approved on Tuesday. Thank You, Lord!"
         returnKeyType="done"
         onSubmitEditing={save}
       />
 
-      {/* Figma 5.6: hidden when you're not in any circle you can post in. */}
       {circle ? (
         <View className="flex-row items-center gap-3 rounded-md bg-bg-card px-md py-3">
           <UsersGroupRoundedIcon size={22} color={purple} />
@@ -144,7 +139,7 @@ export default function PrayerAnsweredScreen() {
   );
 }
 
-/** Where to share an answered point: a circle it was posted in, else the first family circle, else any. */
+// pick the circle to share with
 function shareCircle(circles: Circle[], pointId: string) {
   return (
     circles.find((c) => c.requests.some((r) => r.pointId === pointId)) ??

@@ -8,21 +8,29 @@ import { Headline } from "@/components/Headline";
 import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { TopBar } from "@/components/TopBar";
-import { sendResetLink } from "@/lib/api/auth";
+import { useForgotPassword } from "@/hooks/auth/usePasswordReset";
+import { apiMessage } from "@/lib/apiMessage";
 import { emailSchema, type EmailSchema } from "@/schemas/auth";
 
-// Figma 1.9 · Forgot password
+// forgot-password page
 export default function ForgotPasswordScreen() {
-  const { control, handleSubmit, formState } = useForm<EmailSchema>({
+  const forgotPassword = useForgotPassword();
+  const { control, handleSubmit, setError } = useForm<EmailSchema>({
     resolver: zodResolver(emailSchema),
     defaultValues: { email: "" },
   });
 
-  const onSubmit = async ({ email }: EmailSchema) => {
-    await sendResetLink(email);
-    router.push({ pathname: "/check-email", params: { email } });
-  };
+  // send the reset link
+  const onSubmit = ({ email }: EmailSchema) =>
+    forgotPassword.mutate(
+      { email },
+      {
+        onSuccess: () => router.push({ pathname: "/check-email", params: { email } }),
+        onError: (error) => setError("email", { message: apiMessage(error) }),
+      },
+    );
 
+  // submit the form
   const submit = () => handleSubmit(onSubmit)();
 
   return (
@@ -30,7 +38,7 @@ export default function ForgotPasswordScreen() {
       footer={
         <Button
           label="Send reset link"
-          loading={formState.isSubmitting}
+          loading={forgotPassword.isPending}
           onPress={submit}
         />
       }

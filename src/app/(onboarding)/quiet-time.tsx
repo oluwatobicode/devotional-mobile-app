@@ -13,7 +13,7 @@ import type { QuietTimeId } from "@/data/types";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useOnboarding } from "@/stores/onboarding";
 
-// Figma 1.5 · Daily reminder
+// quiet-time page
 export default function QuietTimeScreen() {
   const quietTime = useOnboarding((s) => s.quietTime);
   const setQuietTime = useOnboarding((s) => s.setQuietTime);

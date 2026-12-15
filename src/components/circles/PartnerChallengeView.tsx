@@ -16,7 +16,7 @@ import { CircleRequests } from "./CircleRequests";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
 
-// Figma 6.6 · Partner circle · challenge
+// board for a partner challenge circle
 export function PartnerChallengeView({ circle }: { circle: Circle }) {
   const me = useMe();
   const partner = partnerOf(circle);
@@ -28,7 +28,6 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
   const secondary = useThemeColor("text-secondary");
   const onFill = useThemeColor("text-on-fill");
 
-  // A partner circle you just made has nobody else in it yet.
   if (!partner || !info) {
     return (
       <View className="items-center gap-sm rounded-md bg-bg-card p-lg">
@@ -48,7 +47,6 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
 
   return (
     <>
-      {/* Tobi covered a day you missed: show it until you say thank you. */}
       {info.stoodInGap && !thanked ? (
         <Pressable
           onPress={() => router.push(`/circles/${circle.id}/gap`)}
@@ -145,6 +143,7 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
   );
 }
 
+// prayed today badge
 function PrayedToday() {
   const green = useThemeColor("brand-green");
   return (
@@ -155,13 +154,9 @@ function PrayedToday() {
   );
 }
 
-/**
- * One square per challenge day, 7 to a row. Past days are filled (the fake history has no
- * misses), today is filled once done or outlined while waiting, future days are grey.
- */
+// grid of challenge days
 function DayGrid({ total, today, doneToday, fill }: { total: number; today: number; doneToday: boolean; fill: string }) {
   const days = Array.from({ length: total }, (_, i) => i + 1);
-  // Split into rows of 7: [[1..7], [8..14], ...]
   const rows = Array.from({ length: Math.ceil(total / 7) }, (_, r) => days.slice(r * 7, r * 7 + 7));
 
   return (
@@ -170,7 +165,6 @@ function DayGrid({ total, today, doneToday, fill }: { total: number; today: numb
         <View key={row[0]} className="flex-row gap-1">
           {Array.from({ length: 7 }, (_, i) => {
             const day = row[i];
-            // Keep the last row lined up when it has fewer than 7 days.
             if (day === undefined) return <View key={`empty-${i}`} className="flex-1" />;
             const filled = day < today || (day === today && doneToday);
             const outlined = day === today && !doneToday;

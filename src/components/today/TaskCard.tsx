@@ -33,12 +33,11 @@ type TaskCardProps = {
   track: TrackId;
   title: string;
   status: TaskStatus;
-  /** Shown on the right, e.g. "15 min". */
   meta?: string;
   onPress: () => void;
 };
 
-/** One task in today's plan (Figma "Track card": Done, Up next, Optional). */
+// one task in today's plan
 export function TaskCard({ track, title, status, meta, onPress }: TaskCardProps) {
   const Icon = icons[track];
   const iconColor = useThemeColor(iconColors[track]);

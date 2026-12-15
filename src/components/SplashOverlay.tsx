@@ -8,9 +8,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Lamb } from "@/components/Lamb";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-/** How long the full splash stays on screen after the native one hides. */
 const HOLD_MS = 1100;
-/** Same size as the native splash image (app.json `imageWidth: 300`), so nothing jumps. */
 const LAMB_HEIGHT = 300 / (357 / 291);
 
 const TRACKS = [
@@ -19,13 +17,7 @@ const TRACKS = [
   { label: "Sermons", Icon: PlayCircleIcon },
 ];
 
-/**
- * Figma 1.1 · Splash, the in-app half.
- *
- * The native splash (set in app.json) can only show one centred image: the lamb. When it
- * hides, this view is already showing the lamb in exactly the same spot, then fades in the
- * name and tagline underneath, waits a moment, and fades itself out to reveal the app.
- */
+// in-app splash that fades out on start
 export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const onDark = useThemeColor("text-on-dark");
 
@@ -41,7 +33,6 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
       className="items-center justify-center bg-brand-green-fill"
       accessibilityLabel="Lamba. Grow in the Word, one day at a time"
     >
-      {/* The lamb sits dead centre, like the native splash. The text hangs below it. */}
       <View>
         <Lamb pose="at-the-cross" height={LAMB_HEIGHT} decorative />
 

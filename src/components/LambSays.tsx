@@ -9,6 +9,7 @@ type LambSaysProps = {
   children: ReactNode;
 };
 
+// lamb with a speech bubble
 export function LambSays({ pose, children }: LambSaysProps) {
   return (
     <View className="flex-row items-center gap-xs">

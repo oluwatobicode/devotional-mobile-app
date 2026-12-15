@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-/** Centred title with a ✕ on the right, for full-screen modals (Figma 2.2, 2.6). */
+// centered title with a close button for modals
 export function ModalHeader({ title, onClose }: { title?: string; onClose?: () => void }) {
   const ink = useThemeColor("text-primary");
 

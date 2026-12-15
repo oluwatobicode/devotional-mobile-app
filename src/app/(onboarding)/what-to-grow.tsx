@@ -11,7 +11,7 @@ import tracks from "@/data/tracks.json";
 import type { TrackId } from "@/data/types";
 import { useOnboarding } from "@/stores/onboarding";
 
-// Figma 1.4 · Pick what you love
+// what-to-grow page
 export default function WhatToGrowScreen() {
   const selected = useOnboarding((s) => s.tracks);
   const toggleTrack = useOnboarding((s) => s.toggleTrack);

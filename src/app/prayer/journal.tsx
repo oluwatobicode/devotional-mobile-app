@@ -17,8 +17,7 @@ import { type PrayerPoint, type PrayerSession, isAnswered, usePrayer } from "@/s
 
 type Filter = "all" | "answered" | "waiting";
 
-// Figma 5.2 · Prayer journal: every prayer session, newest first, with the points prayed
-// and what God said.
+// prayer journal page
 export default function PrayerJournalScreen() {
   const points = usePrayer((s) => s.points);
   const sessions = usePrayer((s) => s.sessions);
@@ -28,10 +27,10 @@ export default function PrayerJournalScreen() {
   const secondary = useThemeColor("text-secondary");
 
   const answeredCount = points.filter(isAnswered).length;
+  // check a point matches the filter
   const keep = (p: PrayerPoint) =>
     filter === "all" || (filter === "answered" ? isAnswered(p) : !isAnswered(p));
 
-  // Newest first. For each session, look up the points that were prayed (some may be removed since).
   const entries = [...sessions]
     .reverse()
     .map((session) => ({
@@ -40,7 +39,6 @@ export default function PrayerJournalScreen() {
         .map((pid) => points.find((p) => p.id === pid))
         .filter((p): p is PrayerPoint => p !== undefined && keep(p)),
     }))
-    // With a filter on, only show sessions that still have a matching point.
     .filter((e) => filter === "all" || e.points.length > 0);
 
   return (
@@ -113,6 +111,7 @@ export default function PrayerJournalScreen() {
   );
 }
 
+// one journal session
 function SessionEntry({
   session,
   points,
@@ -149,7 +148,6 @@ function SessionEntry({
           </Pressable>
         ))}
 
-        {/* Sessions saved before the journal existed only know how many points there were. */}
         {points.length === 0 ? (
           <Text className="font-sans text-[15px] text-text-secondary">
             {session.pointIds
@@ -170,6 +168,7 @@ function SessionEntry({
   );
 }
 
+// filter pill
 function FilterPill({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable

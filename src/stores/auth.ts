@@ -8,9 +8,7 @@ export type User = {
   name: string;
   email: string;
   emailVerified: boolean;
-  /** When the account was made (ISO date), for "joined Nov 2026". */
   joinedAt?: string;
-  /** Optional church campus, e.g. "CCI Lekki". */
   campus?: string;
 };
 
@@ -18,12 +16,11 @@ type AuthState = {
   user: User | null;
   setUser: (user: User | null) => void;
   signOut: () => void;
-  /** Set when the account was deleted but "Done" wasn't tapped yet (see finishAccountDeletion). */
   pendingDeletion?: boolean;
   setPendingDeletion: (pending: boolean) => void;
 };
 
-// `persist` saves the state to the phone, so you stay signed in after closing the app.
+// signed-in user, saved on the phone
 export const useAuth = create<AuthState>()(
   persist(
     (set) => ({

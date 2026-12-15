@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import type { Role } from "@/lib/circles";
 
-/** Doer | Supporter switch on Members & roles (Figma 6.10). */
+// doer or supporter switch
 export function RoleToggle({ value, onChange, name }: { value: Role; onChange: (role: Role) => void; name: string }) {
   return (
     <View accessibilityRole="radiogroup" className="flex-row rounded-full bg-bg-muted p-[3px]">

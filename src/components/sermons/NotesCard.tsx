@@ -7,11 +7,12 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { notesHref } from "@/lib/sermons";
 import { hasNote, useSermons } from "@/stores/sermons";
 
-/** The notes card under a sermon (Figma 2.9): "No notes yet" with the Lamb, or what you wrote. */
+// notes card under a sermon
 export function NotesCard({ sermonId }: { sermonId: string }) {
   const note = useSermons((s) => s.notes[sermonId]);
   const ink = useThemeColor("text-primary");
 
+  // button to add a note
   const addButton = (label: string) => (
     <Pressable
       onPress={() => router.push(notesHref(sermonId))}
@@ -58,6 +59,7 @@ export function NotesCard({ sermonId }: { sermonId: string }) {
   );
 }
 
+// one labelled note line
 function NoteLine({ label, text }: { label: string; text: string }) {
   return (
     <View className="gap-0.5">

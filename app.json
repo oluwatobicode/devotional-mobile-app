@@ -9,7 +9,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.treasure.lamba",
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.treasure.lamba",
@@ -53,7 +54,11 @@
               "displayName": "Lamba · Today",
               "description": "Your streak and today's plan. Lamb's mood follows your day.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
                 "contentMarginsDisabled": true
               },
               "android": {
@@ -68,7 +73,10 @@
               "displayName": "Lamba · Verse of the day",
               "description": "Today's verse, with Lamb.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "contentMarginsDisabled": true
               },
               "android": {
@@ -83,7 +91,11 @@
               "displayName": "Lamba · Streak",
               "description": "Your streak and what's next, on the Lock Screen.",
               "ios": {
-                "supportedFamilies": ["accessoryCircular", "accessoryRectangular", "accessoryInline"]
+                "supportedFamilies": [
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ]
               },
               "android": null
             },
@@ -92,18 +104,49 @@
               "displayName": "Lamba · Prayer",
               "description": "Today's prayer progress, on the Lock Screen.",
               "ios": {
-                "supportedFamilies": ["accessoryCircular"]
+                "supportedFamilies": [
+                  "accessoryCircular"
+                ]
               },
               "android": null
             }
           ]
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "com.treasure.lamba.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.treasure.lamba"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "c526ff88-7a8a-40d3-a93f-84c2414354ca"
+      }
     }
   }
 }

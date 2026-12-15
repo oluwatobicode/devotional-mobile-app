@@ -8,6 +8,7 @@ type SpeechBubbleProps = {
   className?: string;
 };
 
+// speech bubble for lamb messages
 export function SpeechBubble({ children, className }: SpeechBubbleProps) {
   const shadow = useThemeColor("shadow-bubble");
 

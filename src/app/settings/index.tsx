@@ -22,8 +22,11 @@ import { SectionLabel } from "@/components/you/SectionLabel";
 import quietTimes from "@/data/quiet-times.json";
 import tracks from "@/data/tracks.json";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useSignInMethods } from "@/hooks/auth/useMe";
+import { useSignOut } from "@/hooks/auth/useSignOut";
+import { useResendVerifyEmail } from "@/hooks/auth/useVerifyEmail";
+import { apiMessage } from "@/lib/apiMessage";
 import { formatMinutes } from "@/lib/duration";
-import { cancelAllNotifications } from "@/lib/notifications";
 import { GRACE_DAYS_PER_MONTH } from "@/lib/progress";
 import { useAuth } from "@/stores/auth";
 import { usePrayer } from "@/stores/prayer";
@@ -36,10 +39,27 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof SunIcon }[] = [
   { id: "dark", label: "Dark", icon: MoonStarsIcon },
 ];
 
-// Figma 8.3 · Settings
+// settings page
 export default function SettingsScreen() {
   const user = useAuth((s) => s.user);
-  const signOut = useAuth((s) => s.signOut);
+  const methods = useSignInMethods();
+  const hasPassword = methods === undefined || methods.includes("password");
+  const signOut = useSignOut();
+  const resendLink = useResendVerifyEmail();
+
+  // offer a new verify link
+  const offerNewLink = () =>
+    Alert.alert("Confirm your email", `We'll send a new link to ${user?.email ?? "your email"}.`, [
+      { text: "Not now", style: "cancel" },
+      {
+        text: "Send link",
+        onPress: () =>
+          resendLink.mutate(undefined, {
+            onSuccess: () => Alert.alert("Sent", "Check your inbox and tap the link."),
+            onError: (error) => Alert.alert("Couldn't send it", apiMessage(error)),
+          }),
+      },
+    ]);
   const plan = usePreferences((s) => s.tracks);
   const quietTime = usePreferences((s) => s.quietTime);
   const prayerMinutes = usePrayer((s) => s.settings.minutes);
@@ -49,7 +69,6 @@ export default function SettingsScreen() {
 
   const rose = useThemeColor("accent-rose");
 
-  // "Bible, Prayer" — the plan in the same order as the onboarding cards.
   const planLabel =
     tracks
       .filter((t) => plan.includes(t.id as (typeof plan)[number]))
@@ -77,14 +96,17 @@ export default function SettingsScreen() {
             title="Email"
             description={user?.email}
             right={user?.emailVerified ? <LinkedChip /> : <UnverifiedChip />}
-            divider
+            onPress={user?.emailVerified ? undefined : offerNewLink}
+            divider={hasPassword}
           />
-          <LinkRow
-            icon={KeyMinimalistic2Icon}
-            title="Password"
-            value="Change"
-            onPress={() => router.push("/settings/password")}
-          />
+          {hasPassword ? (
+            <LinkRow
+              icon={KeyMinimalistic2Icon}
+              title="Password"
+              value="Change"
+              onPress={() => router.push("/settings/password")}
+            />
+          ) : null}
         </RowGroup>
       </View>
 
@@ -112,7 +134,6 @@ export default function SettingsScreen() {
             onPress={() => router.push("/prayer/settings")}
             divider
           />
-          {/* Fixed for now: the streak rules use GRACE_DAYS_PER_MONTH, so no arrow. */}
           <LinkRow
             icon={ShieldCheckIcon}
             title="Grace days per month"
@@ -170,10 +191,8 @@ export default function SettingsScreen() {
       </View>
 
       <Pressable
-        onPress={() => {
-          void cancelAllNotifications(); // no "Good morning, …" for a signed-out phone
-          signOut();
-        }}
+        onPress={() => signOut.mutate()}
+        disabled={signOut.isPending}
         accessibilityRole="button"
         className="flex-row items-center justify-center gap-sm py-sm active:opacity-60"
       >
@@ -195,6 +214,7 @@ export default function SettingsScreen() {
   );
 }
 
+// theme option button
 function ThemeOption({
   label,
   icon: Icon,
@@ -228,6 +248,7 @@ function ThemeOption({
   );
 }
 
+// linked chip
 function LinkedChip() {
   const green = useThemeColor("chip-green-text");
   return (
@@ -238,6 +259,7 @@ function LinkedChip() {
   );
 }
 
+// unverified chip
 function UnverifiedChip() {
   return (
     <View className="rounded-full bg-chip-orange-bg px-2 py-[3px]">

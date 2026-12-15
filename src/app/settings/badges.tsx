@@ -7,12 +7,11 @@ import { BadgeIcon } from "@/components/you/BadgeIcon";
 import { type Badge, nextBadge } from "@/components/you/stats";
 import { useStats } from "@/components/you/useStats";
 
-// Figma 8.4 · All badges
+// badges page
 export default function BadgesScreen() {
   const { badges, earned } = useStats();
   const next = nextBadge(badges);
 
-  // Earned first, then locked. Split into rows of 3.
   const sorted = [...badges.filter((b) => b.earned), ...badges.filter((b) => !b.earned)];
   const rows: Badge[][] = [];
   for (let i = 0; i < sorted.length; i += 3) rows.push(sorted.slice(i, i + 3));
@@ -32,7 +31,6 @@ export default function BadgesScreen() {
             </Text>
           ) : null}
         </View>
-        {/* Figma uses "Lamb · Party"; closest pose we have is "happy". */}
         <Lamb pose="party" height={104} decorative />
       </View>
 
@@ -41,7 +39,6 @@ export default function BadgesScreen() {
           {row.map((badge) => (
             <BadgeCard key={badge.id} badge={badge} />
           ))}
-          {/* Keep cards the same width in a short last row. */}
           {Array.from({ length: 3 - row.length }, (_, j) => (
             <View key={`gap-${j}`} className="flex-1" />
           ))}
@@ -51,6 +48,7 @@ export default function BadgesScreen() {
   );
 }
 
+// card showing one badge
 function BadgeCard({ badge }: { badge: Badge }) {
   const { earned } = badge;
   return (

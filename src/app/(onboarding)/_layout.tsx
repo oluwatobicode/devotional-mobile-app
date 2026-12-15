@@ -1,10 +1,10 @@
 import { Stack } from "expo-router";
 
-// Start onboarding on Welcome (otherwise the alphabetically first screen, "name", opens).
 export const unstable_settings = {
   anchor: "welcome",
 };
 
+// onboarding stack layout
 export default function OnboardingLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>

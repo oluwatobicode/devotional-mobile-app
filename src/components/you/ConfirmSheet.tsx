@@ -14,14 +14,13 @@ type ConfirmSheetProps = {
   loading?: boolean;
 };
 
-/** Bottom sheet over a dark scrim that asks "are you sure?" (Figma 8.11). */
+// bottom sheet asking to confirm
 export function ConfirmSheet({ visible, title, message, confirmLabel, onConfirm, onCancel, loading }: ConfirmSheetProps) {
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View className="flex-1 justify-end">
-        {/* Tapping the dark area closes the sheet, like Cancel. */}
         <Pressable
           onPress={onCancel}
           accessibilityLabel="Close"

@@ -10,7 +10,7 @@ import { useAuth } from "@/stores/auth";
 import { usePreferences } from "@/stores/preferences";
 import { useSettings } from "@/stores/settings";
 
-// Settings › Reminder time. Same choices as onboarding (Figma 1.5); saves straight away.
+// reminder time page
 export default function ReminderScreen() {
   const tracks = usePreferences((s) => s.tracks);
   const quietTime = usePreferences((s) => s.quietTime);
@@ -31,7 +31,6 @@ export default function ReminderScreen() {
             onPress={() => {
               const id = option.id as QuietTimeId;
               setPlan(tracks, id);
-              // If the daily reminder is on, move it to the new time.
               const name = useAuth.getState().user?.name.split(" ")[0] ?? "friend";
               void rescheduleDailyReminder(useSettings.getState().notifications.dailyReminder, id, name);
             }}

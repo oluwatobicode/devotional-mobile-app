@@ -1,9 +1,9 @@
 import { Stack } from "expo-router";
 
+// sermons stack layout
 export default function Layout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {/* Notes slide up as a sheet over the sermon (Figma 2.10), with a grabber to pull it down. */}
       <Stack.Screen
         name="[id]/notes"
         options={{

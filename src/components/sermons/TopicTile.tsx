@@ -8,9 +8,9 @@ import { router } from "expo-router";
 import { Pressable, Text } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useSermonList } from "@/hooks/sermons/useSermonList";
 import { collectionHref, sermonsInTopic, type TopicId } from "@/lib/sermons";
 
-/** Colours and icon for each topic (Figma "Topic tile"). Light text on dark tiles, dark on light ones. */
 export const TOPIC_STYLE = {
   faith: { Icon: StarIcon, bg: "bg-track-bible", ink: "text-on-fill" },
   prayer: { Icon: HandHeartIcon, bg: "bg-track-prayer", ink: "text-on-accent" },
@@ -20,14 +20,14 @@ export const TOPIC_STYLE = {
   purity: { Icon: LeafIcon, bg: "bg-accent-moss", ink: "text-on-fill" },
 } as const;
 
-// Tailwind needs full class names written out, so map each ink token to its text class.
 const TEXT_CLASS = { "text-on-fill": "text-text-on-fill", "text-on-accent": "text-text-on-accent" } as const;
 
-/** One coloured tile in the Topics grid. Opens the list of sermons on that topic. */
+// coloured tile for a sermon topic
 export function TopicTile({ topic, label }: { topic: TopicId; label: string }) {
   const { Icon, bg, ink } = TOPIC_STYLE[topic];
   const color = useThemeColor(ink);
-  const count = sermonsInTopic(topic).length;
+  const { sermons } = useSermonList();
+  const count = sermonsInTopic(sermons, topic).length;
 
   return (
     <Pressable

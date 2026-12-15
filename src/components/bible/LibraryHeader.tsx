@@ -13,7 +13,7 @@ const TABS: { id: LibraryTab; label: string; href: "/library" | "/library/sermon
   { id: "prayers", label: "My prayers", href: "/library/prayers" },
 ];
 
-/** "Library" title and the Bible / Sermons / My prayers switcher (Figma 3.1, "Library tabs"). */
+// library title and tab switcher
 export function LibraryHeader({ active }: { active: LibraryTab }) {
   const ink = useThemeColor("text-primary");
 
@@ -23,7 +23,6 @@ export function LibraryHeader({ active }: { active: LibraryTab }) {
         <Text accessibilityRole="header" className="flex-1 font-display text-display-l text-text-primary">
           Library
         </Text>
-        {/* Bible tools: search (Figma 3.5) and highlights & bookmarks (Figma 3.10). */}
         {active === "bible" ? (
           <>
             <HeaderButton label="Search the Bible" onPress={() => router.push("/bible/search")}>
@@ -42,7 +41,6 @@ export function LibraryHeader({ active }: { active: LibraryTab }) {
           return (
             <Pressable
               key={tab.id}
-              // replace, not push: switching tabs should not build up a back history.
               onPress={() => !selected && router.replace(tab.href)}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
@@ -64,6 +62,7 @@ export function LibraryHeader({ active }: { active: LibraryTab }) {
   );
 }
 
+// round icon button in the library header
 function HeaderButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   return (
     <Pressable

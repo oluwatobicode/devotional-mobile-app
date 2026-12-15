@@ -5,12 +5,11 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type NoticeProps = {
   children: React.ReactNode;
-  /** green = privacy tip (6.1), muted = grey note (6.3, 7.5). */
   tone?: "green" | "muted";
   icon?: React.ComponentType<{ size?: number; color?: string }>;
 };
 
-/** Small rounded box with an icon and a line of text. */
+// small box with an icon and text
 export function Notice({ children, tone = "green", icon: Icon = ShieldCheckIcon }: NoticeProps) {
   const green = useThemeColor("chip-green-text");
   const grey = useThemeColor("text-secondary");

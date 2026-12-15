@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-/** Rounded search box (Figma 4.1): magnifier, text, and a clear button once you type. */
+// rounded search box with clear button
 export function SearchField({ value, onChangeText }: { value: string; onChangeText: (text: string) => void }) {
   const secondary = useThemeColor("text-secondary");
   const ink = useThemeColor("text-primary");

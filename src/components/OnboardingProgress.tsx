@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 export type OnboardingStep = 1 | 2 | 3 | 4;
 
-/** Four bars at the top of the onboarding screens; the first `step` bars are filled. */
+// progress bars at the top of onboarding
 export function OnboardingProgress({ step }: { step: OnboardingStep }) {
   return (
     <View

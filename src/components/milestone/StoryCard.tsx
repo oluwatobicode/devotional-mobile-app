@@ -9,15 +9,10 @@ type StoryCardProps = {
   chapters: number;
   prayer: string;
   sermons: number;
-  /** Bottom line, e.g. "Tolu · CCI Lekki · lamba.app". */
   footer: string;
 };
 
-/**
- * Figma 2.16 · Streak milestone story card (9:16). Not shown on screen: the milestone screen
- * renders it off to the side and takes a picture of it (react-native-view-shot) to share.
- * Fixed 390 × 693 so the image is always the same shape.
- */
+// streak milestone card for sharing
 export function StoryCard({ ref, days, chapters, prayer, sermons, footer }: StoryCardProps) {
   const stats = [
     { value: String(chapters), label: chapters === 1 ? "chapter" : "chapters" },
@@ -26,7 +21,6 @@ export function StoryCard({ ref, days, chapters, prayer, sermons, footer }: Stor
   ];
 
   return (
-    // collapsable={false} stops Android from optimising this View away before the snapshot.
     <View
       ref={ref}
       collapsable={false}

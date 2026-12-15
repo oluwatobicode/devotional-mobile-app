@@ -7,10 +7,8 @@ import { Pressable, Text, View } from "react-native";
 import type { Track } from "@/data/types";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-// JSON can only store the icon's *name*; this turns the name into the icon component.
 const icons = { book: Book2Icon, prayer: HandHeartIcon, sermon: PlayCircleIcon };
 
-// Full class names so Tailwind can find them.
 const themes = {
   bible: { card: "bg-track-bible", text: "text-text-on-fill", tile: "bg-alpha-white-18" },
   prayer: { card: "bg-track-prayer", text: "text-text-on-accent", tile: "bg-alpha-white-30" },
@@ -23,13 +21,12 @@ type TrackCardProps = {
   onPress: () => void;
 };
 
-/** One of the Bible / Prayer / Sermons cards on "Pick what you love" (Figma 1.4). */
+// selectable track card on onboarding
 export function TrackCard({ track, selected, onPress }: TrackCardProps) {
   const theme = themes[track.theme as keyof typeof themes];
   const Icon = icons[track.icon as keyof typeof icons];
 
   const ink = useThemeColor("text-primary");
-  // Icons need a colour string: dark on the yellow Prayer card, light on the others.
   const iconColor = useThemeColor(track.theme === "prayer" ? "text-on-accent" : "text-on-fill");
 
   return (

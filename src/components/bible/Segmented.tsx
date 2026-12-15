@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 type Option<T extends string> = { id: T; label: string };
 
-/** Two or more pill options in a grey track, one selected (Figma "Segmented"). */
+// segmented control with pill options
 export function Segmented<T extends string>({
   options,
   value,

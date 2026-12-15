@@ -14,7 +14,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { canManage, ME } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.10 · Members & roles
+// members page
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -26,6 +26,7 @@ export default function MembersScreen() {
   if (!circle) return <CircleMissing />;
   const manager = canManage(circle);
 
+  // confirm removing a member
   const confirmRemove = (memberId: string, name: string) =>
     Alert.alert(`Remove ${name}?`, `${name} will leave ${circle.name}. They can join again with a new code.`, [
       { text: "Cancel", style: "cancel" },
@@ -54,7 +55,6 @@ export default function MembersScreen() {
         {circle.members.map((m, i) => {
           const isMe = m.id === ME;
           const name = isMe ? `${me.name} (you)` : m.name;
-          // Everyone can change their own role; owners and admins can change anyone's.
           const canEdit = isMe || manager;
           const canRemove = manager && !isMe && m.badge !== "owner";
           return (
@@ -76,7 +76,6 @@ export default function MembersScreen() {
               ) : (
                 <RoleChip role={m.role} />
               )}
-              {/* Same width either way, so the toggles line up. */}
               <View className="w-[22px] items-end">
                 {canRemove ? (
                   <Pressable

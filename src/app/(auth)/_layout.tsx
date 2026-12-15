@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 
+// auth stack layout
 export default function AuthenticationLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -9,7 +10,6 @@ export default function AuthenticationLayout() {
       <Stack.Screen name="sign-in" />
       <Stack.Screen name="forgot-password" />
       <Stack.Screen name="check-email" />
-      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }

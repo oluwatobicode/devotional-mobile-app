@@ -23,12 +23,11 @@ import {
   yearSoFar,
 } from "./recap";
 
-/** Reads every store the recap screens need. */
+// reads the stores the recap needs
 function useRecapStores() {
   const plan = usePreferences((s) => s.tracks);
   const done = useProgress((s) => s.done);
   const graceUsed = useProgress((s) => s.graceUsed);
-  // One selector per value: a selector that builds a new object would re-render forever.
   const read = useBible((s) => s.read);
   const recent = useBible((s) => s.recent);
   const highlights = useBible((s) => s.highlights);
@@ -40,7 +39,7 @@ function useRecapStores() {
   return { progress: { done, plan, graceUsed }, read, recent, highlights, sessions, points, notes, circles, user };
 }
 
-/** Numbers for "Your December" (Figma 8.5 / 8.6), for the month so far. */
+// numbers for the monthly recap
 export function useMonthRecap(today = new Date()) {
   const s = useRecapStores();
   const period = monthSoFar(today);
@@ -57,7 +56,6 @@ export function useMonthRecap(today = new Date()) {
     sermons: trackDays(s.progress.done, "sermons", period),
     longestStreak: longestRun(s.progress, period),
     answered: answeredPrayers(s.points, period),
-    // We can't tell when a book was finished, so show finished books, or else books opened this month.
     books: finished.length > 0
       ? { title: "Books finished", list: finished }
       : { title: "Books you read", list: booksOpened(s.recent, period) },
@@ -65,7 +63,7 @@ export function useMonthRecap(today = new Date()) {
   };
 }
 
-/** Numbers for "2026 with God" (Figma 8.14–8.17), for the year so far. */
+// numbers for the yearly recap
 export function useYearRecap(today = new Date()) {
   const s = useRecapStores();
   const period = yearSoFar(today);
@@ -81,7 +79,6 @@ export function useYearRecap(today = new Date()) {
     longestStreak: longestRun(s.progress, period),
     answered: answeredPrayers(s.points, period),
     topBooks: topBooks(s.read),
-    // Newest first, so [0] is the latest highlight this year.
     highlight: s.highlights.find((h) => new Date(h.at).getFullYear() === today.getFullYear()),
   };
 }

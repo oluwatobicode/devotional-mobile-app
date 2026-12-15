@@ -8,7 +8,7 @@ import { ScreenView } from "@/components/Screen";
 import { SpeechBubble } from "@/components/SpeechBubble";
 import { TextLink } from "@/components/TextLink";
 
-// Figma 1.2 · Welcome
+// welcome page
 export default function WelcomeScreen() {
   return (
     <ScreenView

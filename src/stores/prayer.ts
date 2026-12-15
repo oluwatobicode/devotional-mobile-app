@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { suggestVerse } from "@/lib/suggest-verse";
+import { queueChange, touchPreferences } from "./outbox";
 import { storage } from "./storage";
 
 export type PrayerVerse = { ref: string; suggested: boolean };
@@ -10,20 +11,20 @@ export type PrayerPoint = {
   id: string;
   text: string;
   verses: PrayerVerse[];
-  /** ISO date the point was added. Missing on points saved before version 1. */
   createdAt?: string;
-  /** ISO date God answered it. No value = still waiting (an "active" point). */
   answeredAt?: string;
-  /** What God did, in the user's words (optional). */
   testimony?: string;
+  updatedAt?: string;
 };
 
 export type PrayerSession = {
+  id?: string;
+  startedAt?: string;
+  finishedAt?: string;
   date: string;
   minutes: number;
   points: number;
   note: string;
-  /** Which prayer points were on the list during this session (for the journal). */
   pointIds?: string[];
 };
 
@@ -39,44 +40,60 @@ type PrayerState = {
   points: PrayerPoint[];
   sessions: PrayerSession[];
   saveSettings: (settings: PrayerSettings) => void;
-  /**
-   * Adds a point. Pass `verses` to choose them yourself (the Add sheet does);
-   * leave it out to get a suggested verse if one matches. Returns the new point's id.
-   */
   addPoint: (text: string, verses?: PrayerVerse[]) => string;
   removePoint: (id: string) => void;
   removeVerse: (pointId: string, ref: string) => void;
-  /** Marks a point answered today (or keeps the first answered date) and saves the testimony. */
   markAnswered: (id: string, testimony?: string) => void;
-  /** Moves an answered point back to the active list. */
   reopenPoint: (id: string) => void;
   addSession: (session: PrayerSession) => void;
 };
 
+// true if the prayer point was answered
 export const isAnswered = (p: PrayerPoint) => Boolean(p.answeredAt);
 
+// random uuid for a new session
+export function newId() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+// queue a prayer point as it is now
+function queuePoint(id: string) {
+  const p = usePrayer.getState().points.find((x) => x.id === id);
+  if (!p) return;
+  queueChange({
+    type: "prayerPoint",
+    op: "upsert",
+    data: {
+      id: p.id,
+      text: p.text,
+      verses: p.verses,
+      createdAt: p.createdAt,
+      answeredAt: p.answeredAt ?? null,
+      testimony: p.testimony ?? null,
+      updatedAt: p.updatedAt,
+    },
+  });
+}
+
+// change one point and stamp it
+const editPoint = (points: PrayerPoint[], id: string, edit: (p: PrayerPoint) => PrayerPoint) =>
+  points.map((p) => (p.id === id ? { ...edit(p), updatedAt: new Date().toISOString() } : p));
+
+// saved prayer points and sessions
 export const usePrayer = create<PrayerState>()(
   persist(
     (set) => ({
       settings: { minutes: 15, splitRounds: false, gentleBell: true, keepScreenOn: true },
-      points: [
-        {
-          id: "p1",
-          text: "Peace and focus during my exams",
-          verses: [
-            { ref: "Philippians 4:6–7", suggested: false },
-            { ref: "Isaiah 26:3", suggested: false },
-          ],
-        },
-        {
-          id: "p2",
-          text: "Wisdom for my new job",
-          verses: [{ ref: "James 1:5", suggested: true }],
-        },
-      ],
+      points: [],
       sessions: [],
 
-      saveSettings: (settings) => set({ settings }),
+      saveSettings: (settings) => {
+        set({ settings });
+        touchPreferences();
+      },
       addPoint: (text, verses) => {
         const ref = verses ? null : suggestVerse(text);
         const point: PrayerPoint = {
@@ -84,52 +101,61 @@ export const usePrayer = create<PrayerState>()(
           text: text.trim(),
           verses: verses ?? (ref ? [{ ref, suggested: true }] : []),
           createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         };
         set((s) => ({ points: [...s.points, point] }));
+        queuePoint(point.id);
         return point.id;
       },
-      removePoint: (id) => set((s) => ({ points: s.points.filter((p) => p.id !== id) })),
-      removeVerse: (pointId, ref) =>
+      removePoint: (id) => {
+        set((s) => ({ points: s.points.filter((p) => p.id !== id) }));
+        queueChange({ type: "prayerPoint", op: "delete", data: { id, updatedAt: new Date().toISOString() } });
+      },
+      removeVerse: (pointId, ref) => {
+        set((s) => ({ points: editPoint(s.points, pointId, (p) => ({ ...p, verses: p.verses.filter((v) => v.ref !== ref) })) }));
+        queuePoint(pointId);
+      },
+      markAnswered: (id, testimony) => {
         set((s) => ({
-          points: s.points.map((p) =>
-            p.id === pointId ? { ...p, verses: p.verses.filter((v) => v.ref !== ref) } : p,
-          ),
-        })),
-      markAnswered: (id, testimony) =>
-        set((s) => ({
-          points: s.points.map((p) =>
-            p.id === id
-              ? {
-                  ...p,
-                  answeredAt: p.answeredAt ?? new Date().toISOString(),
-                  testimony: testimony?.trim() || undefined,
-                }
-              : p,
-          ),
-        })),
-      reopenPoint: (id) =>
-        set((s) => ({
-          points: s.points.map((p) =>
-            p.id === id ? { ...p, answeredAt: undefined, testimony: undefined } : p,
-          ),
-        })),
-      // Remembers which points were still waiting, so the journal can list them later.
-      addSession: (session) =>
-        set((s) => ({
-          sessions: [
-            ...s.sessions,
-            {
-              ...session,
-              pointIds: session.pointIds ?? s.points.filter((p) => !isAnswered(p)).map((p) => p.id),
-            },
-          ],
-        })),
+          points: editPoint(s.points, id, (p) => ({
+            ...p,
+            answeredAt: p.answeredAt ?? new Date().toISOString(),
+            testimony: testimony?.trim() || undefined,
+          })),
+        }));
+        queuePoint(id);
+      },
+      reopenPoint: (id) => {
+        set((s) => ({ points: editPoint(s.points, id, (p) => ({ ...p, answeredAt: undefined, testimony: undefined })) }));
+        queuePoint(id);
+      },
+      addSession: (session) => {
+        const full: PrayerSession = {
+          ...session,
+          id: session.id ?? newId(),
+          finishedAt: session.finishedAt ?? new Date().toISOString(),
+          pointIds: session.pointIds ?? usePrayer.getState().points.filter((p) => !isAnswered(p)).map((p) => p.id),
+        };
+        set((s) => ({ sessions: [...s.sessions, full] }));
+        queueChange({
+          type: "prayerSession",
+          op: "upsert",
+          data: {
+            id: full.id,
+            date: full.date,
+            minutes: full.minutes,
+            points: full.points,
+            note: full.note,
+            pointIds: full.pointIds,
+            startedAt: full.startedAt,
+            finishedAt: full.finishedAt,
+          },
+        });
+      },
     }),
     {
       name: "lamba-prayer",
       storage,
-      // Version 1 added createdAt / answeredAt / testimony on points and pointIds on sessions.
-      // They are all optional, so data saved by version 0 is still valid: keep it exactly as it is.
       version: 1,
       migrate: (saved) => saved as PrayerState,
     },

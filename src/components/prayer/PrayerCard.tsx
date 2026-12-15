@@ -10,10 +10,7 @@ import { type PrayerPoint, isAnswered, usePrayer } from "@/stores/prayer";
 import { createdDate, daysBetween, pointSubtitle, shortDate } from "./helpers";
 import { VerseChip } from "./VerseChip";
 
-/**
- * One prayer point on the My prayers list (Figma 5.1 "Prayer point").
- * Tap opens it; long-press offers "Mark answered" and "Remove".
- */
+// card for one prayer point
 export function PrayerCard({ point }: { point: PrayerPoint }) {
   const sessions = usePrayer((s) => s.sessions);
   const removePoint = usePrayer((s) => s.removePoint);
@@ -23,6 +20,7 @@ export function PrayerCard({ point }: { point: PrayerPoint }) {
 
   const answered = isAnswered(point);
 
+  // shows the long-press actions
   const showActions = () =>
     Alert.alert(point.text, undefined, [
       ...(answered
@@ -66,7 +64,7 @@ export function PrayerCard({ point }: { point: PrayerPoint }) {
   );
 }
 
-/** "Answered 9 Dec · after 19 days" */
+// subtitle for an answered prayer
 function answeredSubtitle(point: PrayerPoint) {
   const answeredAt = new Date(point.answeredAt!);
   const created = createdDate(point);

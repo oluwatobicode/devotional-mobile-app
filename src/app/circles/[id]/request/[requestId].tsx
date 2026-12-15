@@ -15,7 +15,7 @@ import { ME, testimonyTitle } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 import { usePrayer } from "@/stores/prayer";
 
-// Tapping your own request on a circle board (no Figma frame: uses the 6.4 actions sheet style).
+// my request page
 export default function MyRequestSheet() {
   const { id, requestId } = useLocalSearchParams<{ id: string; requestId: string }>();
   const circle = useCircle(id);
@@ -23,25 +23,22 @@ export default function MyRequestSheet() {
   const removeRequest = useCircles((s) => s.removeRequest);
   const addTestimony = useCircles((s) => s.addTestimony);
   const request = circle?.requests.find((r) => r.id === requestId);
-  // The prayer point this request came from, if it still exists.
   const point = usePrayer((s) => s.points.find((p) => p.id === request?.pointId));
 
   const green = useThemeColor("chip-green-text");
   const rose = useThemeColor("accent-rose");
 
-  /** "Mark answered" without a prayer point opens a small testimony step in this sheet. */
   const [answering, setAnswering] = useState(false);
   const [testimony, setTestimony] = useState("");
 
   if (!circle || !request || request.memberId !== ME) return null;
 
-  // Partner circles have no testimony wall on their board.
   const hasWall = circle.type !== "partner";
   const people = request.prayedCount;
 
+  // start marking answered
   const startAnswer = () => {
     if (point) {
-      // Linked to a prayer point: celebrate on "God answered!" (Figma 5.6), which also updates this request.
       router.back();
       router.push(`/prayer/answered/${point.id}`);
     } else {
@@ -49,6 +46,7 @@ export default function MyRequestSheet() {
     }
   };
 
+  // save the answer
   const saveAnswer = () => {
     markRequestAnswered(circle.id, request.id);
     if (hasWall && testimony.trim()) addTestimony(circle.id, testimonyTitle(request.text), testimony.trim());
@@ -56,6 +54,7 @@ export default function MyRequestSheet() {
     router.back();
   };
 
+  // confirm removing the request
   const confirmRemove = () =>
     Alert.alert("Remove this request?", "It disappears from the board for everyone.", [
       { text: "Cancel", style: "cancel" },

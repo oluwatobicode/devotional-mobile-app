@@ -6,7 +6,7 @@ import { CenterHeader } from "@/components/CenterHeader";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
 
-/** Shown when a link points at a circle you are no longer in (left or deleted). */
+// shown when the circle no longer exists
 export function CircleMissing() {
   return (
     <ScreenView footer={<Button label="Back to Circles" onPress={() => router.navigate("/circles")} />}>

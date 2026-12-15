@@ -1,7 +1,7 @@
 import { LetterIcon } from "@solar-icons/react-native/linear/letter";
 import { Image } from "expo-image";
 import { useColorScheme } from "nativewind";
-import { Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
 
@@ -25,22 +25,35 @@ const styles = {
   },
 };
 
-/**
- * Social sign-in buttons (Figma "Sign-in button").
- * Apple: black on light, white on dark (Apple's rules). Google logo is never recoloured.
- */
-export function SignInButton({ provider, onPress }: { provider: Provider; onPress: () => void }) {
+// sign-in button for apple, google or email
+export function SignInButton({
+  provider,
+  onPress,
+  loading = false,
+  disabled = false,
+}: {
+  provider: Provider;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
   const { colorScheme } = useColorScheme();
   const ink = useThemeColor("text-primary");
   const { box, text, label } = styles[provider];
+  const appleInk = colorScheme === "dark" ? "#000000" : "#FFFFFF";
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled || loading}
       accessibilityRole="button"
-      className={`h-14 w-full flex-row items-center justify-center gap-sm rounded-full px-xl active:opacity-80 ${box}`}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      className={`h-14 w-full flex-row items-center justify-center gap-sm rounded-full px-xl active:opacity-80 ${box} ${
+        disabled && !loading ? "opacity-50" : ""
+      }`}
     >
-      {provider === "apple" ? (
+      {loading ? <ActivityIndicator color={provider === "apple" ? appleInk : ink} /> : null}
+      {!loading && provider === "apple" ? (
         <Image
           source={
             colorScheme === "dark"
@@ -51,14 +64,14 @@ export function SignInButton({ provider, onPress }: { provider: Provider; onPres
           accessible={false}
         />
       ) : null}
-      {provider === "google" ? (
+      {!loading && provider === "google" ? (
         <Image
           source={require("@/assets/brand/google.svg")}
           style={{ width: 20, height: 20 }}
           accessible={false}
         />
       ) : null}
-      {provider === "email" ? <LetterIcon size={20} color={ink} /> : null}
+      {!loading && provider === "email" ? <LetterIcon size={20} color={ink} /> : null}
 
       <Text className={`font-sans-semibold text-[17px] ${text}`}>{label}</Text>
     </Pressable>

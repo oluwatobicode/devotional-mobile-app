@@ -8,7 +8,7 @@ import { TextField } from "@/components/TextField";
 import { DangerButton } from "@/components/you/DangerButton";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.12 · Delete circle
+// delete circle page
 export default function DeleteCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -17,10 +17,10 @@ export default function DeleteCircleSheet() {
 
   if (!circle) return null;
 
-  // The button only works once the name is typed exactly (ignoring case and spaces at the ends).
   const matches = typed.trim().toLowerCase() === circle.name.trim().toLowerCase();
   const count = circle.members.length;
 
+  // delete the circle
   const remove = () => {
     router.dismissTo("/circles");
     deleteCircle(circle.id);

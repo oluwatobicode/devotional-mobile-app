@@ -7,7 +7,7 @@ const LABELS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
 type WeekStripProps = { today: Date; progress: Parameters<typeof keepsStreak>[0] };
 
-/** This week, Monday to Sunday. Green = streak kept that day (done or grace day), ink = today. */
+// this week's streak strip
 export function WeekStrip({ today, progress }: WeekStripProps) {
   const todayKey = dayKey(today);
 

@@ -6,19 +6,15 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type CenterHeaderProps = {
   title: string;
-  /** "strong" = 16px dark (screen title), "soft" = 13px grey (context, e.g. "Praying about…"). */
   tone?: "strong" | "soft";
-  /** Optional button on the right. */
   right?: React.ReactNode;
 };
 
-/** Back arrow on the left, title in the middle, optional button on the right. */
+// header with back arrow, centered title and optional right button
 export function CenterHeader({ title, tone = "strong", right }: CenterHeaderProps) {
   const ink = useThemeColor("text-primary");
 
   return (
-    // 44px tall so the buttons fit inside it (Android ignores taps on the part of a button that
-    // sticks out of its parent), with -8px margins so it still takes 28px of the page.
     <View className="-my-2 h-11 flex-row items-center justify-center">
       <Pressable
         onPress={() => router.canGoBack() && router.back()}

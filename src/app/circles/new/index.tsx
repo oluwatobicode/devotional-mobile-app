@@ -15,9 +15,8 @@ import { CIRCLE_TYPES } from "@/lib/circles";
 
 type NewType = (typeof CIRCLE_TYPES)[number]["id"];
 
-// Figma 7.1 · Create circle · name & type
+// new circle page
 export default function NewCircleScreen() {
-  // Set when started from a tile on Challenges (6.5), so step 2 has it picked already.
   const { challenge } = useLocalSearchParams<{ challenge?: string }>();
   const [name, setName] = useState("");
   const [type, setType] = useState<NewType>("family");

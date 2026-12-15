@@ -7,27 +7,20 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type RecapStoryCardProps = {
   ref?: Ref<ComponentRef<typeof View>>;
-  /** "December" */
   month: string;
   year: number;
   stats: { value: string; label: string }[];
   answered: number;
-  /** "Finished Ruth, Jonah and James". Left out when there is nothing to say. */
   books?: string;
-  /** "lamba.app · CCI Lekki" */
   footer: string;
 };
 
-/**
- * Figma 8.6 · Monthly recap story card (9:16). Like the streak StoryCard it is never seen on
- * screen: the recap draws it off to the side and shares a picture of it. Fixed 390 × 693.
- */
+// monthly recap card for sharing
 export function RecapStoryCard({ ref, month, year, stats, answered, books, footer }: RecapStoryCardProps) {
   const green = useThemeColor("brand-green");
   const rows = [stats.slice(0, 2), stats.slice(2, 4)];
 
   return (
-    // collapsable={false} stops Android from optimising this View away before the snapshot.
     <View
       ref={ref}
       collapsable={false}

@@ -7,7 +7,7 @@ import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
 import { useCircles } from "@/stores/circles";
 
-// "+" on the Testimony wall (no Figma frame; uses the sheet style of 6.11).
+// new testimony page
 export default function NewTestimonySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const addTestimony = useCircles((s) => s.addTestimony);
@@ -16,6 +16,7 @@ export default function NewTestimonySheet() {
 
   const ready = answered.trim() !== "" && text.trim() !== "";
 
+  // share the testimony
   const share = () => {
     addTestimony(id, answered.trim(), text.trim());
     router.back();

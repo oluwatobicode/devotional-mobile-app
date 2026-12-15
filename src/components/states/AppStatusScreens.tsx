@@ -6,7 +6,7 @@ import { Lamb } from "@/components/Lamb";
 import { TextLink } from "@/components/TextLink";
 import { checkAppStatus, useAppStatus } from "@/lib/app-status";
 
-/** Lamb, title and text near the top; buttons at the bottom. */
+// layout for full-screen blockers
 function BlockerLayout({
   pose,
   title,
@@ -40,7 +40,7 @@ function BlockerLayout({
   );
 }
 
-// Figma 11.20 · Force update
+// force update screen
 export function ForceUpdateScreen({
   current,
   required,
@@ -68,7 +68,7 @@ export function ForceUpdateScreen({
   );
 }
 
-// Figma 11.21 · Maintenance
+// maintenance screen
 export function MaintenanceScreen({ message, statusUrl }: { message: string | null; statusUrl?: string }) {
   const checking = useAppStatus((s) => s.checking);
 
@@ -87,10 +87,7 @@ export function MaintenanceScreen({ message, statusUrl }: { message: string | nu
   );
 }
 
-/**
- * Used by the root layout: shows the blocker for the current app status, or nothing when
- * the status is "ok". Status comes from `useAppStatus` (src/lib/app-status.ts).
- */
+// shows the blocker for the app status
 export function AppStatusBlocker() {
   const status = useAppStatus((s) => s.status);
 

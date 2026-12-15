@@ -5,7 +5,7 @@ import { Lamb } from "@/components/Lamb";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { type CircleChallenge, challengeDay } from "@/lib/circles";
 
-/** Green card at the top of a circle: challenge name, Day X of N, daily rule, progress, Lamb. */
+// green challenge card at the top of a circle
 export function ChallengeHeader({ challenge }: { challenge: CircleChallenge }) {
   const onDark = useThemeColor("text-on-dark");
   const day = challengeDay(challenge);

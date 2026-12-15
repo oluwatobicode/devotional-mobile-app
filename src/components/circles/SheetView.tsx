@@ -1,10 +1,7 @@
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/**
- * Content of a bottom sheet route (presentation "formSheet" in src/app/circles/_layout.tsx).
- * The native sheet draws the grabber and rounded corners; this adds the padding.
- */
+// wrapper for bottom sheet routes
 export function SheetView({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
 

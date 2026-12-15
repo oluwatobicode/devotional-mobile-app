@@ -12,8 +12,7 @@ import { useAuth } from "@/stores/auth";
 import { usePreferences } from "@/stores/preferences";
 import { useSettings } from "@/stores/settings";
 
-// Settings › Notifications. The daily reminder and streak alert are real local notifications;
-// circle activity is a saved choice for push notifications from the server later.
+// notifications settings page
 export default function NotificationsSettingsScreen() {
   const notifications = useSettings((s) => s.notifications);
   const setNotification = useSettings((s) => s.setNotification);
@@ -21,6 +20,7 @@ export default function NotificationsSettingsScreen() {
   const name = useAuth((s) => s.user?.name.split(" ")[0] ?? "friend");
   const time = quietTimes.find((q) => q.id === quietTime)?.display ?? "";
 
+  // toggle daily reminder
   const onDailyReminder = async (on: boolean) => {
     const ok = await setDailyReminder(on, quietTime, name);
     if (ok) return setNotification("dailyReminder", on);
@@ -30,8 +30,8 @@ export default function NotificationsSettingsScreen() {
     );
   };
 
+  // toggle streak alerts
   const onStreakAlerts = async (on: boolean) => {
-    // Save first: the alert is scheduled from the saved switch.
     setNotification("streakAlerts", on);
     if (await setStreakAlerts(on)) return;
     setNotification("streakAlerts", false);

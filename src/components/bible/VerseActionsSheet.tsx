@@ -20,19 +20,16 @@ import { HIGHLIGHT_STYLE } from "./highlight-styles";
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
-/**
- * Figma 3.8 · Verse actions sheet. Slides up from the bottom when a verse is tapped.
- * Pass `verse={null}` to hide it.
- */
+// bottom sheet with actions for a tapped verse
 export function VerseActionsSheet({ verse, onClose }: { verse: VerseRef | null; onClose: () => void }) {
   return (
     <Modal visible={verse !== null} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      {/* `key` gives each verse a fresh sheet, so "Added to My prayers" does not carry over. */}
       {verse ? <Sheet key={`${verse.book}-${verse.chapter}-${verse.verse}`} verse={verse} onClose={onClose} /> : null}
     </Modal>
   );
 }
 
+// sheet content for one verse
 function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const ink = useThemeColor("text-primary");
@@ -47,22 +44,20 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
   const name = verseName(verse);
   const text = getVerse(verse) ?? "";
 
+  // highlights the verse in a colour
   const pickColour = (color: (typeof HIGHLIGHT_COLORS)[number]) => {
     Haptics.selectionAsync();
-    // Tapping the chosen colour again removes the highlight.
     setHighlight(verse, highlight?.color === color ? null : color);
   };
 
-  // There is no clipboard package in the app, so "Share" opens the phone's share sheet,
-  // which also has a "Copy" option.
+  // shares the verse as text
   const shareText = () => {
     Share.share({ message: `"${text}"\n${name} (KJV)` });
   };
 
+  // opens the share image screen
   const shareImage = () => {
     onClose();
-    // Wait for this sheet to finish closing: iOS cannot open a new modal screen
-    // while another one is still animating away.
     setTimeout(
       () =>
         router.push({
@@ -73,7 +68,7 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
     );
   };
 
-  // Adds a new prayer point that carries this verse (it shows in My prayers).
+  // adds a prayer point with this verse
   const prayThis = () => {
     if (prayed) return;
     usePrayer.setState((s) => ({
@@ -86,6 +81,7 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
     setPrayed(true);
   };
 
+  // toggles the bookmark
   const onBookmark = () => {
     Haptics.selectionAsync();
     toggleBookmark(verse);
@@ -93,7 +89,6 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
 
   return (
     <View className="flex-1 justify-end">
-      {/* Tapping the dark area above the sheet closes it. */}
       <Pressable
         onPress={onClose}
         accessibilityLabel="Close"
@@ -120,7 +115,6 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
           &quot;{text}&quot;
         </Text>
 
-        {/* Highlight colours */}
         <View className="w-full flex-row items-center gap-3">
           <Text className="font-sans-semibold text-label-m text-text-primary">Highlight</Text>
           {HIGHLIGHT_COLORS.map((color) => {
@@ -142,7 +136,6 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
           })}
         </View>
 
-        {/* Actions */}
         <View className="w-full flex-row gap-2">
           <Action icon={ShareIcon} label="Share" onPress={shareText} />
           <Action icon={GalleryIcon} label="Share image" onPress={shareImage} />
@@ -168,6 +161,7 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
   );
 }
 
+// one action button in the sheet
 function Action({
   icon: Icon,
   label,

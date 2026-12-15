@@ -7,7 +7,7 @@ import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Rename sheet, opened from "Name" on Circle settings (no Figma frame; uses the sheet style of 6.11).
+// rename circle page
 export default function RenameCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -16,6 +16,7 @@ export default function RenameCircleSheet() {
 
   if (!circle) return null;
 
+  // save the new name
   const save = () => {
     renameCircle(circle.id, name.trim());
     router.back();

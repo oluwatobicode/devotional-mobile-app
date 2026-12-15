@@ -24,6 +24,7 @@ const ICONS: Record<SectionId, React.ComponentType<{ size?: number; color?: stri
   revelation: CrownStarIcon,
 };
 
+// icon for a bible section
 export function SectionIcon({ id, size, color }: { id: SectionId; size: number; color: string }) {
   const Icon = ICONS[id];
   return <Icon size={size} color={color} />;

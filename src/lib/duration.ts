@@ -1,4 +1,4 @@
-/** 15 → "15 min", 60 → "1 h", 90 → "1 h 30 min" */
+// minutes as "1 h 30 min"
 export function formatMinutes(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
@@ -6,7 +6,7 @@ export function formatMinutes(minutes: number) {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-/** 754 → "12:34", 4354 → "1:12:34" */
+// seconds as "12:34"
 export function formatClock(totalSeconds: number) {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);

@@ -19,18 +19,19 @@ const MIN = 5;
 const MAX = 360;
 const PRESETS = [15, 30, 60, 120, 180, 360];
 
-// Figma 2.8 · Prayer timer settings
+// prayer settings page
 export default function PrayerSettingsScreen() {
   const saved = usePrayer((s) => s.settings);
   const saveSettings = usePrayer((s) => s.saveSettings);
-  // Edit a copy; only Save writes it to the store.
   const [draft, setDraft] = useState(saved);
+  // update the draft
   const update = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes });
 
   const ink = useThemeColor("text-primary");
   const prayer = useThemeColor("track-prayer");
   const track = useThemeColor("border-default");
 
+  // save and go back
   const save = () => {
     saveSettings(draft);
     router.back();

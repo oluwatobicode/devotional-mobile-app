@@ -11,25 +11,25 @@ import { SearchField } from "@/components/sermons/SearchField";
 import { SermonCard } from "@/components/sermons/SermonCard";
 import { TopicTile } from "@/components/sermons/TopicTile";
 import { TabScreen } from "@/components/TabScreen";
+import { useSermonList, useTodaysSermon } from "@/hooks/sermons/useSermonList";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import {
   collectionHref,
   getSermon,
   searchSermons,
-  SERIES,
-  SERMONS,
+  seriesList,
   sermonHref,
   sermonLength,
   thumbnailUrl,
-  todaysSermon,
   TOPICS,
 } from "@/lib/sermons";
 import { useSermons } from "@/stores/sermons";
 
-// Figma 4.1 · Library · Sermons
+// sermons page
 export default function LibrarySermonsScreen() {
   const [query, setQuery] = useState("");
-  const results = searchSermons(query);
+  const { sermons } = useSermonList();
+  const results = searchSermons(sermons, query);
 
   return (
     <TabScreen>
@@ -52,17 +52,17 @@ export default function LibrarySermonsScreen() {
   );
 }
 
-/** Everything below the search box when you are not searching. */
+// browse sermons
 function Browse() {
   const recent = useSermons((s) => s.recent);
-  const recentSermons = recent.flatMap((id) => getSermon(id) ?? []).slice(0, 3);
+  const { sermons } = useSermonList();
+  const recentSermons = recent.flatMap((id) => getSermon(sermons, id) ?? []).slice(0, 3);
 
   return (
     <>
       <TodayCard />
 
       <SectionTitle>Topics</SectionTitle>
-      {/* Two rows of three tiles. */}
       {[TOPICS.slice(0, 3), TOPICS.slice(3)].map((row, i) => (
         <View key={i} className="flex-row gap-3">
           {row.map((t) => (
@@ -72,9 +72,8 @@ function Browse() {
       ))}
 
       <SectionTitle>Series</SectionTitle>
-      {/* Negative margin lets the row scroll edge to edge, past the screen padding. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-[22px]" contentContainerClassName="gap-3 px-[22px]">
-        {SERIES.map((series) => (
+        {seriesList(sermons).map((series) => (
           <Pressable
             key={series.id}
             onPress={() => router.push(collectionHref(series.id))}
@@ -113,9 +112,9 @@ function Browse() {
   );
 }
 
-/** Purple card for today's sermon, like "Continue reading" on the Bible tab. */
+// today's sermon card
 function TodayCard() {
-  const sermon = todaysSermon();
+  const sermon = useTodaysSermon();
   const watched = useSermons((s) => !!s.watched[sermon.id]);
   const purple = useThemeColor("track-sermon");
 
@@ -144,7 +143,9 @@ function TodayCard() {
   );
 }
 
+// link to all sermons
 function AllSermonsLink() {
+  const { sermons } = useSermonList();
   const secondary = useThemeColor("text-secondary");
   return (
     <Pressable
@@ -154,13 +155,14 @@ function AllSermonsLink() {
     >
       <View className="gap-0.5">
         <Text className="font-sans-bold text-heading-s text-text-primary">All sermons</Text>
-        <Text className="font-sans text-caption text-text-secondary">{SERMONS.length} sermons · newest first</Text>
+        <Text className="font-sans text-caption text-text-secondary">{sermons.length} sermons · newest first</Text>
       </View>
       <AltArrowRightIcon size={20} color={secondary} />
     </Pressable>
   );
 }
 
+// section title
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <Text className="mt-1 font-sans-semibold text-overline uppercase text-text-secondary">{children}</Text>;
 }

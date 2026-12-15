@@ -10,7 +10,6 @@ import { type DayStatus, dayStatus, monthWeeks } from "./stats";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-// Full class names so Tailwind can find them.
 const cell: Record<DayStatus, { box: string; text: string }> = {
   done: { box: "bg-brand-green-fill", text: "text-text-on-dark" },
   grace: { box: "bg-chip-orange-bg", text: "text-chip-orange-text" },
@@ -20,10 +19,9 @@ const cell: Record<DayStatus, { box: string; text: string }> = {
 
 type Props = { progress: { done: DoneByDay; plan: TrackId[]; graceUsed: string[] } };
 
-/** Month view of your streak: green = full day, orange = grace day, outline = today. */
+// month view of the streak
 export function MonthCalendar({ progress }: Props) {
   const today = new Date();
-  // 0 = this month, -1 = last month, …
   const [offset, setOffset] = useState(0);
   const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
   const weeks = monthWeeks(month.getFullYear(), month.getMonth());
@@ -97,6 +95,7 @@ export function MonthCalendar({ progress }: Props) {
   );
 }
 
+// dot with a label
 function Legend({ dot, label }: { dot: string; label: string }) {
   return (
     <View className="flex-row items-center gap-1">

@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-/** 0–4: one point each for length ≥ 8, a number, upper + lower case, a symbol. */
+// scores a password from 0 to 4
 function scorePassword(password: string) {
   let score = 0;
   if (password.length >= 8) score++;
@@ -10,14 +10,13 @@ function scorePassword(password: string) {
   return score;
 }
 
-// Full class names (not built from pieces) so Tailwind can find them.
 const levels = {
   weak: { label: "Weak", bar: "bg-accent-rose", text: "text-accent-rose", bars: 1 },
   fair: { label: "Fair", bar: "bg-track-prayer", text: "text-text-warn", bars: 2 },
   strong: { label: "Strong", bar: "bg-brand-green-fill", text: "text-brand-green", bars: 4 },
 };
 
-/** Strength meter under password fields (Figma "Password strength"). Hidden while empty. */
+// strength meter under password fields
 export function PasswordStrength({ password }: { password: string }) {
   if (!password) return null;
 

@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 
 import { Lamb } from "@/components/Lamb";
 
-// Figma 12.2 · All caught up (nothing left in the inbox)
+// empty inbox state
 export function AllCaughtUp() {
   return (
     <View className="items-center gap-sm px-sm pt-[60px]">
@@ -17,7 +17,7 @@ export function AllCaughtUp() {
 
 const STEPS = ["Open Settings, then Notifications", "Find Lamba in the list", "Turn on Allow Notifications"];
 
-// Figma 12.3 · Notifications turned off (the body; the buttons live in the screen's footer)
+// notifications turned off state
 export function NotificationsOff() {
   return (
     <View className="gap-md">

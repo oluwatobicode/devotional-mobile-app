@@ -11,7 +11,6 @@ import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-// Apps can't add a widget for you, so "Show me how" opens the phone maker's short guide.
 const HOW_TO = Platform.select({
   ios: "https://support.apple.com/en-us/118610",
   default: "https://support.google.com/android/answer/9450271",
@@ -23,7 +22,7 @@ const STEPS = [
   'Search "Lamba" and pick a size',
 ];
 
-// Figma 2.5 · Widget prompt. Explains how to add the home screen widget (Figma 9).
+// widget prompt page
 export default function WidgetPromptScreen() {
   const ink = useThemeColor("text-primary");
   const flame = useThemeColor("deco-flame");
@@ -53,7 +52,6 @@ export default function WidgetPromptScreen() {
         </Pressable>
       </View>
 
-      {/* A home screen with the small Lamba widget on it. Decorative: the steps say it all. */}
       <View
         className="gap-md overflow-hidden rounded-lg bg-brand-green-fill p-lg"
         accessibilityElementsHidden

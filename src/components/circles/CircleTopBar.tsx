@@ -7,14 +7,14 @@ import { CenterHeader } from "@/components/CenterHeader";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { type Circle, inviteLink } from "@/lib/circles";
 
-/** Opens the phone's share sheet with the circle's invite link. */
+// shares the circle invite link
 export function shareInvite(circle: Circle) {
   Share.share({
     message: `Join "${circle.name}" on Lamba. Use code ${circle.inviteCode} or tap ${inviteLink(circle.inviteCode)}`,
   });
 }
 
-/** Back arrow, grey title, and Share + Settings on the right (top of every circle screen). */
+// top bar with share and settings for a circle
 export function CircleTopBar({ circle, title }: { circle: Circle; title: string }) {
   const ink = useThemeColor("text-primary");
 

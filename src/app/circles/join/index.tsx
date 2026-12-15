@@ -14,9 +14,8 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { findCircleByCode, isCompleteCode, normalizeCode } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
-// Figma 7.4 · Join with code, and 11.12 · Invalid or expired invite code
+// join with code page
 export default function JoinScreen() {
-  // A shared link can open this screen with the code already filled in.
   const params = useLocalSearchParams<{ code?: string }>();
   const [input, setInput] = useState(params.code ?? "");
   const [error, setError] = useState(false);
@@ -28,16 +27,16 @@ export default function JoinScreen() {
   const placeholder = useThemeColor("text-secondary");
 
   const code = normalizeCode(input);
-  // Look the code up as soon as all 4 characters are typed.
   const found = isCompleteCode(code) ? findCircleByCode(code) : undefined;
 
+  // join the circle
   const join = () => {
     if (!found) {
       setError(true);
       return;
     }
     if (joined.some((c) => c.id === found.id)) {
-      router.replace(`/circles/${found.id}`); // already in it
+      router.replace(`/circles/${found.id}`);
     } else if (found.members.length >= found.maxMembers) {
       router.push({ pathname: "/circles/join/full", params: { code } });
     } else {
@@ -45,6 +44,7 @@ export default function JoinScreen() {
     }
   };
 
+  // clear the error and retry
   const tryAgain = () => {
     setInput("");
     setError(false);
@@ -59,7 +59,7 @@ export default function JoinScreen() {
         value={input}
         onChangeText={(text) => {
           setInput(text.toUpperCase());
-          setError(false); // typing again hides the error
+          setError(false);
         }}
         placeholder="LAMBA-XXXX"
         placeholderTextColor={placeholder}
@@ -101,7 +101,6 @@ export default function JoinScreen() {
       >
         <CenterHeader title="Join a circle" tone="soft" />
         <View className="items-center">
-          {/* Figma uses a sad Lamb; the closest pose we have is "oops". */}
           <Lamb pose="oops" height={140} decorative />
         </View>
         <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">

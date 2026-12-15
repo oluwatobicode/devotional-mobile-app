@@ -2,16 +2,12 @@ import { View } from "react-native";
 
 import { Skeleton, SkeletonCard, SkeletonScreen } from "./Skeleton";
 
-// Loading layouts for the main screens (Figma 11.3–11.7). Each one copies the shape of the
-// real screen so nothing jumps when the content arrives. Show them while data is loading:
-//   if (!ready) return <TodaySkeleton />;
-
-/** A row of `count` copies of the same shape. */
+// renders children a number of times
 function Repeat({ count, children }: { count: number; children: React.ReactNode }) {
   return Array.from({ length: count }, (_, i) => <View key={i}>{children}</View>);
 }
 
-/** Icon square + two lines, inside a soft card (task cards, circle cards, library cards). */
+// skeleton card with icon and two lines
 function RowCard({
   height,
   icon = 42,
@@ -37,7 +33,7 @@ function RowCard({
   );
 }
 
-// Figma 11.3 · Loading · Today
+// loading layout for today
 export function TodaySkeleton() {
   return (
     <SkeletonScreen caption="Getting your day ready…" gap={18}>
@@ -52,7 +48,6 @@ export function TodaySkeleton() {
         </Repeat>
       </View>
 
-      {/* Lamb + verse bubble */}
       <View className="flex-row items-start gap-4">
         <Skeleton width={120} height={130} radius={60} tone="soft" />
         <View className="flex-1 gap-2 pt-1">
@@ -71,7 +66,7 @@ export function TodaySkeleton() {
   );
 }
 
-// Figma 11.4 · Loading · Library
+// loading layout for library
 export function LibrarySkeleton() {
   return (
     <SkeletonScreen caption="Opening your library...">
@@ -81,7 +76,6 @@ export function LibrarySkeleton() {
       </View>
       <Skeleton height={44} tone="soft" />
 
-      {/* Continue reading */}
       <SkeletonCard className="gap-[10px] rounded-lg p-lg">
         <Skeleton width={100} height={10} radius={6} />
         <Skeleton width={120} height={22} radius={6} />
@@ -110,7 +104,7 @@ export function LibrarySkeleton() {
   );
 }
 
-// Figma 11.5 · Loading · Circles home
+// loading layout for circles
 export function CirclesSkeleton() {
   const lines = [
     { width: 150, height: 16 },
@@ -123,7 +117,6 @@ export function CirclesSkeleton() {
       <Skeleton width={140} height={34} radius={10} tone="soft" />
       <Skeleton height={12} tone="soft" />
       <Skeleton width={90} height={10} tone="soft" />
-      {/* Seed circles: a family card, then a partner card. */}
       <RowCard height={112} icon={44} lines={lines} />
       <RowCard height={78} icon={44} lines={lines} />
       <View className="flex-row gap-sm">
@@ -134,7 +127,7 @@ export function CirclesSkeleton() {
   );
 }
 
-// Figma 11.6 · Loading · Circle detail (a pushed screen, so no tab bar)
+// loading layout for circle detail
 export function CircleDetailSkeleton() {
   return (
     <SkeletonScreen caption="Checking the board..." tab={false} gap={14}>
@@ -144,7 +137,6 @@ export function CircleDetailSkeleton() {
         <Skeleton width={24} height={24} radius={6} tone="soft" />
       </View>
 
-      {/* Challenge header */}
       <SkeletonCard className="flex-row items-center justify-between rounded-lg p-lg">
         <View className="gap-[10px]">
           <Skeleton width={120} height={10} />
@@ -160,7 +152,6 @@ export function CircleDetailSkeleton() {
         <Skeleton width={70} height={10} tone="soft" />
       </View>
 
-      {/* Today's board: 5 people */}
       <SkeletonCard className="rounded-md px-md py-xs">
         {[0, 1, 2, 3, 4].map((i) => (
           <View key={i} className="flex-row items-center justify-between py-3">
@@ -179,7 +170,7 @@ export function CircleDetailSkeleton() {
   );
 }
 
-// Figma 11.7 · Loading · You
+// loading layout for you
 export function YouSkeleton() {
   return (
     <SkeletonScreen caption="Loading your walk...">
@@ -188,7 +179,6 @@ export function YouSkeleton() {
         <Skeleton width={44} height={44} tone="soft" />
       </View>
 
-      {/* Profile */}
       <View className="flex-row items-center gap-md">
         <Skeleton width={68} height={68} tone="soft" />
         <View className="gap-2">
@@ -198,7 +188,6 @@ export function YouSkeleton() {
         </View>
       </View>
 
-      {/* Month calendar: 5 weeks of 7 days */}
       <SkeletonCard className="gap-2 rounded-md p-md">
         <View className="items-center">
           <Skeleton width={120} height={14} radius={6} />
@@ -212,7 +201,6 @@ export function YouSkeleton() {
         ))}
       </SkeletonCard>
 
-      {/* Stats */}
       <View className="flex-row gap-sm">
         {[0, 1, 2].map((i) => (
           <SkeletonCard key={i} className="flex-1 items-center gap-xs rounded-md p-md">
@@ -222,7 +210,6 @@ export function YouSkeleton() {
         ))}
       </View>
 
-      {/* Badges */}
       <View className="flex-row gap-sm">
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} grow height={50} radius={16} tone="soft" />

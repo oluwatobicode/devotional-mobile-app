@@ -5,7 +5,6 @@ import { addDays, dayKey, weekOf } from "@/lib/dates";
 import { type DoneByDay, isDayComplete, keepsStreak, streakLength } from "@/lib/progress";
 import type { PrayerSession } from "@/stores/prayer";
 
-/** Everything the You screens show, worked out from the stores. */
 export type Stats = {
   streak: number;
   bestStreak: number;
@@ -16,6 +15,7 @@ export type Stats = {
 
 type Progress = { done: DoneByDay; plan: TrackId[]; graceUsed: string[] };
 
+// works out the you screen stats
 export function getStats(
   progress: Progress,
   read: ReadByBook,
@@ -27,12 +27,11 @@ export function getStats(
     bestStreak: bestStreak(progress, today),
     chaptersRead: countRead(read),
     prayerMinutes: sessions.reduce((sum, s) => sum + s.minutes, 0),
-    // One sermon per day at most, so "days with sermons done" = sermons watched.
     sermonsWatched: Object.values(progress.done).filter((list) => list.includes("sermons")).length,
   };
 }
 
-/** The longest run of days that kept the streak, from the first recorded day until today. */
+// longest streak so far
 export function bestStreak(progress: Progress, today: Date) {
   const keys = [...Object.keys(progress.done), ...progress.graceUsed].sort();
   if (keys.length === 0) return 0;
@@ -46,21 +45,20 @@ export function bestStreak(progress: Progress, today: Date) {
   return best;
 }
 
-/** "2026-12-01" → that day at local midnight (`new Date("2026-12-01")` would be UTC). */
+// date key to local date
 function fromKey(key: string) {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 
-/** 45 → "45m", 1440 → "24h" (the stat tiles are small). */
+// minutes as short m or h
 export function shortHours(minutes: number) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
 }
 
-// ── Calendar ────────────────────────────────────────────────────────────────
-
 export type DayStatus = "done" | "grace" | "today" | "none";
 
+// streak status for one day
 export function dayStatus(progress: Progress, date: Date, today: Date): DayStatus {
   if (isDayComplete(progress.done, progress.plan, date)) return "done";
   if (progress.graceUsed.includes(dayKey(date))) return "grace";
@@ -68,36 +66,32 @@ export function dayStatus(progress: Progress, date: Date, today: Date): DayStatu
   return "none";
 }
 
-/** The weeks (Monday first) of a month. Days outside the month are null, for blank cells. */
+// weeks of a month for the calendar
 export function monthWeeks(year: number, month: number) {
   const weeks: (Date | null)[][] = [];
   let monday = weekOf(new Date(year, month, 1))[0];
   while (true) {
     const week = weekOf(monday).map((d) => (d.getMonth() === month ? d : null));
-    if (week.every((d) => d === null)) break; // we've gone past the end of the month
+    if (week.every((d) => d === null)) break;
     weeks.push(week);
     monday = addDays(monday, 7);
   }
   return weeks;
 }
 
-// ── Activity heatmap (Your walk) ─────────────────────────────────────────────
-
-/** 0 = nothing, 1 = one track, 2 = more than one, 3 = full day. */
 export type HeatLevel = 0 | 1 | 2 | 3;
 
+// activity level for one day
 export function heatLevel(progress: Progress, date: Date): HeatLevel {
   if (isDayComplete(progress.done, progress.plan, date)) return 3;
   const count = (progress.done[dayKey(date)] ?? []).length;
   return count >= 2 ? 2 : count === 1 ? 1 : 0;
 }
 
-/** Days done this week (Monday to today) for one track. */
+// days done this week for one track
 export function daysThisWeek(done: DoneByDay, track: TrackId, today: Date) {
   return weekOf(today).filter((d) => d <= today && (done[dayKey(d)] ?? []).includes(track)).length;
 }
-
-// ── Badges ──────────────────────────────────────────────────────────────────
 
 export type BadgeIcon = "book" | "fire" | "timer" | "notebook" | "hand" | "crown" | "medal" | "trophy";
 export type BadgeTone = "blue" | "orange" | "purple" | "green";
@@ -105,34 +99,36 @@ export type BadgeTone = "blue" | "orange" | "purple" | "green";
 export type Badge = {
   id: string;
   title: string;
-  /** Shown under the title once earned. */
   subtitle: string;
   icon: BadgeIcon;
   tone: BadgeTone;
   earned: boolean;
-  /** Shown under the title while locked, e.g. "17 days to go". */
   hint: string;
-  /** How close you are, 0–1. Used to pick "Next up". Undefined = we can't track it yet. */
   progress?: number;
 };
 
-const NT_CHAPTERS = countChapters(booksInTestament("new")); // 260
+const NT_CHAPTERS = countChapters(booksInTestament("new"));
 const GOSPELS = booksIn("gospels");
 const ALL_CHAPTERS = countChapters(BOOKS);
 
+// badge with progress towards a goal
 function goal(id: string, title: string, subtitle: string, icon: BadgeIcon, tone: BadgeTone, have: number, need: number, unit: (left: number) => string): Badge {
   const earned = have >= need;
   return { id, title, subtitle, icon, tone, earned, hint: earned ? subtitle : unit(need - have), progress: Math.min(1, have / need) };
 }
 
-/** Badges we can't track yet (no sermon notes, circles or 21 Days data in the app). */
+// badge we can't track yet
 function lockedForNow(id: string, title: string, subtitle: string, icon: BadgeIcon, tone: BadgeTone): Badge {
   return { id, title, subtitle, icon, tone, earned: false, hint: subtitle };
 }
 
+// all badges with their progress
 export function getBadges(stats: Stats, read: ReadByBook): Badge[] {
+  // days to go label
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"} to go`;
+  // hours to go label
   const hours = (m: number) => `${Math.ceil(m / 60)} h to go`;
+  // chapters to go label
   const chapters = (n: number) => `${n} chapters to go`;
   const best = stats.bestStreak;
   const prayer = stats.prayerMinutes;
@@ -154,7 +150,7 @@ export function getBadges(stats: Stats, read: ReadByBook): Badge[] {
   ];
 }
 
-/** The locked badge you're closest to, for "Next up: …". */
+// locked badge closest to unlocking
 export function nextBadge(badges: Badge[]) {
   return badges
     .filter((b) => !b.earned && b.progress !== undefined)

@@ -6,7 +6,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { booksIn } from "@/lib/bible";
 import { SectionIcon } from "./SectionIcon";
 
-/** A coloured tile on the Bible screen (Figma 3.2). */
+// coloured tile for a bible section
 export function SectionTile({ section, width }: { section: Section; width: number }) {
   const fill = useThemeColor(section.color);
   const text = useThemeColor(section.darkText ? "text-on-accent" : "text-on-fill");

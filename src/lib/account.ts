@@ -1,15 +1,16 @@
+import { forgetSession } from "@/api/queryClient";
+import { forgetSyncData } from "@/api/sync";
+import { clearTokens } from "@/api/tokens";
 import { cancelAllNotifications } from "@/lib/notifications";
 import { useAuth } from "@/stores/auth";
 import { clearLocalData } from "@/stores/settings";
 
-/**
- * Signs out and wipes what this phone saved after the account was deleted.
- * Signing out makes the app jump to the Welcome screen by itself (see `Stack.Protected`
- * in the root layout). The root layout also calls this on start-up if the app was closed
- * on the "Account deleted" screen before "Done" was tapped.
- */
+// sign out and wipe local data after deletion
 export function finishAccountDeletion() {
   useAuth.getState().signOut();
+  void clearTokens();
+  forgetSession();
   clearLocalData();
+  forgetSyncData();
   void cancelAllNotifications();
 }

@@ -22,7 +22,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type Icon = React.ComponentType<{ size?: number; color?: string }>;
 
-// Figma 8.5 · Monthly recap · Your December (the share image is 8.6)
+// monthly recap page
 export default function MonthlyRecapScreen() {
   const recap = useMonthRecap();
   const ink = useThemeColor("text-primary");
@@ -47,7 +47,6 @@ export default function MonthlyRecapScreen() {
         </>
       }
     >
-      {/* Top bar: ✕, title, share */}
       <View className="-my-2 h-11 flex-row items-center justify-between">
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" className="active:opacity-60">
           <CloseCircleIcon size={26} color={ink} />
@@ -116,7 +115,6 @@ export default function MonthlyRecapScreen() {
         </Pressable>
       ) : null}
 
-      {/* The 9:16 story card (Figma 8.6) lives off-screen: it only exists to be photographed by `share`. */}
       <View
         pointerEvents="none"
         style={{ position: "absolute", left: -10000, top: 0 }}
@@ -154,7 +152,7 @@ type StatProps = {
   label: string;
 };
 
-/** Coloured tile: icon, big number, small label. */
+// coloured stat tile
 function Stat({ icon: StatIcon, tint, bg, value, label }: StatProps) {
   const color = useThemeColor(tint);
   return (

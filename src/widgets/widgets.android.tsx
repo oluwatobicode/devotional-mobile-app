@@ -27,7 +27,7 @@ import {
   type LambaWidgets,
 } from "./types";
 
-// Figma 9.2: today's plan; streak at risk in the evening; full day.
+// today widget with plan and streak
 const LambaToday = (p: LambaWidgetProps) => {
   "widget";
   const C = {
@@ -174,7 +174,7 @@ const LambaToday = (p: LambaWidgetProps) => {
   );
 };
 
-// Figma 9.5: the small "VERSE" card.
+// small verse of the day widget
 const LambaVerse = (p: LambaWidgetProps) => {
   "widget";
   const C = {
@@ -224,7 +224,6 @@ const LambaVerse = (p: LambaWidgetProps) => {
   );
 };
 
-// Only ever loaded through getWidgets() in src/lib/widgets.ts, never imported directly.
 export const widgets: LambaWidgets = {
   directory: widgetsDirectory,
   LambaToday: createWidget("LambaToday", LambaToday, EMPTY_WIDGET_PROPS),

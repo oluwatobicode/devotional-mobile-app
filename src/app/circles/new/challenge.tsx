@@ -9,7 +9,7 @@ import { ScreenView } from "@/components/Screen";
 import { CIRCLE_TYPES, findChallenge, startChallenge } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
-// Figma 7.2 · Create circle · pick a challenge
+// pick challenge page
 export default function PickChallengeScreen() {
   const params = useLocalSearchParams<{ name: string; type: string; challenge?: string }>();
   const createCircle = useCircles((s) => s.createCircle);
@@ -18,9 +18,9 @@ export default function PickChallengeScreen() {
   );
   const [minutes, setMinutes] = useState(findChallenge(params.challenge ?? "")?.minutes ?? 30);
 
-  // Fall back to "family" if the link was opened without a valid type.
   const type = CIRCLE_TYPES.find((t) => t.id === params.type)?.id ?? "family";
 
+  // create the circle
   const next = () => {
     const template = picked ? findChallenge(picked) : undefined;
     const circle = createCircle({
@@ -28,7 +28,6 @@ export default function PickChallengeScreen() {
       type,
       challenge: template ? startChallenge(template, minutes) : null,
     });
-    // `replace`, so Back on the invite screen doesn't make a second circle.
     router.replace({ pathname: "/circles/[id]/invite", params: { id: circle.id, step: "new" } });
   };
 

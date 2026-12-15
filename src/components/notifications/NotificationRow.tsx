@@ -8,8 +8,6 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { relativeDay } from "@/lib/dates";
 import type { InboxItem, NotificationIcon } from "@/stores/inbox";
 
-// Each app event gets an icon on a soft tinted circle (Figma 12.1 "Earlier" items).
-// Full class names so Tailwind can find them; `ink` is a colour token for useThemeColor.
 const ICONS = {
   badge: { Icon: MedalRibbonIcon, bg: "bg-chip-purple-bg", ink: "chip-purple-text" },
   answered: { Icon: HeartIcon, bg: "bg-chip-orange-bg", ink: "chip-orange-text" },
@@ -17,7 +15,7 @@ const ICONS = {
   streak: { Icon: FireIcon, bg: "bg-chip-green-bg", ink: "chip-green-text" },
 } as const;
 
-/** "9m", "3h" for today; "Yesterday", "Mon" or "3 Dec" for older ones. */
+// short label for how long ago
 export function timeAgo(minutesAgo: number, now = new Date()) {
   const date = new Date(now.getTime() - minutesAgo * 60_000);
   if (minutesAgo < 60) return `${Math.max(1, minutesAgo)}m`;
@@ -29,12 +27,11 @@ type NotificationRowProps = {
   item: InboxItem;
   read: boolean;
   onPress: () => void;
-  /** Only for invites: the Accept / Decline buttons. */
   onAccept?: () => void;
   onDecline?: () => void;
 };
 
-/** One notification. Unread: white card with a green dot. Read: outlined, no dot. */
+// one notification row
 export function NotificationRow({ item, read, onPress, onAccept, onDecline }: NotificationRowProps) {
   const time = timeAgo(item.minutesAgo);
 
@@ -87,6 +84,7 @@ export function NotificationRow({ item, read, onPress, onAccept, onDecline }: No
   );
 }
 
+// icon for a notification type
 function EventIcon({ icon }: { icon: NotificationIcon }) {
   const { Icon, bg, ink } = ICONS[icon];
   const color = useThemeColor(ink);

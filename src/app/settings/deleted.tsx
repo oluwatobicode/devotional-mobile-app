@@ -7,11 +7,10 @@ import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
 import { finishAccountDeletion as finish } from "@/lib/account";
 
-// Figma 8.12 · Account deleted
+// account deleted page
 export default function AccountDeletedScreen() {
   const { name } = useLocalSearchParams<{ name?: string }>();
 
-  // Android back button: there's nothing to go back to, so finish instead.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       finish();
@@ -23,7 +22,6 @@ export default function AccountDeletedScreen() {
   return (
     <ScreenView footer={<Button label="Done" onPress={finish} />}>
       <View className="mt-xl items-center">
-        {/* Figma uses "Lamb · Big tears"; closest pose we have is "oops". */}
         <Lamb pose="oops" height={200} decorative />
       </View>
       <Text accessibilityRole="header" className="text-center font-display text-display-l text-text-primary">

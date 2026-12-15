@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Alert, Text } from "react-native";
 
@@ -9,12 +9,20 @@ import { PasswordStrength } from "@/components/PasswordStrength";
 import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { TopBar } from "@/components/TopBar";
-import { resetPassword } from "@/lib/api/auth";
+import { useResetPassword } from "@/hooks/auth/usePasswordReset";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
 import { newPasswordSchema, type NewPasswordSchema } from "@/schemas/auth";
+import { useAuth } from "@/stores/auth";
 
-// Figma 1.11 · Set a new password
-export default function ResetPasswordScreen() {
-  const { control, handleSubmit, formState } = useForm<NewPasswordSchema>({
+// go back or home
+const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+// reset-password link page
+export default function ResetPasswordLinkScreen() {
+  const { token } = useLocalSearchParams<{ token?: string }>();
+  const resetPassword = useResetPassword();
+
+  const { control, handleSubmit, setError } = useForm<NewPasswordSchema>({
     resolver: zodResolver(newPasswordSchema),
     defaultValues: { password: "", confirm: "" },
   });
@@ -25,12 +33,45 @@ export default function ResetPasswordScreen() {
   });
   const matches = password.length > 0 && password === confirm;
 
-  const onSubmit = async ({ password }: NewPasswordSchema) => {
-    await resetPassword(password);
-    Alert.alert("Password saved", "Sign in with your new password.");
-    router.dismissTo("/sign-in");
+  // show the bad link alert
+  const linkInvalid = (message: string) =>
+    Alert.alert("That link didn't work", message, [
+      {
+        text: "OK",
+        onPress: () =>
+          router.replace(
+            useAuth.getState().user ? "/settings/password" : "/forgot-password",
+          ),
+      },
+    ]);
+
+  // save the new password
+  const onSubmit = ({ password }: NewPasswordSchema) => {
+    if (!token)
+      return linkInvalid(
+        "This link isn't complete. Please open it from the email again.",
+      );
+    resetPassword.mutate(
+      { token, password },
+      {
+        onSuccess: () =>
+          Alert.alert("Password saved", "Sign in with your new password.", [
+            { text: "Sign in", onPress: () => router.replace("/sign-in") },
+          ]),
+        onError: (error) => {
+          if (isApiError(error, "WEAK_PASSWORD", "VALIDATION_FAILED")) {
+            setError("password", { message: apiMessage(error) });
+          } else if (isApiError(error, "LINK_INVALID")) {
+            linkInvalid(apiMessage(error));
+          } else {
+            Alert.alert("Couldn't save it", apiMessage(error));
+          }
+        },
+      },
+    );
   };
 
+  // submit the form
   const submit = () => handleSubmit(onSubmit)();
 
   return (
@@ -38,12 +79,12 @@ export default function ResetPasswordScreen() {
       footer={
         <Button
           label="Save password"
-          loading={formState.isSubmitting}
+          loading={resetPassword.isPending}
           onPress={submit}
         />
       }
     >
-      <TopBar title="New password" />
+      <TopBar title="New password" onPress={leave} />
 
       <Headline highlight="password">Set a new</Headline>
       <Text className="font-sans text-body-m text-text-secondary">

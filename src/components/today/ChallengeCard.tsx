@@ -5,7 +5,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type Challenge = { title: string; day: number; partner: string; partnerDoneToday: boolean };
 
-/** A circle challenge you are part of (Figma "Track card · Partner challenge"). */
+// card for a circle challenge
 export function ChallengeCard({ challenge, onPress }: { challenge: Challenge; onPress: () => void }) {
   const onDark = useThemeColor("text-on-dark");
   const subtitle = challenge.partnerDoneToday

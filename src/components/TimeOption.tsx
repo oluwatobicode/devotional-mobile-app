@@ -15,7 +15,7 @@ type TimeOptionProps = {
   onPress: () => void;
 };
 
-/** Morning / Afternoon / Evening choice on "Daily reminder" (Figma 1.5). */
+// reminder time choice card
 export function TimeOption({ option, selected, onPress }: TimeOptionProps) {
   const Icon = icons[option.icon as keyof typeof icons];
   const ink = useThemeColor("text-primary");

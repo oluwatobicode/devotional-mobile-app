@@ -19,7 +19,7 @@ import { useBible } from "@/stores/bible";
 import { usePreferences } from "@/stores/preferences";
 import { useProgress } from "@/stores/progress";
 
-// Figma 2.6 · Missed a day. Today opens this after spending a grace day on yesterday.
+// missed day page
 export default function MissedDayScreen() {
   const plan = usePreferences((s) => s.tracks);
   const done = useProgress((s) => s.done);

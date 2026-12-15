@@ -4,7 +4,7 @@ import { View } from "react-native";
 
 import { thumbnailUrl } from "@/lib/sermons";
 
-/** YouTube thumbnail with a white play icon on top. The dark box shows while it loads. */
+// youtube thumbnail with play icon
 export function SermonThumb({ id, width, height }: { id: string; width: number; height: number }) {
   return (
     <View
@@ -18,7 +18,6 @@ export function SermonThumb({ id, width, height }: { id: string; width: number; 
         transition={150}
         accessible={false}
       />
-      {/* Darken the picture a little so the play icon always stands out. */}
       <View className="absolute inset-0 bg-alpha-black-20" />
       <PlayIcon size={20} color="#ffffff" />
     </View>

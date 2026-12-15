@@ -17,7 +17,7 @@ import { ME } from "@/lib/circles";
 import { relativeDay } from "@/lib/dates";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// Figma 6.13 · Testimony wall
+// testimonies page
 export default function TestimoniesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -33,7 +33,6 @@ export default function TestimoniesScreen() {
   return (
     <ScreenView
       footer={
-        // At the bottom, within thumb reach (the Figma frame has a + at the top right).
         <Button
           label="Share a testimony"
           icon={AddCircleIcon}

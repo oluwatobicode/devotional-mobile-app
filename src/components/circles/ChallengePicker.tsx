@@ -6,21 +6,18 @@ import { findChallenge, ruleText } from "@/lib/circles";
 import { CHALLENGE_COLORS, CHALLENGE_ICONS } from "./challengeStyle";
 import { OptionCard } from "./OptionCard";
 
-/** The challenges offered when making a circle (Figma 7.2). */
 const PICKER_IDS = ["prayer-21", "gospels-30", "psalms-7", "thanks-40"];
 
 type ChallengePickerProps = {
-  /** null = "No challenge". */
   value: string | null;
   onChange: (id: string | null) => void;
   minutes: number;
   onMinutesChange: (minutes: number) => void;
 };
 
-/** List of challenges, "No challenge", and the daily minutes for prayer challenges. */
+// list of challenges to pick from
 export function ChallengePicker({ value, onChange, minutes, onMinutesChange }: ChallengePickerProps) {
   const selected = value ? findChallenge(value) : undefined;
-  // Started from a tile on Challenges (6.5) that isn't in the short list: show it at the top.
   const ids = selected && !PICKER_IDS.includes(selected.id) ? [selected.id, ...PICKER_IDS] : PICKER_IDS;
 
   return (
@@ -53,6 +50,7 @@ export function ChallengePicker({ value, onChange, minutes, onMinutesChange }: C
   );
 }
 
+// icon for a challenge
 function ChallengeIcon({ name, token }: { name: string; token: Parameters<typeof useThemeColor>[0] }) {
   const color = useThemeColor(token);
   const Icon = CHALLENGE_ICONS[name] ?? CHALLENGE_ICONS.star;
@@ -61,7 +59,7 @@ function ChallengeIcon({ name, token }: { name: string; token: Parameters<typeof
 
 const STEP = 5;
 
-/** "Daily rule  − 30 min +" */
+// stepper for daily prayer minutes
 function MinutesStepper({ minutes, onChange }: { minutes: number; onChange: (m: number) => void }) {
   const warn = useThemeColor("chip-orange-text");
 

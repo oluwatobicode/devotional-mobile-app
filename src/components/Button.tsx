@@ -10,7 +10,6 @@ type ButtonProps = {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  /** Optional icon before the label, e.g. Book2Icon. Takes the label's colour. */
   icon?: React.ComponentType<{ size?: number; color?: string }>;
 };
 
@@ -26,13 +25,13 @@ const labelStyles: Record<ButtonVariant, string> = {
   prayer: "text-text-on-accent",
 };
 
-// The spinner and icon use the same colour as the label, so they follow dark mode too.
 const spinnerTokens = {
   primary: "text-on-dark",
   secondary: "text-primary",
   prayer: "text-on-accent",
 } as const;
 
+// pill button in primary, secondary or ghost style
 export function Button({
   label,
   onPress,

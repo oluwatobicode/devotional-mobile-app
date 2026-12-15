@@ -17,14 +17,14 @@ import { chapterName, sameVerse } from "@/lib/bible";
 import { verseOfTheDay, verseRefOf } from "@/lib/verse-of-the-day";
 import { useBible } from "@/stores/bible";
 
-/** "Wednesday, 9 December". Built by hand so it looks the same on every phone. */
+// long date label
 function longDate(date: Date) {
   const weekday = date.toLocaleDateString("en-GB", { weekday: "long" });
   const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   return `${weekday}, ${dayMonth}`;
 }
 
-// Figma 2.12 · Verse of the day (opened by tapping the card on Today)
+// verse of the day page
 export default function VerseOfTheDayScreen() {
   const ink = useThemeColor("text-primary");
   const now = new Date();
@@ -35,17 +35,18 @@ export default function VerseOfTheDayScreen() {
   const toggleBookmark = useBible((s) => s.toggleBookmark);
   const [copied, setCopied] = useState(false);
 
+  // copy the verse
   const copy = async () => {
     await Clipboard.setStringAsync(`"${verse.text}" (${verse.ref}, KJV)`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Reuse the "Share verse as image" screen from the Bible (Figma 3.9).
+  // share verse as image
   const shareImage = () =>
     router.push({ pathname: "/bible/share", params: { book: ref.book, chapter: ref.chapter, verse: ref.verse } });
 
-  // Open the reader at this chapter and scroll to the verse.
+  // open the chapter in the reader
   const readChapter = () =>
     router.push({
       pathname: "/bible/[book]/[chapter]",
@@ -65,7 +66,6 @@ export default function VerseOfTheDayScreen() {
           <CloseCircleIcon size={26} color={ink} />
         </Pressable>
         <Text className="font-sans-semibold text-[13px] text-text-secondary">{longDate(now)}</Text>
-        {/* Empty box the same size as the ✕, so the date stays centred. */}
         <View className="size-[26px]" />
       </View>
 
@@ -111,7 +111,7 @@ type ActionProps = {
   selected?: boolean;
 };
 
-/** One of the four white tiles under the verse. */
+// tile button under the verse
 function Action({ icon: Icon, label, onPress, selected }: ActionProps) {
   const ink = useThemeColor("text-primary");
   return (

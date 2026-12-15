@@ -11,12 +11,12 @@ import { currentDay, PLANS, type ReadingPlan } from "@/lib/plans";
 import { useBible } from "@/stores/bible";
 import { usePlans } from "@/stores/plans";
 
+// open a reading plan
 const openPlan = (id: string) => router.push({ pathname: "/bible/plans/[id]", params: { id } });
 
-// Figma 3.12 · Reading plans
+// reading plans page
 export default function ReadingPlansScreen() {
   const active = useActivePlan();
-  // Featured: the plan in progress, or the first plan when none is started.
   const featured = active?.plan ?? PLANS[0];
   const others = PLANS.filter((p) => p.id !== featured.id);
 
@@ -37,7 +37,7 @@ export default function ReadingPlansScreen() {
   );
 }
 
-/** Big coloured card at the top. `day` is null when the plan isn't in progress. */
+// featured plan card
 function FeaturedCard({ plan, day, done }: { plan: ReadingPlan; day: number | null; done: number }) {
   const fill = useThemeColor(plan.color);
   const onFill = useThemeColor(plan.darkText ? "text-on-accent" : "text-on-fill");
@@ -73,6 +73,7 @@ function FeaturedCard({ plan, day, done }: { plan: ReadingPlan; day: number | nu
   );
 }
 
+// plan list row
 function PlanRow({ plan }: { plan: ReadingPlan }) {
   const tone = TONE_STYLE[plan.tone];
   const iconColor = useThemeColor(tone.token);
@@ -80,7 +81,6 @@ function PlanRow({ plan }: { plan: ReadingPlan }) {
   const progress = usePlans((s) => s.started[plan.id]);
   const read = useBible((s) => s.read);
 
-  // The chip: your progress if you started it, else people reading it, else its tag.
   const day = progress ? currentDay(plan, progress, read) : null;
   const chip =
     day !== null

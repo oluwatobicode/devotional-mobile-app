@@ -1,15 +1,3 @@
-/**
- * iOS home screen and lock screen widgets (Figma 9.1 to 9.5), built with expo-widgets + SwiftUI.
- *
- * Read this before editing: every function marked 'widget' is turned into a string at build time
- * and runs inside the widget extension, not in the app. So inside those functions:
- * - only use components/modifiers imported from @expo/ui/swift-ui (keep their exact names, no `as`),
- * - no hooks, no imports, and nothing declared outside the function (colours live inside it),
- * - everything comes from `p` (props pushed by src/lib/widgets.ts) and `env`.
- *
- * Fonts are the system ones (rounded for headings, serif for the verse): the app's Google
- * fonts are loaded at runtime and aren't bundled into the widget extension.
- */
 import {
   AccessoryWidgetBackground,
   Gauge,
@@ -42,7 +30,7 @@ import { createWidget, type WidgetEnvironment, widgetsDirectory } from "expo-wid
 
 import { EMPTY_WIDGET_PROPS, type LambaWidgetProps, type LambaWidgets } from "./types";
 
-// Figma 9.1 small · 9.2 medium · 9.3 large. One widget kind; the size picks the layout.
+// today widget, layout picked by size
 const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   "widget";
   const C = {
@@ -148,7 +136,6 @@ const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
     </HStack>
   );
 
-  // ---------- Small (9.1) ----------
   if (family === "systemSmall") {
     return (
       <ZStack
@@ -194,9 +181,7 @@ const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  // ---------- Medium (9.2) ----------
   if (family === "systemMedium") {
-    // Streak at risk (evening, not done) and full day have their own layouts.
     if (p.mood === "atRisk" || dark) {
       return (
         <HStack
@@ -273,7 +258,6 @@ const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
       );
     }
 
-    // Today's plan.
     return (
       <HStack
         spacing={10}
@@ -324,7 +308,6 @@ const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  // ---------- Large (9.3) ----------
   if (p.mood === "night" || p.mood === "fullDay") {
     const stat = (value: string, label: string) => (
       <VStack
@@ -442,7 +425,7 @@ const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   );
 };
 
-// Figma 9.2 "Verse of the day" (medium) and 9.5 "VERSE" (small).
+// verse of the day widget
 const LambaVerse = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   "widget";
   const C = { card: "#FFFFFF", ink: "#1D1D1B", sub: "#5F5E57", green: "#357A48", onDark: "#FFFFFF" };
@@ -523,13 +506,12 @@ const LambaVerse = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   );
 };
 
-// Figma 9.4: lock screen widgets are one colour, so they use shapes and numbers, not Lamb's face.
+// lock screen widgets
 const LambaLock = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   "widget";
   const family = env.widgetFamily ?? "accessoryCircular";
   const progress = p.planCount > 0 ? p.doneCount / p.planCount : 0;
 
-  // Above the clock: a single line with the streak and the next task.
   if (family === "accessoryInline") {
     return (
       <HStack modifiers={[widgetURL("lambapp:///")]}>
@@ -539,7 +521,6 @@ const LambaLock = (p: LambaWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  // 3 · Today card: what's next and how much time is left.
   if (family === "accessoryRectangular") {
     return (
       <VStack
@@ -559,7 +540,6 @@ const LambaLock = (p: LambaWidgetProps, env: WidgetEnvironment) => {
     );
   }
 
-  // 1 · Streak ring: flame and streak number; the ring fills as today's tracks get done.
   return (
     <ZStack modifiers={[containerBackground("clear", "widget"), widgetURL("lambapp:///")]}>
       <AccessoryWidgetBackground />
@@ -574,7 +554,7 @@ const LambaLock = (p: LambaWidgetProps, env: WidgetEnvironment) => {
   );
 };
 
-// Figma 9.4 · 2 · Prayer ring: today's progress (like 1 of 2 done) with the prayer hands.
+// prayer ring lock screen widget
 const LambaPrayer = (p: LambaWidgetProps) => {
   "widget";
   const progress = p.planCount > 0 ? p.doneCount / p.planCount : 0;
@@ -594,7 +574,6 @@ const LambaPrayer = (p: LambaWidgetProps) => {
   );
 };
 
-// Only ever loaded through getWidgets() in src/lib/widgets.ts, never imported directly.
 export const widgets: LambaWidgets = {
   directory: widgetsDirectory,
   LambaToday: createWidget("LambaToday", LambaToday, EMPTY_WIDGET_PROPS),

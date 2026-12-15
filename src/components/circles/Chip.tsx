@@ -11,7 +11,7 @@ const tones: Record<ChipTone, { box: string; text: string }> = {
   muted: { box: "bg-bg-muted", text: "text-text-secondary" },
 };
 
-/** Small rounded label, e.g. "Doer", "Partner", "Day 8 of 21". */
+// small rounded label
 export function Chip({ label, tone = "green", icon }: { label: string; tone?: ChipTone; icon?: React.ReactNode }) {
   const t = tones[tone];
   return (
@@ -22,7 +22,7 @@ export function Chip({ label, tone = "green", icon }: { label: string; tone?: Ch
   );
 }
 
-/** The role chip next to a member's name. */
+// role chip next to a member name
 export function RoleChip({ role }: { role: "doer" | "supporter" }) {
   return role === "doer" ? <Chip label="Doer" tone="green" /> : <Chip label="Supporter" tone="purple" />;
 }

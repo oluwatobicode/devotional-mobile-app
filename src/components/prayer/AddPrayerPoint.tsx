@@ -4,8 +4,9 @@ import { Pressable, Text, TextInput } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { usePrayer } from "@/stores/prayer";
+import { TEXT_LIMITS } from "@/lib/limits";
 
-/** Dashed "Add a prayer point" button. Tapping it turns it into a text field. */
+// button that turns into a new prayer point field
 export function AddPrayerPoint() {
   const addPoint = usePrayer((s) => s.addPoint);
   const [editing, setEditing] = useState(false);
@@ -13,6 +14,7 @@ export function AddPrayerPoint() {
   const ink = useThemeColor("text-primary");
   const placeholder = useThemeColor("text-secondary");
 
+  // saves the new prayer point
   const save = () => {
     if (text.trim()) addPoint(text);
     setText("");
@@ -25,6 +27,7 @@ export function AddPrayerPoint() {
         autoFocus
         value={text}
         onChangeText={setText}
+        maxLength={TEXT_LIMITS.prayerPoint}
         onSubmitEditing={save}
         onBlur={save}
         returnKeyType="done"

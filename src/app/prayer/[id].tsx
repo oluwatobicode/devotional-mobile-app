@@ -15,8 +15,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { useCircles } from "@/stores/circles";
 import { type PrayerVerse, isAnswered, usePrayer } from "@/stores/prayer";
 
-// Prayer point details (no Figma frame: opened from the chevron on a My prayers card).
-// Shows the full verses, and is where a point is marked answered or removed.
+// prayer point page
 export default function PrayerPointScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const point = usePrayer((s) => s.points.find((p) => p.id === id));
@@ -41,9 +40,9 @@ export default function PrayerPointScreen() {
   }
 
   const answered = isAnswered(point);
-  // Circles where this point was posted as a request (Add prayer point → "Share with a circle").
   const sharedWith = circles.filter((c) => c.requests.some((r) => r.pointId === point.id));
 
+  // confirm and remove the point
   const confirmRemove = () =>
     Alert.alert("Remove prayer point?", point.text, [
       { text: "Cancel", style: "cancel" },
@@ -144,7 +143,7 @@ export default function PrayerPointScreen() {
   );
 }
 
-/** A verse with its KJV text. Tap to read it in context. */
+// verse card
 function VerseCard({ pointId, verse }: { pointId: string; verse: PrayerVerse }) {
   const removeVerse = usePrayer((s) => s.removeVerse);
   const parsed = parseRef(verse.ref);

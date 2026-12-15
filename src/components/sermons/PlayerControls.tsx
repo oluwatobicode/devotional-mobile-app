@@ -12,12 +12,11 @@ type PlayerControlsProps = {
   duration: number;
   playing: boolean;
   onTogglePlay: () => void;
-  /** Leave out when there is no previous / next sermon: the button greys out. */
   onPrevious?: () => void;
   onNext?: () => void;
 };
 
-/** Figma 2.9 "Sticky player controls": time · previous · play/pause · next · length. */
+// sermon player controls
 export function PlayerControls({ current, duration, playing, onTogglePlay, onPrevious, onNext }: PlayerControlsProps) {
   const ink = useThemeColor("text-primary");
   const white = useThemeColor("text-on-dark");

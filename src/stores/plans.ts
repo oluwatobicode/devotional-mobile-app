@@ -1,42 +1,26 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { addDays } from "@/lib/dates";
 import type { PlanProgress } from "@/lib/plans";
+import { queueChange } from "./outbox";
 import { storage } from "./storage";
 
 type PlansData = {
-  /** Plan id → when it was started and which days were ticked off. */
   started: Record<string, PlanProgress>;
-  /** The plan shown on Today and as "Featured · in progress". */
   activeId: string | null;
 };
 
 type PlansState = PlansData & {
-  /** Start a plan (or pick it up again) and make it the active one. */
   start: (id: string) => void;
-  /** Tick a day off, or untick it. Day numbers start at 1. */
   toggleDay: (id: string, day: number) => void;
-  /** Clear the ticks and begin again from day 1. */
   restart: (id: string) => void;
-  /** Stop a plan and forget its progress. */
   leave: (id: string) => void;
 };
 
-// Fake progress so Today and the plans list have something to show (Figma 2.11, 3.12: day 12).
-function seed(): PlansData {
-  return {
-    started: {
-      "gospels-30": {
-        startedAt: addDays(new Date(), -11).toISOString(),
-        done: Array.from({ length: 11 }, (_, i) => i + 1),
-      },
-    },
-    activeId: "gospels-30",
-  };
-}
+// no plans for a fresh install
+const seed = (): PlansData => ({ started: {}, activeId: null });
 
-/** Moves saved progress (and the active plan) from an old plan id to a new one. Other plans stay as they are. */
+// move saved progress to a new plan id
 function renamePlan(data: PlansData, from: string, to: string): PlansData {
   const { [from]: old, ...started } = data.started ?? {};
   return {
@@ -46,38 +30,77 @@ function renamePlan(data: PlansData, from: string, to: string): PlansData {
   };
 }
 
-const fresh = (): PlanProgress => ({ startedAt: new Date().toISOString(), done: [] });
+// empty progress starting now
+const fresh = (): PlanProgress => ({ startedAt: new Date().toISOString(), done: [], updatedAt: new Date().toISOString() });
 
+// stamp a plan as changed now
+const stamp = (p: PlanProgress): PlanProgress => ({ ...p, updatedAt: new Date().toISOString() });
+
+// queue a plan's progress, or its removal
+function queuePlan(id: string | null) {
+  if (!id) return;
+  const { started, activeId } = usePlans.getState();
+  const p = started[id];
+  if (!p) return;
+  queueChange({
+    type: "planProgress",
+    op: "upsert",
+    data: { planId: id, startedAt: p.startedAt, done: p.done, active: activeId === id, updatedAt: p.updatedAt },
+  });
+}
+
+// make a plan active, queueing the one it replaces
+function activate(set: (fn: (s: PlansData) => Partial<PlansData>) => void, id: string, progress: (s: PlansData) => PlanProgress) {
+  const before = usePlans.getState().activeId;
+  set((s) => ({
+    activeId: id,
+    started: {
+      ...s.started,
+      [id]: stamp(progress(s)),
+      ...(before && before !== id && s.started[before] ? { [before]: stamp(s.started[before]) } : {}),
+    },
+  }));
+  if (before !== id) queuePlan(before);
+  queuePlan(id);
+}
+
+// started reading plans and the active one
 export const usePlans = create<PlansState>()(
   persist(
     (set) => ({
       ...seed(),
-      start: (id) => set((s) => ({ activeId: id, started: { ...s.started, [id]: s.started[id] ?? fresh() } })),
-      toggleDay: (id, day) =>
+      start: (id) => activate(set, id, (s) => s.started[id] ?? fresh()),
+      toggleDay: (id, day) => {
         set((s) => {
           const progress = s.started[id];
           if (!progress) return {};
           const done = progress.done.includes(day)
             ? progress.done.filter((d) => d !== day)
             : [...progress.done, day].sort((a, b) => a - b);
-          return { started: { ...s.started, [id]: { ...progress, done } } };
-        }),
-      restart: (id) => set((s) => ({ activeId: id, started: { ...s.started, [id]: fresh() } })),
-      leave: (id) =>
+          return { started: { ...s.started, [id]: stamp({ ...progress, done }) } };
+        });
+        queuePlan(id);
+      },
+      restart: (id) => activate(set, id, () => fresh()),
+      leave: (id) => {
+        const wasActive = usePlans.getState().activeId === id;
         set((s) => {
           const { [id]: _left, ...rest } = s.started;
-          // If the active plan was left, fall back to another started plan (if any).
-          const activeId = s.activeId === id ? (Object.keys(rest)[0] ?? null) : s.activeId;
-          return { started: rest, activeId };
-        }),
+          const next = wasActive ? (Object.keys(rest)[0] ?? null) : s.activeId;
+          return {
+            started: next && wasActive ? { ...rest, [next]: stamp(rest[next]) } : rest,
+            activeId: next,
+          };
+        });
+        queueChange({ type: "planProgress", op: "delete", data: { planId: id, updatedAt: new Date().toISOString() } });
+        if (wasActive) queuePlan(usePlans.getState().activeId);
+      },
     }),
     {
       name: "lamba-plans",
       storage,
-      // Version 2 renamed the "cci-prayer-21" plan to "prayer-21-readings" (no church-wide circles).
       version: 2,
       migrate: (saved, version) => {
-        // Version 0 is from before plans were finished: start fresh.
         if (version < 1) return seed() as PlansState;
         const data = saved as PlansData;
         return renamePlan(data, "cci-prayer-21", "prayer-21-readings") as PlansState;

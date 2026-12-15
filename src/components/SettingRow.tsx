@@ -10,7 +10,7 @@ type SettingRowProps = {
   onValueChange: (value: boolean) => void;
 };
 
-/** Icon, title, grey description and an on/off switch (Figma 2.8). */
+// settings row with an on/off switch
 export function SettingRow({ icon: Icon, title, description, value, onValueChange }: SettingRowProps) {
   const ink = useThemeColor("text-primary");
   const off = useThemeColor("border-default");

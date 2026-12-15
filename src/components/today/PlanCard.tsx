@@ -6,7 +6,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 
 type Plan = { title: string; totalDays: number; currentDay: number; todayReading: string };
 
-/** A reading plan in progress, with a progress bar (Figma 2.11). */
+// reading plan card with progress
 export function PlanCard({ plan, onPress }: { plan: Plan; onPress: () => void }) {
   const bible = useThemeColor("track-bible");
   const secondary = useThemeColor("text-secondary");

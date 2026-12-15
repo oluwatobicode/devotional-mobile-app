@@ -9,9 +9,8 @@ import { TopBar } from "@/components/TopBar";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useOnboarding } from "@/stores/onboarding";
 
-// Figma 1.3 · What's your name?
+// name page
 export default function NameScreen() {
-  // Read the name from the store, so it's still there if the user comes back.
   const name = useOnboarding((s) => s.name);
   const setName = useOnboarding((s) => s.setName);
 
@@ -19,6 +18,7 @@ export default function NameScreen() {
   const green = useThemeColor("brand-green");
 
   const canContinue = name.trim().length > 0;
+  // go to the next step
   const next = () => {
     if (canContinue) router.push("/what-to-grow");
   };

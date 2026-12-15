@@ -10,7 +10,7 @@ import { ScreenView } from "@/components/Screen";
 import { findChallenge, startChallenge } from "@/lib/circles";
 import { useCircle, useCircles } from "@/stores/circles";
 
-// "Challenge · change" from Circle settings. Same picker as 7.2.
+// change challenge page
 export default function ChangeChallengeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
@@ -20,9 +20,9 @@ export default function ChangeChallengeScreen() {
 
   if (!circle) return <CircleMissing />;
 
+  // save the challenge
   const save = () => {
     const template = picked ? findChallenge(picked) : undefined;
-    // Same challenge, new minutes: keep the start day. A different one starts again at day 1.
     if (template && circle.challenge?.id === template.id) {
       const restarted = startChallenge(template, minutes, circle.challenge.label);
       setChallenge(circle.id, { ...restarted, startedOn: circle.challenge.startedOn });

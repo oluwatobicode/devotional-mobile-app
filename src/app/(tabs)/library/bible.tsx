@@ -12,7 +12,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { chapterHref, chapterName, countRead, getBook, sectionsIn, TOTAL_CHAPTERS } from "@/lib/bible";
 import { useBible } from "@/stores/bible";
 
-// Figma 3.2 · Bible · all sections
+// bible page
 export default function BibleScreen() {
   const read = useBible((s) => s.read);
   const current = useBible((s) => s.current);
@@ -71,9 +71,9 @@ export default function BibleScreen() {
   );
 }
 
+// grid of sections for one testament
 function TestamentGrid({ testament }: { testament: Testament }) {
   const sections = sectionsIn(testament);
-  // Measure the grid so every tile is exactly a third wide, even in a row of two.
   const [width, setWidth] = useState(0);
   const tileWidth = (width - 20) / 3;
 

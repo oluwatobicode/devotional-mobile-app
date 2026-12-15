@@ -1,24 +1,22 @@
-import data from "@/data/sermons.json";
+import { dayKey } from "@/lib/dates";
 import { formatMinutes } from "@/lib/duration";
+import { useSermonCatalog } from "@/stores/sermon-catalog";
 
 export type TopicId = "faith" | "prayer" | "purpose" | "family" | "finance" | "purity";
 
 export type Sermon = {
-  /** The YouTube video id. */
   id: string;
   title: string;
-  /** Length in seconds. */
   duration: number;
   preacher?: string;
-  /** Conference or multi-part series this sermon belongs to, if any. */
   series?: string;
   part?: number;
   topic?: TopicId;
+  publishedAt?: string;
 };
 
 export type Series = { id: string; title: string; sermons: Sermon[] };
 
-/** What the series screen shows: a real series, one topic, or the whole playlist. */
 export type Collection = {
   kind: "series" | "topic" | "all";
   title: string;
@@ -27,11 +25,8 @@ export type Collection = {
   sermons: Sermon[];
 };
 
-// The playlist, newest first (same order as on YouTube).
-export const SERMONS = data.sermons as Sermon[];
-export const PLAYLIST_URL = `https://www.youtube.com/playlist?list=${data.playlistId}`;
+export const playlistUrl = (playlistId: string) => `https://www.youtube.com/playlist?list=${playlistId}`;
 
-/** The six topic tiles in Figma 4.1, in grid order. */
 export const TOPICS: { id: TopicId; label: string }[] = [
   { id: "faith", label: "Faith" },
   { id: "prayer", label: "Prayer" },
@@ -41,10 +36,12 @@ export const TOPICS: { id: TopicId; label: string }[] = [
   { id: "purity", label: "Purity" },
 ];
 
-export function getSermon(id: string | undefined) {
-  return SERMONS.find((s) => s.id === id);
+// find a sermon by id
+export function getSermon(sermons: Sermon[], id: string | undefined) {
+  return sermons.find((s) => s.id === id);
 }
 
+// label for a topic id
 export function topicLabel(id: TopicId | undefined) {
   return TOPICS.find((t) => t.id === id)?.label;
 }
@@ -52,59 +49,56 @@ export function topicLabel(id: TopicId | undefined) {
 export const thumbnailUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
-/** 2676 seconds → "45 min", 4381 → "1 h 13 min" */
+// sermon length like "45 min"
 export function sermonLength(seconds: number) {
   return formatMinutes(Math.max(1, Math.round(seconds / 60)));
 }
 
-/** "Faith Conference Abuja" → "faith-conference-abuja", used in the URL /sermons/series/<id>. */
+// title as a url slug
 const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-/**
- * Sermons grouped by series. The playlist is newest first, so we reverse it to get the
- * order they were preached in, then put numbered parts in order (Part 1, Part 2...).
- */
-export const SERIES: Series[] = (() => {
+// sermons grouped into series, oldest series first
+export function seriesList(sermons: Sermon[]): Series[] {
   const byTitle = new Map<string, Sermon[]>();
-  for (const s of [...SERMONS].reverse()) {
+  for (const s of [...sermons].reverse()) {
     if (!s.series) continue;
     byTitle.set(s.series, [...(byTitle.get(s.series) ?? []), s]);
   }
   return [...byTitle].map(([title, sermons]) => ({
     id: slug(title),
     title,
-    // Sermons without a part number keep their place (sort is stable).
     sermons: [...sermons].sort((a, b) => (a.part ?? 0) - (b.part ?? 0)),
   }));
-})();
-
-export function sermonsInTopic(topic: TopicId) {
-  return SERMONS.filter((s) => s.topic === topic);
 }
 
-/** Turns the id in /sermons/series/<id> into what that screen should show. */
-export function getCollection(id: string | undefined): Collection | undefined {
+// sermons in a topic
+export function sermonsInTopic(sermons: Sermon[], topic: TopicId) {
+  return sermons.filter((s) => s.topic === topic);
+}
+
+// series, topic or full playlist for an id
+export function getCollection(sermons: Sermon[], id: string | undefined): Collection | undefined {
   if (id === "all") {
     return {
       kind: "all",
       title: "All sermons",
-      overline: `${SERMONS.length} sermons · Newest first`,
+      overline: `${sermons.length} sermons · Newest first`,
       subtitle: "Emmanuel Iren Live on YouTube",
-      sermons: SERMONS,
+      sermons,
     };
   }
   const topic = TOPICS.find((t) => `topic-${t.id}` === id);
   if (topic) {
-    const sermons = sermonsInTopic(topic.id);
+    const inTopic = sermonsInTopic(sermons, topic.id);
     return {
       kind: "topic",
       title: topic.label,
-      overline: `Topic · ${sermons.length} sermons`,
+      overline: `Topic · ${inTopic.length} sermons`,
       subtitle: "Newest first",
-      sermons,
+      sermons: inTopic,
     };
   }
-  const series = SERIES.find((s) => s.id === id);
+  const series = seriesList(sermons).find((s) => s.id === id);
   if (series) {
     const preacher = series.sermons[0].preacher;
     return {
@@ -118,31 +112,36 @@ export function getCollection(id: string | undefined): Collection | undefined {
   return undefined;
 }
 
-export function seriesOf(sermon: Sermon) {
-  return SERIES.find((s) => s.title === sermon.series);
+// series a sermon belongs to
+export function seriesOf(sermons: Sermon[], sermon: Sermon) {
+  return seriesList(sermons).find((s) => s.title === sermon.series);
 }
 
-/** The sermon before and after this one: within its series if it has one, otherwise in the playlist. */
-export function neighbours(sermon: Sermon) {
-  const list = seriesOf(sermon)?.sermons ?? SERMONS;
+// previous and next sermon
+export function neighbours(sermons: Sermon[], sermon: Sermon) {
+  const list = seriesOf(sermons, sermon)?.sermons ?? sermons;
   const i = list.findIndex((s) => s.id === sermon.id);
   return { previous: list[i - 1] as Sermon | undefined, next: list[i + 1] as Sermon | undefined };
 }
 
-/**
- * Today's sermon: walks through the playlist one sermon per day, so everyone gets the same
- * sermon on the same day and it does not change after you watch it.
- */
-export function todaysSermon(date = new Date()) {
+// one sermon per day, cycling through the list
+export function cycleSermon(sermons: Sermon[], date = new Date()) {
   const days = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
-  return SERMONS[days % SERMONS.length];
+  return sermons[days % sermons.length];
 }
 
-/** Case-insensitive match on title, preacher or series. */
-export function searchSermons(query: string) {
+// today's sermon from the saved list, for code outside react
+export function todaysSermon(date = new Date()) {
+  const { sermons, today } = useSermonCatalog.getState();
+  if (today?.date === dayKey(date)) return today.sermon;
+  return cycleSermon(sermons, date);
+}
+
+// search sermons by title, preacher or series
+export function searchSermons(sermons: Sermon[], query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return SERMONS.filter((s) =>
+  return sermons.filter((s) =>
     [s.title, s.preacher, s.series, topicLabel(s.topic)].some((field) => field?.toLowerCase().includes(q)),
   );
 }

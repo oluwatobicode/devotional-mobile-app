@@ -6,7 +6,7 @@ import type { PrayerSession } from "@/stores/prayer";
 
 import { dayDate, sessionDate } from "./helpers";
 
-/** Orange card with what God said in a prayer session (Figma 5.1 "Journal"). */
+// journal note card for a prayer session
 export function JournalNote({ session }: { session: PrayerSession }) {
   const orange = useThemeColor("chip-orange-text");
 

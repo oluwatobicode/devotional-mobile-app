@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CameraIcon } from "@solar-icons/react-native/linear/camera";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
@@ -9,18 +10,24 @@ import { ScreenView } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Avatar, initialsOf } from "@/components/you/Avatar";
 import { profileSchema, type ProfileSchema } from "@/components/you/schemas";
+import { useUpdateProfile } from "@/hooks/account/useAccount";
+import { useSignInMethods } from "@/hooks/auth/useMe";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { updateProfile } from "@/lib/api/auth";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
+import { TIME_ZONE } from "@/lib/dates";
+import { confirmProvider, confirmWithProvider } from "@/lib/social";
 import { useAuth } from "@/stores/auth";
 import { useSettings } from "@/stores/settings";
+import type { Confirmation } from "@/types/api";
 
-// The phone's time zone, e.g. "Africa/Lagos". Streak days follow it.
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+// normalize an email
+const clean = (email: string) => email.trim().toLowerCase();
+const PROVIDER_NAME = { google: "Google", apple: "Apple" } as const;
 
-// Figma 8.7 · Edit profile
+// edit profile page
 export default function EditProfileScreen() {
   const user = useAuth((s) => s.user);
-  const setUser = useAuth((s) => s.setUser);
+  const updateProfile = useUpdateProfile();
   const avatar = useSettings((s) => s.avatar);
   const setAvatar = useSettings((s) => s.setAvatar);
   const white = useThemeColor("text-on-dark");
@@ -30,23 +37,64 @@ export default function EditProfileScreen() {
     resolver: zodResolver(profileSchema),
     defaultValues: { name: user?.name ?? "", email: user?.email ?? "", campus: user?.campus ?? "" },
   });
-  // useWatch re-renders when the name changes, so the initials update as you type.
-  const name = useWatch({ control, name: "name" });
+  const [name, email] = useWatch({ control, name: ["name", "email"] });
 
+  const methods = useSignInMethods();
+  const hasPassword = methods === undefined || methods.includes("password");
+  const provider = methods && !hasPassword ? confirmProvider(methods) : null;
+  const emailChanged = !!user && clean(email) !== clean(user.email);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string>();
+
+  // save the profile
   const onSubmit = async (values: ProfileSchema) => {
     if (!user) return;
-    try {
-      const updated = await updateProfile(user, values);
-      setUser(updated);
-      if (updated.email !== user.email) {
-        Alert.alert("Check your inbox", `We sent a confirmation link to ${updated.email}.`);
+    let confirm: Confirmation | undefined;
+    if (emailChanged) {
+      if (hasPassword) {
+        if (!currentPassword) return setPasswordError("Please enter your current password to change your email.");
+        confirm = { password: currentPassword };
+      } else if (provider) {
+        try {
+          const fresh = await confirmWithProvider(provider);
+          if (!fresh) return;
+          confirm = fresh;
+        } catch (e) {
+          return Alert.alert("Couldn't confirm it's you", apiMessage(e));
+        }
       }
-      router.back();
-    } catch (e) {
-      setError("email", { message: e instanceof Error ? e.message : "Something went wrong" });
     }
+
+    updateProfile.mutate(
+      {
+        changes: {
+          name: values.name,
+          campus: values.campus.trim(),
+          timezone: TIME_ZONE,
+          ...(emailChanged ? { email: values.email } : {}),
+        },
+        confirm,
+      },
+      {
+        onSuccess: (updated) => {
+          if (emailChanged) {
+            Alert.alert("Check your inbox", `We sent a confirmation link to ${updated.email}.`);
+          }
+          router.back();
+        },
+        onError: (error) => {
+          const message = apiMessage(error);
+          if (isApiError(error, "EMAIL_IN_USE")) setError("email", { message });
+          else if (isApiError(error, "CURRENT_PASSWORD_REQUIRED", "WRONG_PASSWORD", "TOO_MANY_ATTEMPTS"))
+            setPasswordError(message);
+          else if (isApiError(error, "VALIDATION_FAILED")) setError("name", { message });
+          else Alert.alert("Couldn't save your profile", message);
+        },
+      },
+    );
   };
 
+  // submit the form
   const submit = () => handleSubmit(onSubmit)();
 
   return (
@@ -55,7 +103,7 @@ export default function EditProfileScreen() {
         title="Edit profile"
         tone="soft"
         right={
-          formState.isSubmitting ? (
+          formState.isSubmitting || updateProfile.isPending ? (
             <ActivityIndicator color={green} />
           ) : (
             <Text
@@ -81,7 +129,6 @@ export default function EditProfileScreen() {
           <Chip
             label="Change photo"
             tone="green"
-            // There's no photo picker in the app yet, so the Lamb stays the default picture.
             onPress={() => {
               setAvatar("lamb");
               Alert.alert("Coming soon", "Uploading your own photo is on its way. For now, Lamb keeps you company.");
@@ -122,7 +169,11 @@ export default function EditProfileScreen() {
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
-            helper="Changing it sends a confirmation link."
+            helper={
+              emailChanged && provider
+                ? `We'll ask you to sign in with ${PROVIDER_NAME[provider]} to confirm, then send a link.`
+                : "Changing it sends a confirmation link."
+            }
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -131,7 +182,23 @@ export default function EditProfileScreen() {
         )}
       />
 
-      {/* Read-only: we use the phone's time zone. */}
+      {emailChanged && hasPassword ? (
+        <TextField
+          label="Current password"
+          value={currentPassword}
+          onChangeText={(text) => {
+            setCurrentPassword(text);
+            setPasswordError(undefined);
+          }}
+          error={passwordError}
+          helper="To keep your account safe when the email changes."
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="current-password"
+          textContentType="password"
+        />
+      ) : null}
+
       <TextField
         label="Timezone"
         value={TIME_ZONE}
@@ -158,6 +225,7 @@ export default function EditProfileScreen() {
   );
 }
 
+// small pill button
 function Chip({ label, tone, onPress }: { label: string; tone: "green" | "outline"; onPress: () => void }) {
   return (
     <Pressable

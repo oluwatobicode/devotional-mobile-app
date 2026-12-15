@@ -30,12 +30,13 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { dayKey } from "@/lib/dates";
 import { formatClock, formatMinutes } from "@/lib/duration";
 import { usePrayer } from "@/stores/prayer";
+import { TEXT_LIMITS } from "@/lib/limits";
 
 const ROUNDS = ["Worship", "Thanks", "Requests", "Listening"];
-const BELL_EVERY = 15 * 60; // seconds
+const BELL_EVERY = 15 * 60;
 const KEEP_AWAKE_TAG = "prayer-timer";
 
-// Figma 2.7 · Prayer timer
+// prayer session page
 export default function PrayerSessionScreen() {
   const insets = useSafeAreaInsets();
   const settings = usePrayer((s) => s.settings);
@@ -48,19 +49,14 @@ export default function PrayerSessionScreen() {
   const onDark = useThemeColor("text-on-dark");
   const placeholder = useThemeColor("text-secondary");
 
-  // ── Timer ────────────────────────────────────────────────────────────────
-  // While running we store the moment it ends (`endsAt`), not a counter. A counter drifts
-  // and stops when the app is in the background; a timestamp is always right.
   const total = settings.minutes * 60;
-  const [remaining, setRemaining] = useState(total); // seconds left while paused
-  const [endsAt, setEndsAt] = useState<number | null>(null); // null = paused
+  const [remaining, setRemaining] = useState(total);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const running = endsAt !== null;
   const left = running ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : remaining;
   const elapsed = total - left;
 
-  // Length changed in settings? Start over. (Adjusting state during render is React's
-  // recommended way to reset state when an input changes, instead of an effect.)
   const [timerFor, setTimerFor] = useState(total);
   if (timerFor !== total) {
     setTimerFor(total);
@@ -68,10 +64,6 @@ export default function PrayerSessionScreen() {
     setEndsAt(null);
   }
 
-  // Tick 4 times a second while running so the clock never skips a number.
-  // When a tick finds the time is up, it stops the timer and buzzes. (Doing that here, in
-  // the interval's callback, rather than in a separate effect that watches `left`, avoids
-  // setting state straight from an effect body.)
   useEffect(() => {
     if (endsAt === null) return;
     const id = setInterval(() => {
@@ -87,7 +79,6 @@ export default function PrayerSessionScreen() {
     return () => clearInterval(id);
   }, [endsAt]);
 
-  // Gentle bell: a soft buzz every 15 minutes.
   const bellCount = Math.floor(elapsed / BELL_EVERY);
   const lastBell = useRef(0);
   useEffect(() => {
@@ -97,7 +88,6 @@ export default function PrayerSessionScreen() {
     }
   }, [bellCount, settings.gentleBell, left]);
 
-  // Keep the screen on while praying, if that setting is on.
   useEffect(() => {
     if (!running || !settings.keepScreenOn) return;
     activateKeepAwakeAsync(KEEP_AWAKE_TAG);
@@ -106,6 +96,7 @@ export default function PrayerSessionScreen() {
     };
   }, [running, settings.keepScreenOn]);
 
+  // set the time left
   const setLeft = (seconds: number) => {
     if (running) {
       setEndsAt(Date.now() + seconds * 1000);
@@ -115,35 +106,37 @@ export default function PrayerSessionScreen() {
     }
   };
 
+  // play or pause the timer
   const playPause = () => {
     if (running) {
       setRemaining(left);
       setEndsAt(null);
       return;
     }
-    const start = left === 0 ? total : left; // finished? play again from the top
+    const start = left === 0 ? total : left;
     if (left === 0) lastBell.current = 0;
     setNow(Date.now());
     setEndsAt(Date.now() + start * 1000);
   };
 
+  // restart the timer
   const restart = () => {
     lastBell.current = 0;
     setEndsAt(null);
     setRemaining(total);
   };
 
-  // With rounds: jump to the next round. Without: jump to the end.
   const roundLength = total / ROUNDS.length;
   const round = Math.min(ROUNDS.length - 1, Math.floor(elapsed / roundLength));
+  // skip to the next round
   const skip = () => {
     const isLastRound = round === ROUNDS.length - 1;
     setLeft(settings.splitRounds && !isLastRound ? Math.round(total - (round + 1) * roundLength) : 0);
   };
 
-  // ── Notes + finish ───────────────────────────────────────────────────────
   const [note, setNote] = useState("");
 
+  // save the session and finish
   const amen = () => {
     addSession({
       date: dayKey(new Date()),
@@ -188,7 +181,6 @@ export default function PrayerSessionScreen() {
           />
         </View>
 
-        {/* ── Timer ── */}
         <View className="items-center pt-3">
           <Lamb pose="praying" height={105} />
           <Text
@@ -240,7 +232,6 @@ export default function PrayerSessionScreen() {
           </View>
         </View>
 
-        {/* ── Sheet: prayer points, note, Amen ── */}
         <View
           className="mt-[21px] flex-1 gap-2.5 rounded-t-[28px] bg-bg-card px-[18px] pt-3"
           style={{
@@ -265,6 +256,7 @@ export default function PrayerSessionScreen() {
           <TextInput
             value={note}
             onChangeText={setNote}
+            maxLength={TEXT_LIMITS.sessionNote}
             multiline
             placeholder="Write what you sensed, heard or read…"
             placeholderTextColor={placeholder}

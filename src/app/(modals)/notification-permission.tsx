@@ -22,8 +22,7 @@ import {
 import { useAuth } from "@/stores/auth";
 import { usePreferences } from "@/stores/preferences";
 
-// Figma 2.3 · Notification permission. Shown once, from Today, after signing up.
-// "Allow notifications" brings up the iOS system prompt (Figma 2.4).
+// notification permission page
 export default function NotificationPermissionScreen() {
   const name = useAuth((s) => s.user?.name ?? "");
   const quietTime = usePreferences((s) => s.quietTime);
@@ -31,16 +30,18 @@ export default function NotificationPermissionScreen() {
   const green = useThemeColor("chip-green-text");
 
   const time = quietTimeOf(quietTime).display;
-  const [picking, setPicking] = useState(false); // "Change" opens the three quiet times
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
 
+  // pick a reminder time
   const pickTime = (id: QuietTimeId) => {
     const { tracks, setPlan } = usePreferences.getState();
     setPlan(tracks, id);
     setPicking(false);
   };
 
+  // ask for notification permission
   const allow = async () => {
     setBusy(true);
     try {
@@ -50,7 +51,7 @@ export default function NotificationPermissionScreen() {
         await syncStreakAlert();
         router.back();
       } else {
-        setDenied(true); // stay here and explain how to turn it on later
+        setDenied(true);
       }
     } catch {
       setDenied(true);
@@ -83,7 +84,6 @@ export default function NotificationPermissionScreen() {
         )
       }
     >
-      {/* Close sits on the left in this design, unlike the other modals. */}
       <View className="-my-2 h-11 flex-row">
         <Pressable
           onPress={() => router.back()}
@@ -109,7 +109,6 @@ export default function NotificationPermissionScreen() {
           : "One gentle nudge a day at your quiet time. No spam, no guilt."}
       </Text>
 
-      {/* Reminder time, with "Change" to pick another quiet time. */}
       <View className="gap-sm rounded-[18px] bg-chip-green-bg px-md py-[12px]">
         <View className="flex-row items-center gap-[12px]">
           <BellIcon size={22} color={ink} />
@@ -156,7 +155,6 @@ export default function NotificationPermissionScreen() {
         ) : null}
       </View>
 
-      {/* What the notification will look like. */}
       <View
         className="flex-row items-center gap-[12px] rounded-[18px] bg-bg-card px-md py-[12px]"
         style={{ boxShadow: "0px 6px 16px 0px rgba(0, 0, 0, 0.1)" }}

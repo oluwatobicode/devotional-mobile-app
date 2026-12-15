@@ -8,6 +8,7 @@ type NavItemProps = Omit<TabTriggerSlotProps, "ref"> & {
   icon: React.ComponentType<{ size?: number; color?: string }>;
 };
 
+// one tab in the bottom tab bar
 export function NavItem({
   label,
   icon: IconComponent,
@@ -28,9 +29,6 @@ export function NavItem({
       style={{ flex: 1 }}
       className="h-11 items-center justify-center active:opacity-80"
     >
-      {/* Every tab has the same green pill; only its opacity changes. On Android, changing a
-          view's background colour after the first render dropped its rounded corners, so the
-          selected pill looked boxy. Keeping the colour fixed avoids that. */}
       <View className="h-11 w-[70px] items-center justify-center">
         <View
           className="absolute inset-0"

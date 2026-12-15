@@ -15,6 +15,7 @@ const sizes = {
   14: "text-[14px] leading-[18px]",
 };
 
+// tappable text link
 export function TextLink({
   children,
   onPress,

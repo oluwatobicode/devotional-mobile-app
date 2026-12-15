@@ -5,11 +5,10 @@ import { Lamb } from "@/components/Lamb";
 
 type SermonsErrorProps = {
   onRetry: () => void;
-  /** Leave out to hide the "See saved notes" button. */
   onSeeNotes?: () => void;
 };
 
-/** Figma 11.8 · Error · Couldn't load sermons. Used when the YouTube player fails. */
+// error state when sermons fail to load
 export function SermonsError({ onRetry, onSeeNotes }: SermonsErrorProps) {
   return (
     <View className="items-center gap-lg pt-6">

@@ -13,13 +13,12 @@ import { countDone, currentDay, dayChapters, dayMinutes, dayName, getPlan, isDay
 import { useBible } from "@/stores/bible";
 import { usePlans } from "@/stores/plans";
 
-/** How many days to show before "+ 25 more days". */
 const PREVIEW = 6;
 
-/** Open the reader at the first chapter of a day. Next chapter carries on from there. */
+// open the reader at a plan day
 const openDay = (day: PlanDay) => router.push(chapterHref(dayChapters(day)[0]));
 
-// Figma 3.13 · Plan detail · Proverbs in a month
+// plan detail page
 export default function PlanDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const plan = getPlan(id);
@@ -35,6 +34,7 @@ export default function PlanDetailScreen() {
   return <PlanDetail plan={plan} />;
 }
 
+// plan detail content
 function PlanDetail({ plan }: { plan: ReadingPlan }) {
   const progress = usePlans((s) => s.started[plan.id]);
   const start = usePlans((s) => s.start);
@@ -50,23 +50,24 @@ function PlanDetail({ plan }: { plan: ReadingPlan }) {
   const finished = today > total;
   const todayDay = plan.days[today - 1];
 
-  // Collapsed list: 6 days, starting just before today so today is always visible.
   const first = progress ? Math.max(0, Math.min(today - 2, total - PREVIEW)) : 0;
   const shown = showAll ? plan.days : plan.days.slice(first, first + PREVIEW);
   const hidden = total - shown.length;
 
+  // start the plan
   const onStart = () => {
     start(plan.id);
     openDay(plan.days[0]);
   };
 
+  // confirm leaving the plan
   const onLeave = () =>
     Alert.alert("Leave this plan?", "Your progress in it will be cleared.", [
       { text: "Cancel", style: "cancel" },
       { text: "Leave plan", style: "destructive", onPress: () => leave(plan.id) },
     ]);
 
-  // "Do it with a circle": start a new circle, with the plan's challenge picked if it has one.
+  // start a circle for the plan
   const withCircle = () =>
     router.push({ pathname: "/circles/new", params: plan.challenge ? { challenge: plan.challenge } : {} });
 
@@ -105,7 +106,6 @@ function PlanDetail({ plan }: { plan: ReadingPlan }) {
               number={number}
               done={!!progress && isDayDone(plan, number, progress, read)}
               isToday={!!progress && number === today}
-              // Long-press ticks a day off (or back on) once the plan is started.
               onLongPress={progress ? () => toggleDay(plan.id, number) : undefined}
               divider={i < shown.length - 1}
             />
@@ -132,7 +132,7 @@ function PlanDetail({ plan }: { plan: ReadingPlan }) {
   );
 }
 
-/** Coloured card with the plan's name and blurb. `done` is null when the plan isn't started. */
+// plan hero card
 function Hero({ plan, done, finished }: { plan: ReadingPlan; done: number | null; finished: boolean }) {
   const fill = useThemeColor(plan.color);
   const onFill = useThemeColor(plan.darkText ? "text-on-accent" : "text-on-fill");
@@ -174,12 +174,12 @@ type DayRowProps = {
   divider: boolean;
 };
 
+// plan day row
 function DayRow({ plan, day, number, done, isToday, onLongPress, divider }: DayRowProps) {
   const tone = TONE_STYLE[plan.tone];
   const onDark = useThemeColor("text-on-dark");
   const name = dayName(day);
 
-  // Number box: green tick when done, outlined for today, plan colour otherwise.
   const box = done ? "bg-brand-green-fill" : isToday ? "border-2 border-text-primary bg-bg-card" : tone.bg;
 
   return (
@@ -209,7 +209,7 @@ function DayRow({ plan, day, number, done, isToday, onLongPress, divider }: DayR
   );
 }
 
-/** Underlined green text link under the main button (Figma "Do it with a circle"). */
+// footer text link
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" className="items-center active:opacity-60">

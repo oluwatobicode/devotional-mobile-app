@@ -10,17 +10,18 @@ import tracks from "@/data/tracks.json";
 import type { TrackId } from "@/data/types";
 import { usePreferences } from "@/stores/preferences";
 
-// Settings › My tracks. Same cards as onboarding (Figma 1.4).
+// my tracks page
 export default function TracksScreen() {
   const saved = usePreferences((s) => s.tracks);
   const quietTime = usePreferences((s) => s.quietTime);
   const setPlan = usePreferences((s) => s.setPlan);
-  // Edit a copy; only Save changes the daily plan.
   const [draft, setDraft] = useState<TrackId[]>(saved);
 
+  // toggle a track
   const toggle = (id: TrackId) =>
     setDraft(draft.includes(id) ? draft.filter((t) => t !== id) : [...draft, id]);
 
+  // save the tracks
   const save = () => {
     setPlan(draft, quietTime);
     router.back();

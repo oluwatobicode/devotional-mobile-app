@@ -1,6 +1,6 @@
 import { LockIcon } from "@solar-icons/react-native/linear/lock";
 import { router } from "expo-router";
-import { Alert, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 import { Headline } from "@/components/Headline";
 import { LambSays } from "@/components/LambSays";
@@ -8,14 +8,13 @@ import { ScreenView } from "@/components/Screen";
 import { SignInButton } from "@/components/SignInButton";
 import { TextLink } from "@/components/TextLink";
 import { TopBar } from "@/components/TopBar";
+import { useSocialSignIn } from "@/hooks/auth/useSocialSignIn";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
-const comingSoon = () =>
-  Alert.alert("Coming soon", "Apple and Google sign-in arrive with the API.");
-
-// Figma 1.6 · Create your account
+// create-account page
 export default function CreateAccountScreen() {
   const ink = useThemeColor("text-primary");
+  const social = useSocialSignIn({ fromOnboarding: true });
 
   return (
     <ScreenView
@@ -47,8 +46,20 @@ export default function CreateAccountScreen() {
       </Text>
 
       <View className="gap-3 pt-xs">
-        <SignInButton provider="apple" onPress={comingSoon} />
-        <SignInButton provider="google" onPress={comingSoon} />
+        {Platform.OS === "ios" ? (
+          <SignInButton
+            provider="apple"
+            loading={social.isPending && social.variables === "apple"}
+            disabled={social.isPending}
+            onPress={() => social.mutate("apple")}
+          />
+        ) : null}
+        <SignInButton
+          provider="google"
+          loading={social.isPending && social.variables === "google"}
+          disabled={social.isPending}
+          onPress={() => social.mutate("google")}
+        />
         <SignInButton
           provider="email"
           onPress={() => router.push("/sign-up-email")}
