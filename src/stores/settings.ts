@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { useBible } from "./bible";
+import { resetMyPlans } from "./catalog";
 import { useCircles } from "./circles";
 import { useMilestones } from "./milestones";
 import { touchPreferences } from "./outbox";
@@ -79,6 +80,7 @@ export function clearLocalData() {
   useBible.setState(useBible.getInitialState(), true);
   useInbox.setState(useInbox.getInitialState(), true);
   useCircles.setState(useCircles.getInitialState(), true);
+  resetMyPlans();
   usePlans.setState(usePlans.getInitialState(), true);
   useWardrobe.setState(useWardrobe.getInitialState(), true);
   useSermons.setState(useSermons.getInitialState(), true);

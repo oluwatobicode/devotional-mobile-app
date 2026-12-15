@@ -2,7 +2,7 @@ import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { AddCircleIcon } from "@solar-icons/react-native/linear/add-circle";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { CenterHeader } from "@/components/CenterHeader";
@@ -12,23 +12,35 @@ import { MemberAvatar } from "@/components/circles/MemberAvatar";
 import { useMe } from "@/components/circles/useMe";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
+import { useCircleDetail } from "@/hooks/circles/useCircles";
+import { useOlderTestimonies, useRemoveTestimony, useToggleAmen } from "@/hooks/circles/useCircleWall";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { ME } from "@/lib/circles";
+import { apiMessage } from "@/lib/apiMessage";
+import { canManage, ME, type Testimony } from "@/lib/circles";
 import { relativeDay } from "@/lib/dates";
-import { useCircle, useCircles } from "@/stores/circles";
 
 // testimonies page
 export default function TestimoniesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const circle = useCircle(id);
-  const amens = useCircles((s) => s.amens);
-  const toggleAmen = useCircles((s) => s.toggleAmen);
+  const { circle } = useCircleDetail(id);
+  const toggleAmen = useToggleAmen(id);
+  const removeTestimony = useRemoveTestimony(id);
+  const older = useOlderTestimonies(id);
   const me = useMe();
   const green = useThemeColor("chip-green-text");
   const ink = useThemeColor("text-primary");
   const orange = useThemeColor("chip-orange-text");
 
   if (!circle) return <CircleMissing />;
+  const manager = canManage(circle);
+  const failed = (error: unknown) => Alert.alert("Couldn't save that", apiMessage(error));
+
+  // ask before taking a testimony off the wall
+  const confirmRemove = (t: Testimony) =>
+    Alert.alert("Remove this testimony?", "It comes off the wall for everyone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => removeTestimony.mutate(t.id, { onError: failed }) },
+    ]);
 
   return (
     <ScreenView
@@ -58,9 +70,15 @@ export default function TestimoniesScreen() {
       {circle.testimonies.map((t) => {
         const author = circle.members.find((m) => m.id === t.memberId);
         const name = t.memberId === ME ? me.name : (author?.name ?? "Someone");
-        const said = amens.includes(`${circle.id}:${t.id}`);
+        const said = !!t.saidAmen;
+        const canRemove = t.memberId === ME || manager;
         return (
-          <View key={t.id} className="gap-sm rounded-md bg-bg-card p-4">
+          <Pressable
+            key={t.id}
+            onLongPress={canRemove ? () => confirmRemove(t) : undefined}
+            accessibilityHint={canRemove ? "Long press to remove" : undefined}
+            className="gap-sm rounded-md bg-bg-card p-4"
+          >
             <View className="flex-row items-center gap-sm">
               <MemberAvatar name={name} color={author?.color ?? "green"} />
               <View>
@@ -71,7 +89,8 @@ export default function TestimoniesScreen() {
             <Chip label={`Answered · ${t.answered}`} icon={<CheckCircleIcon size={12} color={green} />} />
             <Text className="font-sans text-[15px] leading-[22px] text-text-primary">{t.text}</Text>
             <Pressable
-              onPress={() => toggleAmen(circle.id, t.id)}
+              onPress={() => toggleAmen.mutate({ testimonyId: t.id, said }, { onError: failed })}
+              disabled={toggleAmen.isPending}
               accessibilityRole="button"
               accessibilityState={{ selected: said }}
               accessibilityLabel={`Amen, ${t.amens}`}
@@ -86,9 +105,20 @@ export default function TestimoniesScreen() {
                 Amen · {t.amens}
               </Text>
             </Pressable>
-          </View>
+          </Pressable>
         );
       })}
+
+      {circle.testimoniesNextCursor ? (
+        <Text
+          onPress={older.isPending ? undefined : () => older.mutate(undefined, { onError: failed })}
+          accessibilityRole="button"
+          suppressHighlighting
+          className="text-center font-sans-semibold text-[13px] text-brand-green"
+        >
+          {older.isPending ? "Loading…" : "Show older testimonies"}
+        </Text>
+      ) : null}
     </ScreenView>
   );
 }

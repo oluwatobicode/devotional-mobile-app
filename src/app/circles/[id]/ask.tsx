@@ -1,12 +1,14 @@
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useAskForPrayer } from "@/hooks/circles/useCircleWall";
+import { apiMessage } from "@/lib/apiMessage";
+import { useCircle } from "@/stores/circles";
 
 const MAX_LENGTH = 200;
 
@@ -14,7 +16,7 @@ const MAX_LENGTH = 200;
 export default function AskForPrayerSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const askForPrayer = useCircles((s) => s.askForPrayer);
+  const askForPrayer = useAskForPrayer();
   const [text, setText] = useState("");
 
   if (!circle) return null;
@@ -24,9 +26,16 @@ export default function AskForPrayerSheet() {
   // post the request
   const post = () => {
     if (!ready) return;
-    askForPrayer(circle.id, text);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    askForPrayer.mutate(
+      { circleIds: [circle.id], text: text.trim() },
+      {
+        onSuccess: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          router.back();
+        },
+        onError: (error) => Alert.alert("Couldn't post it", apiMessage(error)),
+      },
+    );
   };
 
   return (
@@ -45,7 +54,7 @@ export default function AskForPrayerSheet() {
         maxLength={MAX_LENGTH}
         autoFocus
       />
-      <Button label="Post" onPress={post} disabled={!ready} />
+      <Button label="Post" onPress={post} disabled={!ready} loading={askForPrayer.isPending} />
       <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
     </SheetView>
   );

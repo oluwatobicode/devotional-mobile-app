@@ -1,20 +1,24 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { CenterHeader } from "@/components/CenterHeader";
 import { ChallengePicker } from "@/components/circles/ChallengePicker";
 import { CircleMissing } from "@/components/circles/CircleMissing";
 import { ScreenView } from "@/components/Screen";
+import { useChallenges } from "@/hooks/catalog/useCatalog";
+import { useUpdateCircle } from "@/hooks/circles/useCircles";
+import { apiMessage } from "@/lib/apiMessage";
 import { findChallenge, startChallenge } from "@/lib/circles";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useCircle } from "@/stores/circles";
 
 // change challenge page
 export default function ChangeChallengeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const setChallenge = useCircles((s) => s.setChallenge);
+  const challenges = useChallenges();
+  const update = useUpdateCircle(id);
   const [picked, setPicked] = useState<string | null>(circle?.challenge?.id ?? null);
   const [minutes, setMinutes] = useState(circle?.challenge?.minutes ?? 30);
 
@@ -22,18 +26,18 @@ export default function ChangeChallengeScreen() {
 
   // save the challenge
   const save = () => {
-    const template = picked ? findChallenge(picked) : undefined;
-    if (template && circle.challenge?.id === template.id) {
-      const restarted = startChallenge(template, minutes, circle.challenge.label);
-      setChallenge(circle.id, { ...restarted, startedOn: circle.challenge.startedOn });
-    } else {
-      setChallenge(circle.id, template ? startChallenge(template, minutes) : null);
-    }
-    router.back();
+    const template = picked ? findChallenge(picked, challenges) : undefined;
+    update.mutate(
+      { challenge: template ? startChallenge(template, minutes) : null },
+      {
+        onSuccess: () => router.back(),
+        onError: (error) => Alert.alert("Couldn't change it", apiMessage(error)),
+      },
+    );
   };
 
   return (
-    <ScreenView footer={<Button label="Save" onPress={save} />}>
+    <ScreenView footer={<Button label="Save" loading={update.isPending} onPress={save} />}>
       <CenterHeader title={circle.name} tone="soft" />
       <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">
         Change challenge

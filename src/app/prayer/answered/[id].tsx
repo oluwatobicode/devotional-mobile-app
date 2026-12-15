@@ -13,6 +13,7 @@ import { TextField } from "@/components/TextField";
 import { createdDate, daysBetween } from "@/components/prayer/helpers";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { type Circle, testimonyTitle } from "@/lib/circles";
+import { useAddTestimony, useMarkPointRequestsAnswered } from "@/hooks/circles/useCircleWall";
 import { useCircles } from "@/stores/circles";
 import { useInbox } from "@/stores/inbox";
 import { usePrayer } from "@/stores/prayer";
@@ -24,8 +25,8 @@ export default function PrayerAnsweredScreen() {
   const point = usePrayer((s) => s.points.find((p) => p.id === id));
   const markAnswered = usePrayer((s) => s.markAnswered);
   const circles = useCircles((s) => s.circles);
-  const addTestimony = useCircles((s) => s.addTestimony);
-  const markPointRequestsAnswered = useCircles((s) => s.markPointRequestsAnswered);
+  const addTestimony = useAddTestimony();
+  const markPointRequestsAnswered = useMarkPointRequestsAnswered();
   const prayer = useThemeColor("chip-orange-text");
   const purple = useThemeColor("chip-purple-text");
   const off = useThemeColor("border-default");
@@ -64,13 +65,13 @@ export default function PrayerAnsweredScreen() {
     }
     markAnswered(point.id, testimony);
     if (circle && share) {
-      addTestimony(
-        circle.id,
-        testimonyTitle(point.text),
-        testimony.trim() || "God answered this prayer. Thank you for praying with me!",
-        point.id,
-      );
-      markPointRequestsAnswered(point.id);
+      addTestimony.mutate({
+        circleId: circle.id,
+        answered: testimonyTitle(point.text),
+        text: testimony.trim() || "God answered this prayer. Thank you for praying with me!",
+        pointId: point.id,
+      });
+      markPointRequestsAnswered.mutate(point.id);
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();

@@ -1,25 +1,32 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useUpdateCircle } from "@/hooks/circles/useCircles";
+import { apiMessage } from "@/lib/apiMessage";
+import { useCircle } from "@/stores/circles";
 
 // rename circle page
 export default function RenameCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const renameCircle = useCircles((s) => s.renameCircle);
+  const update = useUpdateCircle(id);
   const [name, setName] = useState(circle?.name ?? "");
 
   if (!circle) return null;
 
   // save the new name
   const save = () => {
-    renameCircle(circle.id, name.trim());
-    router.back();
+    update.mutate(
+      { name: name.trim() },
+      {
+        onSuccess: () => router.back(),
+        onError: (error) => Alert.alert("Couldn't rename it", apiMessage(error)),
+      },
+    );
   };
 
   return (
@@ -36,7 +43,7 @@ export default function RenameCircleSheet() {
         returnKeyType="done"
         onSubmitEditing={() => name.trim() && save()}
       />
-      <Button label="Save" onPress={save} disabled={!name.trim()} />
+      <Button label="Save" onPress={save} disabled={!name.trim()} loading={update.isPending} />
       <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
     </SheetView>
   );

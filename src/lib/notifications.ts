@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { Platform } from "react-native";
 
+import { registerPushToken } from "@/api/push";
 import quietTimes from "@/data/quiet-times.json";
 import type { QuietTimeId } from "@/data/types";
 import { addDays } from "@/lib/dates";
@@ -80,6 +81,7 @@ export async function requestNotificationPermission() {
   if (current.granted) return true;
   if (!current.canAskAgain) return false;
   const answer = await Notifications.requestPermissionsAsync();
+  if (answer.granted) void registerPushToken();
   return answer.granted;
 }
 
@@ -206,9 +208,4 @@ export async function cancelAllNotifications() {
   } catch (error) {
     console.warn("Couldn't cancel notifications", error);
   }
-}
-
-// push token registration, not used yet
-export async function registerForPushNotifications(): Promise<string | null> {
-  return null;
 }

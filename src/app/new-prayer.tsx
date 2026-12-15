@@ -6,6 +6,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +30,9 @@ import { suggestVerse } from "@/lib/suggest-verse";
 import { useCircles } from "@/stores/circles";
 import { usePrayer } from "@/stores/prayer";
 import { TEXT_LIMITS } from "@/lib/limits";
+import { useAskForPrayer } from "@/hooks/circles/useCircleWall";
+import { apiMessage } from "@/lib/apiMessage";
+import { testimonyTitle } from "@/lib/circles";
 
 const FIND_DELAY = 700;
 
@@ -39,7 +43,7 @@ export default function AddPrayerPointScreen() {
   const insets = useSafeAreaInsets();
   const addPoint = usePrayer((s) => s.addPoint);
   const circles = useCircles((s) => s.circles);
-  const askForPrayer = useCircles((s) => s.askForPrayer);
+  const askForPrayer = useAskForPrayer();
   const ink = useThemeColor("text-primary");
   const secondary = useThemeColor("text-secondary");
   const green = useThemeColor("brand-green");
@@ -139,7 +143,12 @@ export default function AddPrayerPointScreen() {
       text,
       verse ? [{ ref: refName(verse), suggested: !accepted }] : [],
     );
-    for (const circleId of shareWith) askForPrayer(circleId, text, pointId);
+    if (shareWith.length > 0) {
+      askForPrayer.mutate(
+        { circleIds: shareWith, text: testimonyTitle(text.trim(), 200), pointId },
+        { onError: (error) => Alert.alert("Couldn't share with your circles", apiMessage(error)) },
+      );
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };

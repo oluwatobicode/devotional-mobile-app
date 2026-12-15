@@ -4,6 +4,7 @@ import type { QuietTimeId, TrackId } from "@/data/types";
 import type { HighlightColor } from "@/lib/bible";
 import type { PlanProgress } from "@/lib/plans";
 import { useBible } from "@/stores/bible";
+import { mergeServerItems, type ServerInboxItem, useInbox } from "@/stores/inbox";
 import { isMilestone, useMilestones } from "@/stores/milestones";
 import { type Change, changeKey, useOutbox } from "@/stores/outbox";
 import { newId, type PrayerPoint, type PrayerSession, usePrayer } from "@/stores/prayer";
@@ -373,12 +374,16 @@ function applyPreferences(x: Data) {
 export function applyPulled(changes: Change[], seen?: Set<string>) {
   const waiting = new Set(useOutbox.getState().entries.map((e) => e.key));
   const d = drafts();
+  const inbox: ServerInboxItem[] = [];
   for (const change of changes) {
     const key = changeKey(change);
     seen?.add(key);
-    if (!waiting.has(key)) applyOne(d, change);
+    if (waiting.has(key)) continue;
+    if (change.type === "inboxItem") inbox.push(change.data as ServerInboxItem);
+    else applyOne(d, change);
   }
   commit(d);
+  mergeServerItems(inbox);
 }
 
 // after a full pull, remove local rows the server no longer has
@@ -387,4 +392,5 @@ export function dropUnseen(seen: Set<string>) {
   const d = drafts();
   removeUnseen(d, seen, waiting);
   commit(d);
+  useInbox.setState((s) => ({ items: s.items.filter((n) => seen.has(`inboxItem:${n.id}`) || waiting.has(`inboxItem:${n.id}`)) }));
 }

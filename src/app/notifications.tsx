@@ -9,6 +9,7 @@ import { AllCaughtUp, NotificationsOff } from "@/components/notifications/InboxS
 import { NotificationRow } from "@/components/notifications/NotificationRow";
 import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
+import { useInboxFeed, useOlderInbox } from "@/hooks/inbox/useInboxFeed";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { relativeDay } from "@/lib/dates";
 import { type InboxItem, isRead, useInbox, useInboxItems, useUnreadCount } from "@/stores/inbox";
@@ -58,6 +59,8 @@ export default function NotificationsScreen() {
   const { permission, turnOn } = useNotificationPermission();
   const [skipOff, setSkipOff] = useState(false);
 
+  const feed = useInboxFeed();
+  const older = useOlderInbox();
   const items = useInboxItems();
   const unread = useUnreadCount();
   const readIds = useInbox((s) => s.readIds);
@@ -138,6 +141,14 @@ export default function NotificationsScreen() {
           {earlier.map(renderRow)}
         </>
       )}
+
+      {feed.hasOlder ? (
+        <View className="items-center">
+          <TextLink onPress={() => !older.isPending && older.mutate()}>
+            {older.isPending ? "Loading…" : "Show older"}
+          </TextLink>
+        </View>
+      ) : null}
     </ScreenView>
   );
 }

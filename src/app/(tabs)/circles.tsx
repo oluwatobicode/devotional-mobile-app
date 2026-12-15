@@ -12,16 +12,17 @@ import { SyncingIndicator } from "@/components/states/Sync";
 import { TabScreen } from "@/components/TabScreen";
 import { TextLink } from "@/components/TextLink";
 import { SectionLabel } from "@/components/you/SectionLabel";
+import { useCircleList } from "@/hooks/circles/useCircles";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { useCircles } from "@/stores/circles";
 
 // circles page
 export default function CirclesScreen() {
-  const circles = useCircles((s) => s.circles);
+  const { circles, isLoading } = useCircleList();
   const ready = useHydrated(useCircles);
 
-  if (!ready) return <CirclesSkeleton />;
+  if (!ready || isLoading) return <CirclesSkeleton />;
   if (circles.length === 0) return <EmptyCircles />;
 
   return (

@@ -1,6 +1,6 @@
-import data from "@/data/circles.json";
 import type { TrackId } from "@/data/types";
-import { addDays, dayKey, weekOf } from "./dates";
+import { useCatalog } from "@/stores/catalog";
+import { dayKey, weekOf } from "./dates";
 
 export type CircleType = "family" | "group" | "partner";
 export type Role = "doer" | "supporter";
@@ -34,6 +34,7 @@ export type Testimony = {
   answered: string;
   text: string;
   amens: number;
+  saidAmen?: boolean;
   pointId?: string;
 };
 
@@ -53,97 +54,75 @@ export type PartnerInfo = {
   streak: number;
   focus: string;
   todayTracks: string[];
-  stoodInGap?: { note: string };
+  stoodInGap?: { note: string; date: string };
 };
 
 export type CircleNotify = { finishes: boolean; nudges: boolean; evening: boolean };
+
+export type CircleGaps = { coveredToday: string[]; leftThisWeek: number };
 
 export type Circle = {
   id: string;
   name: string;
   type: CircleType;
-  inviteCode: string;
-  inviteExpiresOn: string;
+  inviteCode: string | null;
+  inviteExpiresOn: string | null;
   maxMembers: number;
   standInGapPerWeek: number;
   challenge: CircleChallenge | null;
   members: Member[];
   testimonies: Testimony[];
   requests: CircleRequest[];
-  partner?: PartnerInfo;
+  partner?: PartnerInfo | null;
   notify: CircleNotify;
+  nudgedToday: string[];
+  gaps: CircleGaps;
+  testimonyCount?: number;
+  testimoniesNextCursor?: string | null;
+  requestsNextCursor?: string | null;
 };
 
-export type SeedCircle = (typeof data.circles)[number] | (typeof data.joinable)[number];
-
-// build a circle from seed data
-export function fromSeed(seed: SeedCircle, today = new Date()): Circle {
-  const s = seed as SeedCircle & {
-    partner?: PartnerInfo;
-    challenge: { id: string; label: string; rule: string; minutes?: number; day: number; totalDays: number } | null;
-    testimonies: { id: string; memberId: string; daysAgo: number; answered: string; text: string; amens: number }[];
-    requests?: SeedRequest[];
-  };
-  return {
-    id: s.id,
-    name: s.name,
-    type: s.type as CircleType,
-    inviteCode: s.inviteCode,
-    inviteExpiresOn: dayKey(addDays(today, s.inviteDaysLeft)),
-    maxMembers: s.maxMembers,
-    standInGapPerWeek: s.standInGapPerWeek,
-    challenge: s.challenge
-      ? {
-          id: s.challenge.id,
-          label: s.challenge.label,
-          rule: s.challenge.rule,
-          minutes: s.challenge.minutes,
-          startedOn: dayKey(addDays(today, 1 - s.challenge.day)),
-          totalDays: s.challenge.totalDays,
-        }
-      : null,
-    members: s.members.map((m) => ({ ...m, color: m.color as AvatarColor, role: m.role as Role }) as Member),
-    testimonies: s.testimonies.map(({ daysAgo, ...t }) => ({
-      ...t,
-      date: addDays(today, -daysAgo).toISOString(),
-    })),
-    requests: (s.requests ?? []).map((r) => requestFromSeed(r, today)),
-    partner: s.partner,
-    notify: { finishes: true, nudges: true, evening: false },
-  };
-}
-
-type SeedRequest = {
+export type InvitePreview = {
   id: string;
-  memberId: string;
-  text: string;
-  daysAgo: number;
-  prayedCount: number;
-  answeredDaysAgo?: number;
+  code: string;
+  name: string;
+  type: CircleType;
+  memberCount: number;
+  maxMembers: number;
+  full: boolean;
+  isMember: boolean;
+  challenge: CircleChallenge | null;
+  owner: { name: string; color: AvatarColor } | null;
+  expiresOn: string;
 };
 
-// build a request from seed data
-function requestFromSeed({ daysAgo, answeredDaysAgo, ...r }: SeedRequest, today: Date): CircleRequest {
+// your user id as ME, anyone else as is
+const toMe = (id: string, myId: string) => (id === myId ? ME : id);
+
+// a testimony from the api, with your id as ME
+export function testimonyFromServer(t: Testimony, myId: string): Testimony {
+  return { ...t, memberId: toMe(t.memberId, myId) };
+}
+
+// a request from the api, with your id as ME
+export function requestFromServer(r: CircleRequest, myId: string): CircleRequest {
+  return { ...r, memberId: toMe(r.memberId, myId) };
+}
+
+// a circle from the api, with your id as ME
+export function fromServer(c: Circle, myId: string): Circle {
   return {
-    ...r,
-    createdAt: addDays(today, -daysAgo).toISOString(),
-    answeredAt: answeredDaysAgo === undefined ? undefined : addDays(today, -answeredDaysAgo).toISOString(),
+    ...c,
+    members: c.members.map((m) => ({ ...m, id: toMe(m.id, myId) })),
+    testimonies: (c.testimonies ?? []).map((t) => testimonyFromServer(t, myId)),
+    requests: (c.requests ?? []).map((r) => requestFromServer(r, myId)),
+    partner: c.partner ? { ...c.partner, partnerId: toMe(c.partner.partnerId, myId) } : c.partner,
+    nudgedToday: c.nudgedToday ?? [],
+    gaps: c.gaps ?? { coveredToday: [], leftThisWeek: c.standInGapPerWeek },
   };
-}
-
-// seed version of one circle
-export function seedCircle(id: string) {
-  const s = data.circles.find((c) => c.id === id);
-  return s ? fromSeed(s) : undefined;
-}
-
-// circles the user starts in
-export function seedCircles() {
-  return data.circles.map((c) => fromSeed(c));
 }
 
 export const CODE_PREFIX = "LAMBA-";
-const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 // normalize input to "LAMBA-XXXX"
 export function normalizeCode(input: string) {
@@ -157,26 +136,14 @@ export function isCompleteCode(code: string) {
   return code.length === CODE_PREFIX.length + 4;
 }
 
-// random invite code
-export function makeInviteCode() {
-  let body = "";
-  for (let i = 0; i < 4; i++) body += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)];
-  return CODE_PREFIX + body;
-}
-
 // invite link for a code
 export function inviteLink(code: string) {
   return `lamba.app/join/${code}`;
 }
 
-// find a circle by invite code
-export function findCircleByCode(code: string): Circle | undefined {
-  const seed = [...data.circles, ...data.joinable].find((c) => c.inviteCode === code);
-  return seed ? fromSeed(seed) : undefined;
-}
-
 // days until the invite expires
-export function inviteDaysLeft(circle: Circle, today = new Date()) {
+export function inviteDaysLeft(circle: Pick<Circle, "inviteExpiresOn">, today = new Date()) {
+  if (!circle.inviteExpiresOn) return 0;
   const days = Math.round((Date.parse(circle.inviteExpiresOn) - Date.parse(dayKey(today))) / 86_400_000);
   return Math.max(0, days);
 }
@@ -291,13 +258,20 @@ export function formatCount(n: number) {
   return n.toLocaleString("en-US");
 }
 
-export type ChallengeTemplate = (typeof data.challenges)[number] & { minutes?: number };
-
-export const CHALLENGES: ChallengeTemplate[] = data.challenges;
+export type ChallengeTemplate = {
+  id: string;
+  title: string;
+  kind: "prayer" | "reading";
+  days: number;
+  rule: string;
+  minutes?: number;
+  icon: string;
+  color: string;
+};
 
 // find a challenge template
-export function findChallenge(id: string) {
-  return CHALLENGES.find((c) => c.id === id);
+export function findChallenge(id: string, list: ChallengeTemplate[] = useCatalog.getState().challenges) {
+  return list.find((c) => c.id === id);
 }
 
 // challenge rule with minutes filled in

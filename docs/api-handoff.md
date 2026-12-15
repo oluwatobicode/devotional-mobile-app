@@ -1,8 +1,8 @@
-# Lamba API: handoff for the app (Phases 1 to 4)
+# Lamba API: handoff for the app (Phases 1 to 5)
 
 What the real backend (`lamba-mobile-app-backend`) does today, written for wiring `lamb-app` to it. Everything here was taken from the backend code (controllers, Zod DTOs, sync appliers, `src/common/constants/messages.config.ts`, guards, filters). Where this file and `docs/backend.md` disagree, this file wins.
 
-Covered: health, app status, sermons, email auth, Google / Apple sign-in, `/me`, change password, delete account, and sync of the user's progress (`/sync/push`, `/sync/pull`, section 7). Phase 4: reading plans (`GET /plans`, `GET /plans/mine`), challenges (`GET /challenges`), leaving a plan (`planProgress` delete), push tokens and setup (4.7, 4.7a), the inbox and push sender (4.8), circles, invites and members (4.9), boards, testimonies and requests (4.10), nudges and stand in the gap (4.11), and the 11 PM circle evening push.
+Covered: health, app status, sermons, email auth, Google / Apple sign-in, `/me`, change password, delete account, and sync of the user's progress (`/sync/push`, `/sync/pull`, section 7). Phase 4: reading plans (`GET /plans`, `GET /plans/mine`), challenges (`GET /challenges`), leaving a plan (`planProgress` delete), push tokens and setup (4.7, 4.7a), the inbox and push sender (4.8), circles, invites and members (4.9), boards, testimonies and requests (4.10), nudges and stand in the gap (4.11), and the 11 PM circle evening push. Phase 5 (the staff panel; its routes are for staff only, not the app): suspended accounts (`ACCOUNT_SUSPENDED`), reports (4.12), staff circle actions and "News from Lamba" campaigns (4.8).
 
 ---
 
@@ -37,6 +37,10 @@ The app started on a fake API and bundled JSON. These items are the gaps between
 - [x] **App status.** In `src/lib/app-status.ts`, `fetchAppStatus` should call `GET /v1/app-status?platform=<Platform.OS>` and read `data`. A `503 MAINTENANCE` from any other call should also switch `useAppStatus` to maintenance.
 - [x] **Sermons.** `src/lib/sermons.ts` should load `GET /v1/sermons` (with an ETag, section 2) instead of `@/data/sermons.json`. Add `publishedAt: string` to the `Sermon` type. `GET /v1/sermons/today?date=YYYY-MM-DD` (the phone's local day) can replace `todaysSermon()`. It uses the same daily cycle unless staff picked a sermon. Sync needs this too: `sermonProgress` and `sermonNote` for a sermon id the server doesn't have are refused with `UNKNOWN_SERMON`.
 
+### Suspended accounts (Phase 5, block 5.4)
+
+- [ ] **Handle `403 ACCOUNT_SUSPENDED`** (section 5) from sign-in (email, Google, Apple) and from refresh: Lamba staff suspended the account. Clear tokens, go to the sign-in screen and show the message there (not a toast); **don't** refresh or retry, and don't offer "Forgot password" as the fix. Right after a suspension, ordinary requests answer `401 SESSION_EXPIRED` (every session was ended), so the app refreshes as usual and the refresh then says `ACCOUNT_SUSPENDED` (section 3).
+
 ### Sync (Phase 3)
 
 Section 7 has the rules; these are the code changes.
@@ -65,99 +69,120 @@ Section 7 has the rules; these are the code changes.
 
 Section 4.6 has the endpoints; these are the code changes.
 
-- [ ] **Reading plans from the server.** `src/lib/plans.ts` loads `GET /v1/plans` (with an ETag, section 2) instead of `@/data/reading-plans.json`, caches the answer, and keeps the bundled file only as the first-launch offline fallback. `PLANS` and `getPlan` read the cached list. The shape is the app's `ReadingPlan`, unchanged.
-- [ ] **Keep plans the user is on.** A plan staff hide is left out of `GET /v1/plans`, but progress on it still syncs. When signed in, also load `GET /v1/plans/mine` (section 4.6: every plan the user is on, hidden ones included) after a pull brings `planProgress` for a plan that isn't in the cached list (a fresh install), and keep those plans in the cache so a hidden plan stays readable for people already on it.
-- [ ] **Challenges from the server.** `CHALLENGES` in `src/lib/circles.ts` loads `GET /v1/challenges` (with an ETag) instead of `challenges` in `@/data/circles.json`, cached, with the bundled list as the offline fallback. Same shape, same order.
+- [x] **Reading plans from the server.** `src/lib/plans.ts` loads `GET /v1/plans` (with an ETag, section 2) instead of `@/data/reading-plans.json`, caches the answer, and keeps the bundled file only as the first-launch offline fallback. `PLANS` and `getPlan` read the cached list. The shape is the app's `ReadingPlan`, unchanged.
+- [x] **Keep plans the user is on.** A plan staff hide is left out of `GET /v1/plans`, but progress on it still syncs. When signed in, also load `GET /v1/plans/mine` (section 4.6: every plan the user is on, hidden ones included) after a pull brings `planProgress` for a plan that isn't in the cached list (a fresh install), and keep those plans in the cache so a hidden plan stays readable for people already on it.
+- [x] **Challenges from the server.** `CHALLENGES` in `src/lib/circles.ts` loads `GET /v1/challenges` (with an ETag) instead of `challenges` in `@/data/circles.json`, cached, with the bundled list as the offline fallback. Same shape, same order.
 - [x] **`leave` in `src/stores/plans.ts` sends a delete:** queue `{ type: "planProgress", op: "delete", data: { planId, updatedAt: now } }`. If `leave` moved `activeId` to another plan, queue that plan's upsert with `active: true` too (7.5).
 - [x] **Apply a pulled `planProgress` delete:** remove `started[planId]`, and if `activeId` was that plan, move it as `leave` does (7.9: skip it while the outbox holds an unsent change for that plan).
 
 ### Push tokens and Idempotency-Key (Phase 4, blocks 4.0 and 4.2)
 
-- [ ] **Register the push token** (section 4.7; full setup steps in 4.7a). `registerForPushNotifications()` in `src/lib/notifications.ts` is a stub. After sign-in and on every app start, once notification permission is granted (`requestNotificationPermission()`), get the token with `Notifications.getExpoPushTokenAsync({ projectId })` and send `POST /v1/me/push-token { token, platform: Platform.OS }`. Also send it when permission is granted later (the Settings switches in `src/app/settings/` call `requestNotificationPermission()`), and from `Notifications.addPushTokenListener` when the token changes. Needs a development build and `extra.eas.projectId`.
-- [ ] **Remove it at sign-out.** In the sign-out flow (`src/app/settings/index.tsx`), call `DELETE /v1/me/push-token` (no body: the server removes this session's token) **before** `POST /v1/auth/sign-out`, while the access token still works. Sign-out also removes it on the server as a backstop, so ignore a failure. Account deletion removes every token; send nothing extra.
-- [ ] **Send `Idempotency-Key` on create actions** (section 2) once circles ship: create circle first (4.4), then nudge, stand in the gap, Amen, "I prayed for this", add request. Make one UUID per user action (e.g. `randomUUID()` from `expo-crypto`, which isn't installed yet; any 8–128 of `A–Z a–z 0–9 _ -` works), store it with the queued action, and **reuse the same key on every retry** of that action. A new tap is a new key.
-- [ ] **Handle the new codes** (section 5): `REQUEST_IN_PROGRESS` (retry after a moment with the same key), `IDEMPOTENCY_KEY_REUSED` (a bug: a key was reused for a different action; make a new key), `IDEMPOTENCY_KEY_INVALID` (a bug: header missing or malformed).
+- [x] **Register the push token** (section 4.7; full setup steps in 4.7a). `registerForPushNotifications()` in `src/lib/notifications.ts` is a stub. After sign-in and on every app start, once notification permission is granted (`requestNotificationPermission()`), get the token with `Notifications.getExpoPushTokenAsync({ projectId })` and send `POST /v1/me/push-token { token, platform: Platform.OS }`. Also send it when permission is granted later (the Settings switches in `src/app/settings/` call `requestNotificationPermission()`), and from `Notifications.addPushTokenListener` when the token changes. Needs a development build and `extra.eas.projectId`.
+- [x] **Remove it at sign-out.** In the sign-out flow (`src/app/settings/index.tsx`), call `DELETE /v1/me/push-token` (no body: the server removes this session's token) **before** `POST /v1/auth/sign-out`, while the access token still works. Sign-out also removes it on the server as a backstop, so ignore a failure. Account deletion removes every token; send nothing extra.
+- [x] **Send `Idempotency-Key` on create actions** (section 2) once circles ship: create circle first (4.4), then nudge, stand in the gap, Amen, "I prayed for this", add request. Make one UUID per user action (e.g. `randomUUID()` from `expo-crypto`, which isn't installed yet; any 8–128 of `A–Z a–z 0–9 _ -` works), store it with the queued action, and **reuse the same key on every retry** of that action. A new tap is a new key.
+- [x] **Handle the new codes** (section 5): `REQUEST_IN_PROGRESS` (retry after a moment with the same key), `IDEMPOTENCY_KEY_REUSED` (a bug: a key was reused for a different action; make a new key), `IDEMPOTENCY_KEY_INVALID` (a bug: header missing or malformed).
 
 ### Inbox and push (Phase 4, block 4.3)
 
 Section 4.8 has the endpoint; 7.5 the `inboxItem` sync. Every inbox item the app shows now exists on the server with a server id, so read and dismiss sync across phones.
 
-- [ ] **Remove the demo items.** Delete `src/data/notifications.json` and `NOTIFICATIONS` from `src/stores/inbox.ts`; `allIds`, `useInboxItems` and `useUnreadCount` use server items only.
-- [ ] **Keep server items in the store.** Add `items: InboxItem[]` (persisted) holding the server's items (section 4.8 shape: `createdAt` ISO instead of `minutesAgo`; work `minutesAgo` out on the phone as `fromLocal` does). Fill it from `GET /v1/me/inbox` (first launch, pull-to-refresh, "load older" with `nextCursor`) and from pulled `inboxItem` changes (7.5): a pulled item replaces the one with the same `id`; `readAt` / `dismissedAt` set means read / dismissed (replaces `readIds` / `dismissedIds` for that id).
-- [ ] **Read / dismiss sync.** `markRead`, `dismiss`, `markAllRead`, `clearAll` queue `{ type: "inboxItem", op: "upsert", data: { id, readAt | dismissedAt } }` for each server item (7.10). Only `srv-…` ids: anything else is refused with `UNKNOWN_INBOX_ITEM`.
-- [ ] **Milestone badges.** `claimMilestone` may keep adding its local item `milestone-<days>` so it shows at once offline, but the server makes the real one when the `milestone` change is pushed: id `srv-milestone-<days>-<userId>`, same title and body as `BADGES`. When a pulled item's id starts with `srv-milestone-<days>-`, drop the local `milestone-<days>` (carry its read state over by queueing an `inboxItem` read for the server id). Never sync the local id.
-- [ ] **Show a push's item at once.** A push carries `data.inboxItem` (the same shape, section 4.8): add it to `items` on receipt (`addNotificationReceivedListener`) and on tap, then pull. `data.url` is still the screen to open.
-- [ ] **Android channels.** Pushes use `channelId` `circles` (circle events) or `reminders` (new sermons); both exist in `CHANNELS`.
-- [ ] **"Circle activity" is off by default** (`notifications.circleActivity: false` on a new account): circle pushes are skipped until the user turns it on (the inbox still gets the items). Make sure the switch is easy to find once circles ship.
+- [x] **Remove the demo items.** Delete `src/data/notifications.json` and `NOTIFICATIONS` from `src/stores/inbox.ts`; `allIds`, `useInboxItems` and `useUnreadCount` use server items only.
+- [x] **Keep server items in the store.** Add `items: InboxItem[]` (persisted) holding the server's items (section 4.8 shape: `createdAt` ISO instead of `minutesAgo`; work `minutesAgo` out on the phone as `fromLocal` does). Fill it from `GET /v1/me/inbox` (first launch, pull-to-refresh, "load older" with `nextCursor`) and from pulled `inboxItem` changes (7.5): a pulled item replaces the one with the same `id`; `readAt` / `dismissedAt` set means read / dismissed (replaces `readIds` / `dismissedIds` for that id).
+- [x] **Read / dismiss sync.** `markRead`, `dismiss`, `markAllRead`, `clearAll` queue `{ type: "inboxItem", op: "upsert", data: { id, readAt | dismissedAt } }` for each server item (7.10). Only `srv-…` ids: anything else is refused with `UNKNOWN_INBOX_ITEM`.
+- [x] **Milestone badges.** `claimMilestone` may keep adding its local item `milestone-<days>` so it shows at once offline, but the server makes the real one when the `milestone` change is pushed: id `srv-milestone-<days>-<userId>`, same title and body as `BADGES`. When a pulled item's id starts with `srv-milestone-<days>-`, drop the local `milestone-<days>` (carry its read state over by queueing an `inboxItem` read for the server id). Never sync the local id.
+- [x] **Show a push's item at once.** A push carries `data.inboxItem` (the same shape, section 4.8): add it to `items` on receipt (`addNotificationReceivedListener`) and on tap, then pull. `data.url` is still the screen to open.
+- [x] **Android channels.** Pushes use `channelId` `circles` (circle events) or `reminders` (new sermons); both exist in `CHANNELS`.
+- [x] **"Circle activity" is off by default** (`notifications.circleActivity: false` on a new account): circle pushes are skipped until the user turns it on (the inbox still gets the items). Make sure the switch is easy to find once circles ship.
 
 ### Circle evening summary (Phase 4, block 4.9)
 
 The server sends the evening board push; the app only shows it.
 
-- [ ] **Change the switch label to 11 PM.** `circles/[id]/settings.tsx` says "Evening board summary · 9 PM"; make it "Evening board summary · 11 PM". The server sends it in the member's **23:00** hour (their `timezone`): end of day, after the app's own 20:00 "streak ends tonight" alert (Open question 14, decided).
-- [ ] **When it is not sent** (nothing for the app to do, but don't promise more in the UI): members already done or covered today, supporters, a circle where nobody is done yet today ("0 of N" is never sent), and a circle whose challenge is past its last day (start day + the challenge's days − 1, on the member's own calendar). A circle with no challenge keeps getting it.
-- [ ] **`evening` is off by default** for every member (4.9 in section 4.8's table): nothing arrives until the member turns it on for that circle (`PATCH /v1/circles/:id/me/notifications { evening: true }`). It also needs "Circle activity" on and a registered push token.
-- [ ] **It is push only.** No inbox item: the payload is `{ title: "3 of 5 done, your turn", body: "<circle> · There’s still time before midnight.", channelId: "circles", data: { url: "/circles/<id>" } }`, with **no `data.inboxItem`**, so don't expect one on receipt. On tap, open `data.url`.
+- [x] **Change the switch label to 11 PM.** `circles/[id]/settings.tsx` says "Evening board summary · 9 PM"; make it "Evening board summary · 11 PM". The server sends it in the member's **23:00** hour (their `timezone`): end of day, after the app's own 20:00 "streak ends tonight" alert (Open question 14, decided).
+- [x] **When it is not sent** (nothing for the app to do, but don't promise more in the UI): members already done or covered today, supporters, a circle where nobody is done yet today ("0 of N" is never sent), and a circle whose challenge is past its last day (start day + the challenge's days − 1, on the member's own calendar). A circle with no challenge keeps getting it.
+- [x] **`evening` is off by default** for every member (4.9 in section 4.8's table): nothing arrives until the member turns it on for that circle (`PATCH /v1/circles/:id/me/notifications { evening: true }`). It also needs "Circle activity" on and a registered push token.
+- [x] **It is push only.** No inbox item: the payload is `{ title: "3 of 5 done, your turn", body: "<circle> · There’s still time before midnight.", channelId: "circles", data: { url: "/circles/<id>" } }`, with **no `data.inboxItem`**, so don't expect one on receipt. On tap, open `data.url`.
 
 ### Nudges and stand in the gap (Phase 4, block 4.7)
 
 Section 4.11 has the endpoints. Both are server-first: call the route, then store the circle it returns.
 
-- [ ] **Read the state from the circle.** Every circle response now has `nudgedToday` (user ids you nudged in it today) and `gaps: { coveredToday, leftThisWeek }`. `useNudgedToday(circleId)` and `useGaps(circle)` read them from the circle; drop the local `nudges` and `gaps` lists. Ids are user ids: map yours to `ME` as for members.
-- [ ] **`nudge(id, memberId)`** sends `POST /v1/circles/:id/nudges { memberId }` with an `Idempotency-Key` and stores the returned circle. Offline: keep the button disabled (as now).
-- [ ] **Partner screen nudge** (`circles/[id]/partner.tsx`): also disable it when `partner.doneToday` (the board and member sheet already do): the server refuses a nudge to someone done or covered today (`MEMBER_ALREADY_DONE` / `MEMBER_ALREADY_COVERED`), and to supporters (`MEMBER_NOT_DOER`).
-- [ ] **Stand in the gap records the cover only after the prayer is finished.** `standInGap(id, memberId)` must not mark the member covered when the button is tapped. Remember `{ circleId, memberId }` as the pending cover and open `/prayer/session` as today. When that session ends with "Amen" (its `finishedAt` is set), push it through sync (`prayerSession`), then send `POST /v1/circles/:id/gaps { memberId, sessionId }` (the session's id) with an `Idempotency-Key`, and store the returned circle. A session that isn't finished, or never sent, covers nobody.
-- [ ] **Retry order:** `SESSION_NOT_FOUND` means the server hasn't got the session yet: push, then retry with the same key. `SESSION_NOT_TODAY` (the session is from before your midnight), `SESSION_ALREADY_USED`, `MEMBER_ALREADY_COVERED`, `MEMBER_ALREADY_DONE`, `GAP_LIMIT_REACHED`: show the message, drop the pending cover and refresh the circle.
-- [ ] **"Stood in the gap" banner** (`PartnerChallengeView`, `circles/[id]/gap.tsx`): `partner.stoodInGap` is `{ note: "", date: "YYYY-MM-DD" }` when your partner covered you today or yesterday (your calendar). The server keeps no note: hide the note card when `note` is `""`. Key "thanked" by `circleId + date` (`gapThanked`), not by circle, or the banner never shows again after the first thank-you. `thankPartner` stays local.
-- [ ] **Copy:** `gap.tsx` says "You missed yesterday, so … prayed for you." A cover is for the member's **today** (it is made while they are "Not yet"), so the push now says "Tobi prayed for you today. Your shared streak is safe." Change the screen's text to match (it may also be yesterday's: "Tobi prayed for you, so your shared streak is safe." works for both).
-- [ ] **Handle the new codes** (section 5): `NOT_FOR_YOURSELF`, `MEMBER_NOT_DOER`, `MEMBER_ALREADY_DONE`, `MEMBER_ALREADY_COVERED`, `NUDGE_ALREADY_SENT`, `SESSION_NOT_FOUND`, `SESSION_NOT_FINISHED`, `SESSION_NOT_TODAY`, `SESSION_ALREADY_USED`, `GAP_LIMIT_REACHED`.
+- [x] **Read the state from the circle.** Every circle response now has `nudgedToday` (user ids you nudged in it today) and `gaps: { coveredToday, leftThisWeek }`. `useNudgedToday(circleId)` and `useGaps(circle)` read them from the circle; drop the local `nudges` and `gaps` lists. Ids are user ids: map yours to `ME` as for members.
+- [x] **`nudge(id, memberId)`** sends `POST /v1/circles/:id/nudges { memberId }` with an `Idempotency-Key` and stores the returned circle. Offline: keep the button disabled (as now).
+- [x] **Partner screen nudge** (`circles/[id]/partner.tsx`): also disable it when `partner.doneToday` (the board and member sheet already do): the server refuses a nudge to someone done or covered today (`MEMBER_ALREADY_DONE` / `MEMBER_ALREADY_COVERED`), and to supporters (`MEMBER_NOT_DOER`).
+- [x] **Stand in the gap records the cover only after the prayer is finished.** `standInGap(id, memberId)` must not mark the member covered when the button is tapped. Remember `{ circleId, memberId }` as the pending cover and open `/prayer/session` as today. When that session ends with "Amen" (its `finishedAt` is set), push it through sync (`prayerSession`), then send `POST /v1/circles/:id/gaps { memberId, sessionId }` (the session's id) with an `Idempotency-Key`, and store the returned circle. A session that isn't finished, or never sent, covers nobody.
+- [x] **Retry order:** `SESSION_NOT_FOUND` means the server hasn't got the session yet: push, then retry with the same key. `SESSION_NOT_TODAY` (the session is from before your midnight), `SESSION_ALREADY_USED`, `MEMBER_ALREADY_COVERED`, `MEMBER_ALREADY_DONE`, `GAP_LIMIT_REACHED`: show the message, drop the pending cover and refresh the circle.
+- [x] **"Stood in the gap" banner** (`PartnerChallengeView`, `circles/[id]/gap.tsx`): `partner.stoodInGap` is `{ note: "", date: "YYYY-MM-DD" }` when your partner covered you today or yesterday (your calendar). The server keeps no note: hide the note card when `note` is `""`. Key "thanked" by `circleId + date` (`gapThanked`), not by circle, or the banner never shows again after the first thank-you. `thankPartner` stays local.
+- [x] **Copy:** `gap.tsx` says "You missed yesterday, so … prayed for you." A cover is for the member's **today** (it is made while they are "Not yet"), so the push now says "Tobi prayed for you today. Your shared streak is safe." Change the screen's text to match (it may also be yesterday's: "Tobi prayed for you, so your shared streak is safe." works for both).
+- [x] **Handle the new codes** (section 5): `NOT_FOR_YOURSELF`, `MEMBER_NOT_DOER`, `MEMBER_ALREADY_DONE`, `MEMBER_ALREADY_COVERED`, `NUDGE_ALREADY_SENT`, `SESSION_NOT_FOUND`, `SESSION_NOT_FINISHED`, `SESSION_NOT_TODAY`, `SESSION_ALREADY_USED`, `GAP_LIMIT_REACHED`.
 
 ### Circles (Phase 4, block 4.4)
 
 Section 4.9 has the endpoints. Boards are in (block 4.6), nudges and stand in the gap too (block 4.7, above); testimonies and requests are built (block 4.8, below) (invites and members are below, block 4.5).
 
-- [ ] **Load circles from the server.** `GET /v1/circles` fills `circles` in `src/stores/circles.ts` (and `GET /v1/circles/:id` refreshes one). Map the member whose `id` is your `AppUser.id` to `ME`. The local `nudges` and `gaps` go (block 4.7), `amens` too (4.8); `gapThanked` stays local.
-- [ ] **Create on the server.** `createCircle` sends `POST /v1/circles { name, type, challenge }` with an `Idempotency-Key` (one per tap, reused on retry) and stores the `Circle` it returns, instead of making `c-<time>` locally. It becomes async: the `circles/new/challenge.tsx` screen navigates with the server's `id`.
-- [ ] **Rename / change the challenge:** `renameCircle` and `setChallenge` send `PATCH /v1/circles/:id` and store the returned circle. Show them only when `canManage`.
-- [ ] **Delete:** `deleteCircle` sends `DELETE /v1/circles/:id` (only when `isOwner`), then drops it locally.
-- [ ] **Per-circle switches:** `setNotify(id, key, value)` sends `PATCH /v1/circles/:id/me/notifications { [key]: value }` and stores the returned `notify`.
-- [ ] **Boards (block 4.6):** read `doneToday` / `detail` for other members and `partner.streak` / `todayTracks` from the server (section 4.9) instead of the sample data; refetch `GET /v1/circles/:id` on focus and after your own push. Drop the seed `partner` and member `detail` values. Hide the partner focus card (`focus` is `""`).
-- [ ] **Empty states for what isn't served yet** (4.9): `partner: null` for family / group circles, empty `testimonies` / `requests` in the circle list (one circle's response has them, section 4.10). `inviteCode: null` means the code expired: hide sharing, and offer "New code" to owners and admins.
-- [ ] **Minutes are kept:** send the stepper's `minutes` in `challenge` (5–120); the circle comes back with them in `minutes` and `rule`.
-- [ ] **Handle the new codes** (section 5): `CIRCLE_NOT_FOUND`, `CIRCLE_OWNER_ONLY`, `CIRCLE_ADMIN_ONLY`, `UNKNOWN_CHALLENGE`, `CIRCLE_LIMIT_REACHED`.
+- [x] **Load circles from the server.** `GET /v1/circles` fills `circles` in `src/stores/circles.ts` (and `GET /v1/circles/:id` refreshes one). Map the member whose `id` is your `AppUser.id` to `ME`. The local `nudges` and `gaps` go (block 4.7), `amens` too (4.8); `gapThanked` stays local.
+- [x] **Create on the server.** `createCircle` sends `POST /v1/circles { name, type, challenge }` with an `Idempotency-Key` (one per tap, reused on retry) and stores the `Circle` it returns, instead of making `c-<time>` locally. It becomes async: the `circles/new/challenge.tsx` screen navigates with the server's `id`.
+- [x] **Rename / change the challenge:** `renameCircle` and `setChallenge` send `PATCH /v1/circles/:id` and store the returned circle. Show them only when `canManage`.
+- [x] **Delete:** `deleteCircle` sends `DELETE /v1/circles/:id` (only when `isOwner`), then drops it locally.
+- [x] **Per-circle switches:** `setNotify(id, key, value)` sends `PATCH /v1/circles/:id/me/notifications { [key]: value }` and stores the returned `notify`.
+- [x] **Boards (block 4.6):** read `doneToday` / `detail` for other members and `partner.streak` / `todayTracks` from the server (section 4.9) instead of the sample data; refetch `GET /v1/circles/:id` on focus and after your own push. Drop the seed `partner` and member `detail` values. Hide the partner focus card (`focus` is `""`).
+- [x] **Empty states for what isn't served yet** (4.9): `partner: null` for family / group circles, empty `testimonies` / `requests` in the circle list (one circle's response has them, section 4.10). `inviteCode: null` means the code expired: hide sharing, and offer "New code" to owners and admins.
+- [x] **Minutes are kept:** send the stepper's `minutes` in `challenge` (5–120); the circle comes back with them in `minutes` and `rule`.
+- [x] **Handle the new codes** (section 5): `CIRCLE_NOT_FOUND`, `CIRCLE_OWNER_ONLY`, `CIRCLE_ADMIN_ONLY`, `UNKNOWN_CHALLENGE`, `CIRCLE_LIMIT_REACHED`.
 
 ### Invites and members (Phase 4, block 4.5)
 
 Section 4.9 ("Invites" and "Members") has the endpoints.
 
-- [ ] **Codes come from the server.** Drop `makeInviteCode` in `createCircle`: the circle `POST /v1/circles` returns already has `inviteCode` and `inviteExpiresOn`. Every member sees the code (share and copy as today); `inviteDaysLeft` keeps working on `inviteExpiresOn`.
-- [ ] **New code:** add a "New code" action for owners and admins (`canManage`) on the invite or settings screen: `POST /v1/circles/:id/invite`, store the returned circle. The old code stops working at once.
-- [ ] **Join screen** (`circles/join/index.tsx`): replace `findCircleByCode` with `GET /v1/invites/:code` once `isCompleteCode(code)` (keep `normalizeCode`; any case works on the server). 404 `INVITE_INVALID` → the "That code didn't work" state. `isMember: true` → open `/circles/:id`. `full: true` → `circles/join/full`. Otherwise → `circles/join/accept`. Pass the preview along instead of looking the code up again in the bundled data. Debounce: look-ups are limited to 10 an hour per account.
-- [ ] **Accept screen** (`circles/join/accept.tsx`): the preview's `owner` (`name`, `color`) is the inviter, `challenge` and `memberCount` fill the card. `joinCircle(code, role)` sends `POST /v1/invites/:code/accept { role }` with an `Idempotency-Key` (one per tap, reused on retry), stores the returned circle (map your id to `ME`) and navigates to its `id`. 201 = joined, 200 = you were already in it. 409 `CIRCLE_FULL` → `circles/join/full`; 409 `CIRCLE_LIMIT_REACHED` → show the message; 404 `INVITE_INVALID` → back to the join screen's error state.
-- [ ] **Full screen** (`circles/join/full.tsx`): read `name`, `maxMembers` and `owner.name` from the preview.
-- [ ] **Roles:** `setRole(id, memberId, role)` sends `PATCH /v1/circles/:id/members/:memberId { role }` (`me` for yourself) and stores the returned circle. Anyone can change their own; owners and admins anyone's.
-- [ ] **Admins (new):** owners can make a member an admin or take it away: `PATCH …/members/:memberId { badge: "admin" | null }`. The app has no control for it yet; add one to the members screen for the owner (optional for launch).
-- [ ] **Remove:** `removeMember(id, memberId)` sends `DELETE /v1/circles/:id/members/:memberId` (204). Admins can't remove other admins: hide the trash icon on admins unless `isOwner`. Never shown on the owner (already the case).
-- [ ] **A removal renews the invite code (Phase 4 fix).** Removing someone also makes a new code at once (as "New code" does), so the person removed can't rejoin with the code they had. After a 204 from a remove, refetch `GET /v1/circles/:id` and show the new `inviteCode` / `inviteExpiresOn`; tell the remover the code changed (e.g. "We made a new invite code so they can't rejoin with the old one."). Other members get the new code on their next circle fetch; a share sheet still holding the old code will give `INVITE_INVALID`. Leaving on your own doesn't change the code.
-- [ ] **Leave:** `leaveCircle(id)` sends `DELETE /v1/circles/:id/members/me` (204), then drops it locally. The leave sheet's "Owner role passes to …" text matches the server (`nextOwner`: oldest admin, else oldest member). The last one out deletes the circle.
-- [ ] **Remove the bundled `joinable` circles** from `src/data/circles.json` (and `findCircleByCode`'s use of them).
-- [ ] **New inbox items** (section 4.8): "<circle> was closed", "Bisi joined <circle>", "You're no longer in <circle>", "You now look after <circle>". After one of these arrives, refresh `GET /v1/circles`.
-- [ ] **Handle the new codes** (section 5): `INVITE_INVALID`, `CIRCLE_FULL`, `MEMBER_NOT_FOUND`, `CIRCLE_OWNER_PROTECTED`.
+- [x] **Codes come from the server.** Drop `makeInviteCode` in `createCircle`: the circle `POST /v1/circles` returns already has `inviteCode` and `inviteExpiresOn`. Every member sees the code (share and copy as today); `inviteDaysLeft` keeps working on `inviteExpiresOn`.
+- [x] **New code:** add a "New code" action for owners and admins (`canManage`) on the invite or settings screen: `POST /v1/circles/:id/invite`, store the returned circle. The old code stops working at once.
+- [x] **Join screen** (`circles/join/index.tsx`): replace `findCircleByCode` with `GET /v1/invites/:code` once `isCompleteCode(code)` (keep `normalizeCode`; any case works on the server). 404 `INVITE_INVALID` → the "That code didn't work" state. `isMember: true` → open `/circles/:id`. `full: true` → `circles/join/full`. Otherwise → `circles/join/accept`. Pass the preview along instead of looking the code up again in the bundled data. Debounce: look-ups are limited to 10 an hour per account.
+- [x] **Accept screen** (`circles/join/accept.tsx`): the preview's `owner` (`name`, `color`) is the inviter, `challenge` and `memberCount` fill the card. `joinCircle(code, role)` sends `POST /v1/invites/:code/accept { role }` with an `Idempotency-Key` (one per tap, reused on retry), stores the returned circle (map your id to `ME`) and navigates to its `id`. 201 = joined, 200 = you were already in it. 409 `CIRCLE_FULL` → `circles/join/full`; 409 `CIRCLE_LIMIT_REACHED` → show the message; 404 `INVITE_INVALID` → back to the join screen's error state.
+- [x] **Full screen** (`circles/join/full.tsx`): read `name`, `maxMembers` and `owner.name` from the preview.
+- [x] **Roles:** `setRole(id, memberId, role)` sends `PATCH /v1/circles/:id/members/:memberId { role }` (`me` for yourself) and stores the returned circle. Anyone can change their own; owners and admins anyone's.
+- [x] **Admins (new):** owners can make a member an admin or take it away: `PATCH …/members/:memberId { badge: "admin" | null }`. The app has no control for it yet; add one to the members screen for the owner (optional for launch).
+- [x] **Remove:** `removeMember(id, memberId)` sends `DELETE /v1/circles/:id/members/:memberId` (204). Admins can't remove other admins: hide the trash icon on admins unless `isOwner`. Never shown on the owner (already the case).
+- [x] **A removal renews the invite code (Phase 4 fix).** Removing someone also makes a new code at once (as "New code" does), so the person removed can't rejoin with the code they had. After a 204 from a remove, refetch `GET /v1/circles/:id` and show the new `inviteCode` / `inviteExpiresOn`; tell the remover the code changed (e.g. "We made a new invite code so they can't rejoin with the old one."). Other members get the new code on their next circle fetch; a share sheet still holding the old code will give `INVITE_INVALID`. Leaving on your own doesn't change the code.
+- [x] **Leave:** `leaveCircle(id)` sends `DELETE /v1/circles/:id/members/me` (204), then drops it locally. The leave sheet's "Owner role passes to …" text matches the server (`nextOwner`: oldest admin, else oldest member). The last one out deletes the circle.
+- [x] **Remove the bundled `joinable` circles** from `src/data/circles.json` (and `findCircleByCode`'s use of them).
+- [x] **New inbox items** (section 4.8): "<circle> was closed", "Bisi joined <circle>", "You're no longer in <circle>", "You now look after <circle>". After one of these arrives, refresh `GET /v1/circles`.
+- [x] **Handle the new codes** (section 5): `INVITE_INVALID`, `CIRCLE_FULL`, `MEMBER_NOT_FOUND`, `CIRCLE_OWNER_PROTECTED`.
 
 ### Testimonies and requests (Phase 4, block 4.8)
 
 Section 4.10 has the endpoints. Every action is server-first: call the route, then store what it returns.
 
-- [ ] **Read them from the circle.** `GET /v1/circles/:id` fills `testimonies` and `requests` (the newest 20 of each). Map `memberId` equal to `AppUser.id` to `ME`. A `memberId` that isn't in `members` is someone who left: show "Someone" (as today). For older ones, page `GET /v1/circles/:id/testimonies` / `requests` with `testimoniesNextCursor` / `requestsNextCursor`.
-- [ ] **Wall label:** "N answered prayers" in `FamilyCircleView` reads `circle.testimonyCount`, not `testimonies.length` (the circle carries at most 20).
-- [ ] **`addTestimony(id, answered, text, pointId?)`** sends `POST /v1/circles/:id/testimonies { answered, text, pointId? }` with an `Idempotency-Key`. 201 = new, 200 = your testimony with that `pointId` was updated: replace it by `id`. Limits: `answered` 60 (already the sheet's and `testimonyTitle`'s), `text` 5000.
-- [ ] **Amen:** `toggleAmen` sends `POST …/testimonies/:testimonyId/amen` (with an `Idempotency-Key`) to say it, `DELETE …/amen` to take it back, and stores the returned testimony. Drop the local `amens` list: use each testimony's `saidAmen`.
-- [ ] **`askForPrayer(id, text, pointId?)`** sends `POST /v1/circles/:id/requests { text, pointId? }` with an `Idempotency-Key` and becomes async (returns the server's `id`). In `new-prayer.tsx`, one call per circle in `shareWith`.
-- [ ] **`prayForRequest`** sends `POST …/requests/:requestId/prayers` with an `Idempotency-Key`; store the returned request. `prayedToday` keeps working (`prayedByMe` is your last day). It never ticks Prayer.
-- [ ] **`markRequestAnswered`** sends `POST …/requests/:requestId/answer` (yours only). **`markPointRequestsAnswered(pointId)`** calls it for each of your requests with that `pointId` (the server returns `pointId` on your own requests only).
-- [ ] **`removeRequest`** sends `DELETE …/requests/:requestId`. Owners and admins may also remove other people's requests and testimonies (`DELETE …/testimonies/:testimonyId`): optional moderation UI.
-- [ ] **New inbox items** (section 4.8): "Bisi asked for prayer", "Mummy and 2 others prayed for your request", "God answered!". After one arrives, refresh `GET /v1/circles/:id`.
-- [ ] **Handle the new codes** (section 5): `TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `REQUEST_AUTHOR_ONLY`, `REMOVE_NOT_ALLOWED`.
+- [x] **Read them from the circle.** `GET /v1/circles/:id` fills `testimonies` and `requests` (the newest 20 of each). Map `memberId` equal to `AppUser.id` to `ME`. A `memberId` that isn't in `members` is someone who left: show "Someone" (as today). For older ones, page `GET /v1/circles/:id/testimonies` / `requests` with `testimoniesNextCursor` / `requestsNextCursor`.
+- [x] **Wall label:** "N answered prayers" in `FamilyCircleView` reads `circle.testimonyCount`, not `testimonies.length` (the circle carries at most 20).
+- [x] **`addTestimony(id, answered, text, pointId?)`** sends `POST /v1/circles/:id/testimonies { answered, text, pointId? }` with an `Idempotency-Key`. 201 = new, 200 = your testimony with that `pointId` was updated: replace it by `id`. Limits: `answered` 60 (already the sheet's and `testimonyTitle`'s), `text` 5000.
+- [x] **Amen:** `toggleAmen` sends `POST …/testimonies/:testimonyId/amen` (with an `Idempotency-Key`) to say it, `DELETE …/amen` to take it back, and stores the returned testimony. Drop the local `amens` list: use each testimony's `saidAmen`.
+- [x] **`askForPrayer(id, text, pointId?)`** sends `POST /v1/circles/:id/requests { text, pointId? }` with an `Idempotency-Key` and becomes async (returns the server's `id`). In `new-prayer.tsx`, one call per circle in `shareWith`.
+- [x] **`prayForRequest`** sends `POST …/requests/:requestId/prayers` with an `Idempotency-Key`; store the returned request. `prayedToday` keeps working (`prayedByMe` is your last day). It never ticks Prayer.
+- [x] **`markRequestAnswered`** sends `POST …/requests/:requestId/answer` (yours only). **`markPointRequestsAnswered(pointId)`** calls it for each of your requests with that `pointId` (the server returns `pointId` on your own requests only).
+- [x] **`removeRequest`** sends `DELETE …/requests/:requestId`. Owners and admins may also remove other people's requests and testimonies (`DELETE …/testimonies/:testimonyId`): optional moderation UI.
+- [x] **New inbox items** (section 4.8): "Bisi asked for prayer", "Mummy and 2 others prayed for your request", "God answered!". After one arrives, refresh `GET /v1/circles/:id`.
+- [x] **Handle the new codes** (section 5): `TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `REQUEST_AUTHOR_ONLY`, `REMOVE_NOT_ALLOWED`.
+
+### Reporting (Phase 5, block 5.5)
+
+Section 4.12 has the route. The app has no report UI yet; this is new work.
+
+- [ ] **Add "Report" actions** on another member's testimony and prayer request (a menu on the card), on a member's row in the circle, and in a circle's settings (not for its owner). Never on your own testimony, request or row (`400 CANNOT_REPORT_OWN`).
+- [ ] **A small sheet:** reason (spam, abuse, inappropriate, other) and an optional note (up to 500 characters; only Lamba staff read it). Send `POST /v1/reports` with an `Idempotency-Key`. `201` and `200` both mean "reported": show "Thanks, our team will take a look." A `200` means you'd already reported it.
+- [ ] **After reporting a testimony or request,** you may hide it locally for the reporter. When three people report it, the server hides it for everyone: it drops out of the lists and the circle (`testimonyCount` too), and Amen / pray / answer give `404 TESTIMONY_NOT_FOUND` / `REQUEST_NOT_FOUND` (already handled: drop it locally).
+- [ ] **Staff actions the app will see** (no new handling beyond refreshing circles after a circle inbox item): a removed member gets the existing "You're no longer in <circle>" item; a closed circle gives "<circle> was closed" (from the Lamba team) and then `404 CIRCLE_NOT_FOUND`; a handover gives the new owner "You now look after <circle>" and the old owner "<circle> has a new owner" (section 4.8). A suspended account: see "Suspended accounts" above.
+- Reporters aren't told what staff decided; "Thanks, our team will take a look" is the whole answer.
+- [ ] **Handle the new code** (section 5): `CANNOT_REPORT_OWN`. A `404` from this route (`TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `CIRCLE_NOT_FOUND`, `MEMBER_NOT_FOUND`) means it's gone or you can no longer see it: drop it locally.
+
+### News from Lamba: staff campaigns (Phase 5, block 5.6)
+
+Lamba staff can now send a message to everyone or to a group (e.g. people who haven't opened the app in two weeks) from the admin panel. It arrives through the existing inbox and push pipeline (section 4.8); there is one new switch.
+
+- [ ] **Add a "News from Lamba" switch** to `settings/notifications.tsx` (e.g. icon megaphone, "News from Lamba", "Occasional updates from the Lamba team"). Store it as `notifications.announcements` in `src/stores/settings.ts` (**default `true`**, the server's default too) and send it in the `preferences` sync change with the other switches (section 7.5); pull fills it in. Off means no campaign at all: no inbox item and no push. Until the switch ships, nobody can opt out, so please ship it with or before the first campaign.
+- [ ] **Read `notifications.announcements` from pulls** (`fromServer` in `src/lib/sync-data.ts`): keep it in the store and include it in every `preferences` push (the whole change wins, so leaving it out is fine, but sending it keeps phones in step).
+- [x] **The inbox item** (nothing new to handle): a normal server item, `{ id: "srv-…", title, body, href, createdAt, read }`, **no `icon`, `avatar` or `kind`**. Title (≤ 65 characters, one line) and body (≤ 240, may contain a new line) are written by Lamba staff. `href` is one of the app's own screens, never an outside link: `/`, `/notifications`, `/you`, `/circles`, `/circles/challenges`, `/circles/new`, `/circles/join`, `/library`, `/library/bible`, `/library/prayers`, `/library/sermons`, `/bible/plans`, `/bible/plans/<id>`, `/bible/<BOOK>/<chapter>`, `/sermons/<id>`, `/sermons/series/<id>`, `/new-prayer`, `/prayer/journal`, `/settings`, `/settings/notifications`, `/settings/reminder`, `/settings/tracks`, `/settings/badges`, `/settings/recap`, `/settings/year`. With no link it is `/` (Today). Please tell us if any of these screens can't be opened directly.
+- [x] **The push:** `{ title, body, channelId: "reminders", data: { url: href, inboxItem } }` for a push-and-inbox campaign (add `inboxItem` on receipt, as for every push), or `{ title, body, channelId: "reminders", data: { url: href } }` with **no `data.inboxItem`** for a push-only campaign (like the evening board). It uses the `reminders` Android channel because it exists on every phone; if you'd rather have its own channel (e.g. `news`, "News from Lamba"), add it to `CHANNELS` and tell us, and we'll switch.
+- A campaign may be **inbox only** (no push) or **push only** (no inbox item). People with the switch off, suspended accounts and phones without a push token (for push-only) get nothing. Nobody gets the same campaign twice.
 
 ---
 
@@ -247,6 +272,7 @@ If staff set their own text, that text replaces this message. The check runs bef
 2. Start **one** `POST /v1/auth/refresh { refreshToken }`, or join the refresh already running.
 3. On 200, save both new tokens, then retry the original call once.
 4. If the refresh itself returns `401 SESSION_EXPIRED`, the session is over: clear tokens and go to sign-in.
+   If it returns `403 ACCOUNT_SUSPENDED`, the account was suspended by Lamba staff: clear tokens, go to sign-in and show the message.
 5. If it returns 503 (`AUTH_UNAVAILABLE` or `MAINTENANCE`) or a network error, keep the tokens and try later.
 
 You can also refresh ahead of time, shortly before `expiresIn` runs out, through the same single-flight path.
@@ -264,6 +290,7 @@ You can also refresh ahead of time, shortly before `expiresIn` runs out, through
 | `UNAUTHORIZED` | No token, or a malformed or forged one | Refreshing won't help with a missing token. If you had a token, try one refresh. Otherwise go to sign-in. |
 | `ACCOUNT_NOT_FOUND` | The user no longer exists | Clear tokens, go to sign-in. |
 | `WRONG_CREDENTIALS`, `SOCIAL_SIGN_IN_FAILED` | Returned by the sign-in routes | Show the message. **Don't** refresh. |
+| `ACCOUNT_SUSPENDED` (403) | Lamba staff suspended the account (sign-in and refresh) | Clear tokens, show the message on the sign-in screen. **Don't** refresh or retry. |
 
 **Sign-out:** `POST /v1/auth/sign-out` ends only this session. Clear local tokens even if the call fails.
 
@@ -275,6 +302,9 @@ You can also refresh ahead of time, shortly before `expiresIn` runs out, through
 | Change password | All sessions except this one |
 | Delete account | All sessions |
 | Refresh-token replay | That one session |
+| Account suspended by Lamba staff | All sessions; refresh and every sign-in then answer `403 ACCOUNT_SUSPENDED` |
+| "Sign out everywhere" by Lamba staff (support) | All sessions (refresh answers `401 SESSION_EXPIRED`) |
+| Account deleted by Lamba staff | All sessions (as delete account) |
 
 ---
 
@@ -691,6 +721,10 @@ Block 4.3. Read and dismiss go through sync (`inboxItem`, 7.5); this route loads
 | Someone joined (to the owner) | "Bisi joined <circle>" / "Say hello and pray together today." | `/circles/:id` | Circle activity |
 | You were removed (inbox only) | "You're no longer in <circle>" / "You can join again if someone sends you a new code." | `/circles` | no push |
 | You're the owner now (the owner left or deleted their account) | "You now look after <circle>" / "The owner left, so the circle is yours now. …" | `/circles/:id` | Circle activity |
+| Circle closed by the Lamba team (to every member) | "<circle> was closed" / "The Lamba team closed this circle. Your own streak and history are safe." The circle is then `404 CIRCLE_NOT_FOUND`: drop it from the store | `/circles` | Circle activity |
+| You're the owner now, set by the Lamba team | "You now look after <circle>" / "The Lamba team made you the owner. You can invite people and change the challenge." | `/circles/:id` | Circle activity |
+| Your circle has a new owner, set by the Lamba team (to the old owner, who stays a member) | "<circle> has a new owner" / "The Lamba team made Bisi the owner. You're still in the circle." Refresh `GET /v1/circles/:id` (your badge is gone) | `/circles/:id` | Circle activity |
+| News from Lamba (staff campaign, 5.6) | Staff-written title / body, no icon or avatar; may be inbox only or push only (then no `data.inboxItem`) | an allow-listed app screen, `/` by default | News from Lamba (`notifications.announcements`) |
 
 The milestone badge and the circle membership items (4.5) work now; the other circle kinds arrive with their blocks (4.7–4.9). Switches are checked when the push is sent; the inbox gets the item either way. A push to a circle you've left is skipped.
 
@@ -947,6 +981,35 @@ Block 4.7. Members only: anyone else (and anyone who left) gets `404 CIRCLE_NOT_
 - A nudge is allowed in a circle with no challenge, as the app already allows.
 - A cover can't be undone; there is no route for it.
 
+### 4.12 Reports, need auth
+
+Block 5.5. Report a testimony, prayer request, circle or person you can see. Only Lamba staff see reports; nobody in the circle is told who reported.
+
+**`POST /v1/reports`** (`Idempotency-Key` required)
+
+```json
+{
+  "targetType": "testimony",
+  "targetId": "6f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+  "reason": "abuse",
+  "note": "This isn't a testimony, it's an advert."
+}
+```
+
+- `targetType`: `testimony`, `request`, `circle` or `user`. `targetId`: the testimony's, request's or circle's `id`, or the person's user id (`members[].id`).
+- `reason`: `spam`, `abuse`, `inappropriate` or `other` (default `other`). `note`: optional, up to 500 characters, trimmed. It is encrypted and only staff read it; it is never sent back.
+- **What you can report:** a testimony or request in a circle you're in, a circle you're in, a person who shares a circle with you. Anything else (another circle's item, one already removed or hidden, a circle you left) → `404` with the item's code: `TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `CIRCLE_NOT_FOUND` or `MEMBER_NOT_FOUND`.
+- **Not your own:** yourself, your own testimony or request, a circle you own → `400 CANNOT_REPORT_OWN`.
+- **Once:** one open report per person and item. Reporting again while yours is open → `200` with the same report (the new reason and note are ignored). A retry with the same `Idempotency-Key` replays the first answer.
+- `201`:
+
+```json
+{ "id": "0b6f…", "targetType": "testimony", "targetId": "6f1c…", "reason": "abuse", "status": "open", "createdAt": "2026-12-15T07:30:00.000Z" }
+```
+
+- **Three people** reporting the same testimony or request hide it for everyone until staff look (see section 4.10: it disappears from the lists and the circle). Circles and people are only flagged for staff; nothing is closed or suspended automatically.
+- 20 an hour per user (`429 RATE_LIMITED`).
+
 ---
 
 ## 5. Error codes
@@ -961,6 +1024,7 @@ Messages are copied from `messages.config.ts`. Where a message is built per requ
 | `UNAUTHORIZED` | 401 | Please sign in again. | Token missing or bad: go to sign-in (one refresh first if you had a token). |
 | `SESSION_EXPIRED` | 401 | Your session has ended. Please sign in again. | Single-flight refresh, then retry. If the refresh fails, sign out locally. |
 | `ACCOUNT_NOT_FOUND` | 401 | We couldn’t find your account. Please sign in again. | Clear tokens, go to sign-in. |
+| `ACCOUNT_SUSPENDED` | 403 | Your account has been suspended. Contact support if you think this is a mistake. | Lamba staff suspended the account. Returned by sign-in (email, Google, Apple) and refresh. Clear tokens, go to the sign-in screen and show the message there (not a toast that disappears); **don't retry or refresh**, and don't offer "Forgot password" as the fix. Signing in again works once staff lift the suspension. |
 | `WRONG_CREDENTIALS` | 401 | Wrong email or password | Show on the sign-in form. No refresh. |
 | `SOCIAL_SIGN_IN_FAILED` | 401 | We couldn’t confirm your Google sign-in. Please try again. ("Apple" on the Apple route) | Show it and let the user retry. No refresh. |
 | `FORBIDDEN` | 403 | You don’t have access to that. | Generic fallback; circle routes use their own codes. |
@@ -1020,6 +1084,7 @@ Messages are copied from `messages.config.ts`. Where a message is built per requ
 | `SESSION_NOT_TODAY` | 409 | Only a prayer time from today can stand in the gap. | Gaps: the session is from before your midnight; drop the pending cover. |
 | `SESSION_ALREADY_USED` | 409 | That prayer time already stood in the gap for someone. Pray again to cover someone else. | Gaps: drop the pending cover. |
 | `GAP_LIMIT_REACHED` | 409 | You’ve stood in the gap as often as this circle allows this week. Thank you for carrying them. | Gaps: show it; refresh the circle (`gaps.leftThisWeek` is 0). |
+| `CANNOT_REPORT_OWN` | 400 | You can’t report yourself or something you shared. | Reports (4.12): a bug; never offer "Report" on your own items, your own row or a circle you own. |
 | `RATE_LIMITED` | 429 | Too many tries. Please wait a moment and try again. | Wait for `Retry-After` seconds. For sync, don't show it: just wait. |
 | `TOO_MANY_ATTEMPTS` | 429 | Too many tries. Please wait N minute(s) and try again, or reset your password. (base: "Too many tries. Please wait a few minutes and try again.") | Show it and disable submit for a while. |
 | `MAINTENANCE` | 503 | Lamb is getting a trim. We’ll be back shortly. (or staff text) | Show the maintenance screen. Keep the tokens. |
@@ -1298,8 +1363,9 @@ Send `readAt`, `dismissedAt`, or both. Phones can't create items: the server mak
 - `wearing`: up to 3 ids (`^[a-z0-9-]{1,40}$`).
 - `prayerSettings.minutes`: 1 to 1440 (24 hours), the same limit as a prayer session.
 - `notifications.church?` and `personalWordOptIn?` exist on the server but not in the app; leave them out.
+- `notifications.announcements?` (block 5.6): "News from Lamba", staff campaigns. Default `true`. Add it to the app's settings (section 1, "News from Lamba") and send it with the other switches.
 - **New:** `updatedAt`, one stamp for all of these stores. Because the whole change wins or loses, **send every field each time**, not only the one that changed.
-- A new account's server defaults carry `updatedAt` = 1970, so the phone's first push always wins. Pull returns every field, including `notifications.church` and `personalWordOptIn`.
+- A new account's server defaults carry `updatedAt` = 1970, so the phone's first push always wins. Pull returns every field, including `notifications.church`, `notifications.announcements` and `personalWordOptIn`.
 
 **`prayerPoint`** (private: text is encrypted on the server): a prayer point (`prayer.points`). Per point, latest `updatedAt` wins the whole point, verses included; delete leaves a tombstone; on a tie the delete wins.
 

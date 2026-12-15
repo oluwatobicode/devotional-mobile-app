@@ -102,9 +102,15 @@ Figma file key `xrSL5AVYpzGAjBkom1xKK5` (Screens page `34:1233`), variable colle
 - Today shows the server's streak when nothing that changes it is still waiting, and runs the missed-day check only after the first sync (`useSync().ready`).
 - The streak cases in `lamba-mobile-app-backend/test/fixtures/streak-cases.json` pass against `src/lib/progress.ts` (45/45, 2026-12-15). Rerun them when streak rules change.
 
-**Still local only:** circles, inbox (Phase 4), plus the per-phone things that don't sync (recent lists, large text).
+**How Phase 4 works (built 2026-12-15, handoff sections 4.6 to 4.11):**
+- Reading plans and challenges come from `GET /plans`, `/plans/mine` and `/challenges` (ETag), saved in `useCatalog` (`src/stores/catalog.ts`); the bundled files are only the first-launch fallback. Screens read them with `usePlanList` / `usePlan` / `useChallenges`; after a sync, `loadMissingPlans()` fetches `/plans/mine` if the user is on a plan the phone doesn't know.
+- Circles live on the server. `useCircles` only keeps what the server last sent (for offline), plus `gapThanked` and `pendingCover`. `fromServer()` maps your user id to `ME`. Hooks: `src/hooks/circles/useCircles.ts` (circle, invites, members, nudges) and `useCircleWall.ts` (testimonies, requests). Open circles refetch after every sync.
+- Create actions send an `Idempotency-Key` through `useAction` (`src/hooks/useAction.ts`): one key per tap, reused on its automatic retries.
+- Stand in the gap: tapping it only saves `pendingCover`. "Amen" in the prayer session attaches the session id; after the session is pushed, `sendPendingCover()` in `src/api/circles.ts` sends `POST /circles/:id/gaps`.
+- Inbox items come from the server (sync pull, `GET /me/inbox`, and `data.inboxItem` on a push). Read/dismiss of `srv-` items queues an `inboxItem` change. Local `milestone-<days>` items are replaced by the server's.
+- Push token: `startPush()` in `src/api/push.ts` registers on launch, sign-in, permission grant and token change; sign-out sends `DELETE /me/push-token` first. Needs a dev build on a real phone plus FCM / APNs credentials (handoff 4.7a step 2).
 
-**Phase 4 (backend not built yet):** circles, push notifications, server inbox, reading plans from `GET /v1/plans` (bundled file stays only as an offline fallback). Don't build against guessed shapes.
+**Still local only:** the per-phone things that don't sync (recent lists, large text).
 
 ---
 

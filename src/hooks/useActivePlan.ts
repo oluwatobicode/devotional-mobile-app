@@ -1,4 +1,5 @@
-import { countDone, currentDay, getPlan } from "@/lib/plans";
+import { usePlan } from "@/hooks/catalog/useCatalog";
+import { countDone, currentDay } from "@/lib/plans";
 import { useBible } from "@/stores/bible";
 import { usePlans } from "@/stores/plans";
 
@@ -10,7 +11,7 @@ export function useActivePlan() {
   );
   const read = useBible((s) => s.read);
 
-  const plan = activeId ? getPlan(activeId) : undefined;
+  const plan = usePlan(activeId ?? undefined);
   if (!plan || !progress) return null;
 
   const day = currentDay(plan, progress, read);

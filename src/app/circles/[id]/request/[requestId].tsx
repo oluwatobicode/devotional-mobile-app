@@ -10,18 +10,20 @@ import { ActionRow } from "@/components/circles/ActionRow";
 import { AnsweredChip } from "@/components/circles/CircleRequests";
 import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
+import { useAddTestimony, useMarkRequestAnswered, useRemoveRequest } from "@/hooks/circles/useCircleWall";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage } from "@/lib/apiMessage";
 import { ME, testimonyTitle } from "@/lib/circles";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useCircle } from "@/stores/circles";
 import { usePrayer } from "@/stores/prayer";
 
 // my request page
 export default function MyRequestSheet() {
   const { id, requestId } = useLocalSearchParams<{ id: string; requestId: string }>();
   const circle = useCircle(id);
-  const markRequestAnswered = useCircles((s) => s.markRequestAnswered);
-  const removeRequest = useCircles((s) => s.removeRequest);
-  const addTestimony = useCircles((s) => s.addTestimony);
+  const markRequestAnswered = useMarkRequestAnswered(id);
+  const removeRequest = useRemoveRequest(id);
+  const addTestimony = useAddTestimony();
   const request = circle?.requests.find((r) => r.id === requestId);
   const point = usePrayer((s) => s.points.find((p) => p.id === request?.pointId));
 
@@ -48,10 +50,16 @@ export default function MyRequestSheet() {
 
   // save the answer
   const saveAnswer = () => {
-    markRequestAnswered(circle.id, request.id);
-    if (hasWall && testimony.trim()) addTestimony(circle.id, testimonyTitle(request.text), testimony.trim());
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    markRequestAnswered.mutate(request.id, {
+      onSuccess: () => {
+        if (hasWall && testimony.trim()) {
+          addTestimony.mutate({ circleId: circle.id, answered: testimonyTitle(request.text), text: testimony.trim() });
+        }
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.back();
+      },
+      onError: (error) => Alert.alert("Couldn't mark it answered", apiMessage(error)),
+    });
   };
 
   // confirm removing the request
@@ -61,10 +69,11 @@ export default function MyRequestSheet() {
       {
         text: "Remove",
         style: "destructive",
-        onPress: () => {
-          router.back();
-          removeRequest(circle.id, request.id);
-        },
+        onPress: () =>
+          removeRequest.mutate(request.id, {
+            onSuccess: () => router.back(),
+            onError: (error) => Alert.alert("Couldn't remove it", apiMessage(error)),
+          }),
       },
     ]);
 
@@ -95,7 +104,7 @@ export default function MyRequestSheet() {
               autoFocus
             />
           ) : null}
-          <Button label="Mark answered" onPress={saveAnswer} />
+          <Button label="Mark answered" onPress={saveAnswer} loading={markRequestAnswered.isPending} />
           <Button label="Back" variant="secondary" onPress={() => setAnswering(false)} />
         </>
       ) : (

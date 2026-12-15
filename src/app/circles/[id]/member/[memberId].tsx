@@ -4,24 +4,28 @@ import { CloseCircleIcon } from "@solar-icons/react-native/linear/close-circle";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { ActionRow } from "@/components/circles/ActionRow";
 import { Chip } from "@/components/circles/Chip";
 import { MemberAvatar } from "@/components/circles/MemberAvatar";
 import { SheetView } from "@/components/circles/SheetView";
+import { useNudge, useRemoveMember } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage } from "@/lib/apiMessage";
 import { canManage, isOwner } from "@/lib/circles";
+import { dayKey } from "@/lib/dates";
 import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
+import { newId } from "@/stores/prayer";
 
 // member actions page
 export default function MemberActionsSheet() {
   const { id, memberId } = useLocalSearchParams<{ id: string; memberId: string }>();
   const circle = useCircle(id);
-  const nudge = useCircles((s) => s.nudge);
-  const standInGap = useCircles((s) => s.standInGap);
-  const removeMember = useCircles((s) => s.removeMember);
+  const nudge = useNudge(id);
+  const setPendingCover = useCircles((s) => s.setPendingCover);
+  const removeMember = useRemoveMember(id);
   const nudged = useNudgedToday(id).includes(memberId);
   const { leftThisWeek, coveredToday } = useGaps(circle);
 
@@ -36,7 +40,8 @@ export default function MemberActionsSheet() {
   const covered = coveredToday.includes(member.id);
   const needsHelp = member.role === "doer" && !member.doneToday && !covered;
   const canCover = needsHelp && leftThisWeek > 0;
-  const canRemove = canManage(circle) && member.badge !== "owner";
+  const canRemove =
+    canManage(circle) && member.badge !== "owner" && (isOwner(circle) || member.badge !== "admin");
   const status = [
     member.role === "doer" ? "Doer" : "Supporter",
     member.role === "doer" ? (member.doneToday ? "done today" : covered ? "covered by you" : "not yet today") : null,
@@ -64,12 +69,16 @@ export default function MemberActionsSheet() {
         title={nudged ? "Nudged today" : "Nudge"}
         description="Send a gentle reminder. Max 1 a day."
         right={<AltArrowRightIcon size={18} color={secondary} />}
-        disabled={nudged || !needsHelp}
-        onPress={() => {
-          nudge(circle.id, member.id);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          router.back();
-        }}
+        disabled={nudged || !needsHelp || nudge.isPending}
+        onPress={() =>
+          nudge.mutate(member.id, {
+            onSuccess: () => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              router.back();
+            },
+            onError: (error) => Alert.alert("Couldn't nudge", apiMessage(error)),
+          })
+        }
       />
       <ActionRow
         icon={<HandHeartIcon size={20} color={orange} />}
@@ -79,7 +88,7 @@ export default function MemberActionsSheet() {
         right={<Chip label={`${leftThisWeek} left this week`} tone="orange" />}
         disabled={!canCover}
         onPress={() => {
-          standInGap(circle.id, member.id);
+          setPendingCover({ circleId: circle.id, memberId: member.id, day: dayKey(new Date()), key: newId() });
           router.back();
           router.push("/prayer/session");
         }}
@@ -98,10 +107,15 @@ export default function MemberActionsSheet() {
                 ? "Only you see this, because you own the circle."
                 : "Only you see this, because you're an admin."
             }
-            onPress={() => {
-              removeMember(circle.id, member.id);
-              router.back();
-            }}
+            onPress={() =>
+              removeMember.mutate(member.id, {
+                onSuccess: () => {
+                  router.back();
+                  Alert.alert("Removed", "We made a new invite code so they can't rejoin with the old one.");
+                },
+                onError: (error) => Alert.alert("Couldn't remove them", apiMessage(error)),
+              })
+            }
           />
         </>
       ) : null}

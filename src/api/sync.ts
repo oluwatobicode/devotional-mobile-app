@@ -3,7 +3,9 @@ import { addNetworkStateListener } from "expo-network";
 import { AppState } from "react-native";
 
 import { api, axiosInstance } from "@/api/axiosinstance";
-import { onApiError } from "@/api/queryClient";
+import { loadMissingPlans } from "@/api/catalog";
+import { sendPendingCover } from "@/api/circles";
+import { onApiError, queryClient } from "@/api/queryClient";
 import { getTokens } from "@/api/tokens";
 import { apiErrorCode, apiStatus, isApiError } from "@/lib/apiMessage";
 import { useAppStatus } from "@/lib/app-status";
@@ -263,6 +265,13 @@ function wakeForWaiting() {
   if (due.length > 0) retryLater(Math.min(...due) - now + 200);
 }
 
+// follow-ups once this phone's changes are on the server
+async function afterSync() {
+  await sendPendingCover();
+  void loadMissingPlans();
+  void queryClient.invalidateQueries({ queryKey: ["circles"] });
+}
+
 // one sync: claim, upload, push, pull
 async function runOnce() {
   try {
@@ -280,6 +289,7 @@ async function runOnce() {
     backoffMs = 2000;
     useSync.setState({ syncing: false, lastSyncedAt: Date.now() });
     wakeForWaiting();
+    void afterSync();
   } catch (error) {
     onFailure(error);
   } finally {

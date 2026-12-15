@@ -9,6 +9,7 @@ import { type Circle, inviteLink } from "@/lib/circles";
 
 // shares the circle invite link
 export function shareInvite(circle: Circle) {
+  if (!circle.inviteCode) return;
   Share.share({
     message: `Join "${circle.name}" on Lamba. Use code ${circle.inviteCode} or tap ${inviteLink(circle.inviteCode)}`,
   });
@@ -24,15 +25,17 @@ export function CircleTopBar({ circle, title }: { circle: Circle; title: string 
       tone="soft"
       right={
         <View className="flex-row items-center gap-md">
-          <Pressable
-            onPress={() => shareInvite(circle)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Share invite link"
-            className="active:opacity-60"
-          >
-            <ShareIcon size={22} color={ink} />
-          </Pressable>
+          {circle.inviteCode ? (
+            <Pressable
+              onPress={() => shareInvite(circle)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Share invite link"
+              className="active:opacity-60"
+            >
+              <ShareIcon size={22} color={ink} />
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => router.push(`/circles/${circle.id}/settings`)}
             hitSlop={10}

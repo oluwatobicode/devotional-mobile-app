@@ -21,6 +21,7 @@ import { Platform, useColorScheme } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { endLocalSession, queryClient } from "@/api/queryClient";
+import { startPush } from "@/api/push";
 import { startSync } from "@/api/sync";
 import { clearTokens, getTokens } from "@/api/tokens";
 import { SplashOverlay } from "@/components/SplashOverlay";
@@ -34,6 +35,7 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 import { useAuth } from "@/stores/auth";
 import { useBible } from "@/stores/bible";
 import { useCircles } from "@/stores/circles";
+import { useCatalog } from "@/stores/catalog";
 import { useInbox } from "@/stores/inbox";
 import { useMilestones } from "@/stores/milestones";
 import { useOutbox } from "@/stores/outbox";
@@ -77,7 +79,10 @@ export default function RootLayout() {
   useEffect(() => {
     if ((fontsLoaded || fontError) && storesLoaded) {
       if (useAuth.getState().pendingDeletion) finishAccountDeletion();
-      void checkTokens().then(startSync);
+      void checkTokens().then(() => {
+        startSync();
+        startPush();
+      });
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError, storesLoaded]);
@@ -170,6 +175,7 @@ const persistedStores = [
   usePlans,
   useWardrobe,
   useSermonCatalog,
+  useCatalog,
   useOutbox,
 ];
 // check all stores are loaded

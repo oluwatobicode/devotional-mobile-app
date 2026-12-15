@@ -5,7 +5,7 @@ import { LetterIcon } from "@solar-icons/react-native/linear/letter";
 import { ShieldCheckIcon } from "@solar-icons/react-native/linear/shield-check";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Share, Text, View } from "react-native";
+import { Alert, Pressable, Share, Text, View } from "react-native";
 
 import { CenterHeader } from "@/components/CenterHeader";
 import { Chip } from "@/components/circles/Chip";
@@ -17,18 +17,23 @@ import { ScreenView } from "@/components/Screen";
 import { Avatar } from "@/components/you/Avatar";
 import { SectionLabel } from "@/components/you/SectionLabel";
 import today from "@/data/today.json";
+import { useCircleDetail, useNudge } from "@/hooks/circles/useCircles";
+import { usePrayForRequest } from "@/hooks/circles/useCircleWall";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage } from "@/lib/apiMessage";
 import { partnerOf, prayedTimes, prayedToday, sortRequests } from "@/lib/circles";
-import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
+import { dayKey } from "@/lib/dates";
+import { useCircles, useGaps, useNudgedToday } from "@/stores/circles";
+import { newId } from "@/stores/prayer";
 
 // prayer partner page
 export default function PrayerPartnerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const circle = useCircle(id);
+  const { circle } = useCircleDetail(id);
   const me = useMe();
-  const nudge = useCircles((s) => s.nudge);
-  const standInGap = useCircles((s) => s.standInGap);
-  const prayForRequest = useCircles((s) => s.prayForRequest);
+  const nudge = useNudge(id);
+  const setPendingCover = useCircles((s) => s.setPendingCover);
+  const prayForRequest = usePrayForRequest(id);
   const nudgedToday = useNudgedToday(id);
   const { leftThisWeek, coveredToday } = useGaps(circle);
 
@@ -42,7 +47,7 @@ export default function PrayerPartnerScreen() {
 
   const info = circle.partner;
   const partnerRequests = sortRequests(circle.requests.filter((r) => r.memberId === partner.id));
-  const nudged = nudgedToday.includes(partner.id);
+  const nudged = nudgedToday.includes(partner.id) || partner.doneToday;
   const covered = coveredToday.includes(partner.id);
   const canCover = !partner.doneToday && !covered && leftThisWeek > 0;
 
@@ -81,11 +86,13 @@ export default function PrayerPartnerScreen() {
         </View>
         <View className="flex-row gap-sm">
           <Pressable
-            onPress={() => {
-              nudge(circle.id, partner.id);
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            }}
-            disabled={nudged}
+            onPress={() =>
+              nudge.mutate(partner.id, {
+                onSuccess: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+                onError: (error) => Alert.alert("Couldn't nudge", apiMessage(error)),
+              })
+            }
+            disabled={nudged || nudge.isPending}
             accessibilityRole="button"
             className={`h-12 flex-1 flex-row items-center justify-center gap-xs rounded-full bg-tint-prayer ${
               nudged ? "opacity-60" : "active:opacity-70"
@@ -93,7 +100,7 @@ export default function PrayerPartnerScreen() {
           >
             <BellIcon size={18} color={ink} />
             <Text className="font-sans-semibold text-label-m text-text-primary">
-              {nudged ? "Nudged today" : `Nudge ${partner.name}`}
+              {partner.doneToday ? `${partner.name} is done today` : nudged ? "Nudged today" : `Nudge ${partner.name}`}
             </Text>
           </Pressable>
           <Pressable
@@ -109,7 +116,7 @@ export default function PrayerPartnerScreen() {
 
       <Pressable
         onPress={() => {
-          standInGap(circle.id, partner.id);
+          setPendingCover({ circleId: circle.id, memberId: partner.id, day: dayKey(new Date()), key: newId() });
           router.push("/prayer/session");
         }}
         disabled={!canCover}
@@ -152,8 +159,10 @@ export default function PrayerPartnerScreen() {
               <Lamb pose="happy" height={44} decorative />
             ) : (
               <Pressable
-                onPress={() => prayForRequest(circle.id, r.id)}
-                disabled={done}
+                onPress={() =>
+                  prayForRequest.mutate(r.id, { onError: (error) => Alert.alert("Couldn't save that", apiMessage(error)) })
+                }
+                disabled={done || prayForRequest.isPending}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: done }}
                 accessibilityLabel={done ? `You prayed for ${r.text} today` : `Pray for ${r.text}`}

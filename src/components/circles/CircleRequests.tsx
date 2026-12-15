@@ -5,13 +5,14 @@ import { ChatRoundPlusIcon } from "@solar-icons/react-native/linear/chat-round-p
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/you/Avatar";
+import { useOlderRequests, usePrayForRequest } from "@/hooks/circles/useCircleWall";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { apiMessage } from "@/lib/apiMessage";
 import { type Circle, type CircleRequest, ME, prayedTimes, prayedToday, sortRequests } from "@/lib/circles";
 import { relativeDay } from "@/lib/dates";
-import { useCircles } from "@/stores/circles";
 import { Chip } from "./Chip";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
@@ -20,6 +21,7 @@ import { useMe } from "./useMe";
 export function CircleRequests({ circle }: { circle: Circle }) {
   const onDark = useThemeColor("text-on-dark");
   const requests = sortRequests(circle.requests);
+  const older = useOlderRequests(circle.id);
 
   return (
     <>
@@ -52,13 +54,28 @@ export function CircleRequests({ circle }: { circle: Circle }) {
           <TheirRequestCard key={r.id} circle={circle} request={r} />
         ),
       )}
+
+      {circle.requestsNextCursor ? (
+        <Text
+          onPress={
+            older.isPending
+              ? undefined
+              : () => older.mutate(undefined, { onError: (e) => Alert.alert("Couldn't load more", apiMessage(e)) })
+          }
+          accessibilityRole="button"
+          suppressHighlighting
+          className="text-center font-sans-semibold text-[13px] text-brand-green"
+        >
+          {older.isPending ? "Loading…" : "Show older requests"}
+        </Text>
+      ) : null}
     </>
   );
 }
 
 // someone else's prayer request
 function TheirRequestCard({ circle, request }: { circle: Circle; request: CircleRequest }) {
-  const prayForRequest = useCircles((s) => s.prayForRequest);
+  const prayForRequest = usePrayForRequest(circle.id);
   const purple = useThemeColor("chip-purple-text");
   const ink = useThemeColor("text-primary");
   const green = useThemeColor("brand-green");
@@ -79,11 +96,13 @@ function TheirRequestCard({ circle, request }: { circle: Circle; request: Circle
       <Text className="font-sans text-[16px] leading-[22px] text-text-primary">“{request.text}”</Text>
       {request.answeredAt ? null : (
         <Pressable
-          onPress={() => {
-            prayForRequest(circle.id, request.id);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          }}
-          disabled={done}
+          onPress={() =>
+            prayForRequest.mutate(request.id, {
+              onSuccess: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+              onError: (error) => Alert.alert("Couldn't save that", apiMessage(error)),
+            })
+          }
+          disabled={done || prayForRequest.isPending}
           accessibilityRole="button"
           accessibilityState={{ disabled: done }}
           accessibilityLabel={done ? `You prayed for ${name}'s request today` : `I prayed for ${name}'s request`}

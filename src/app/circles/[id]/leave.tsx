@@ -1,17 +1,19 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { SheetView } from "@/components/circles/SheetView";
 import { DangerButton } from "@/components/you/DangerButton";
+import { useLeaveCircle } from "@/hooks/circles/useCircles";
+import { apiMessage } from "@/lib/apiMessage";
 import { isOwner, nextOwner } from "@/lib/circles";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useCircle } from "@/stores/circles";
 
 // leave circle page
 export default function LeaveCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const leaveCircle = useCircles((s) => s.leaveCircle);
+  const leaveCircle = useLeaveCircle(id);
 
   if (!circle) return null;
 
@@ -22,8 +24,10 @@ export default function LeaveCircleSheet() {
 
   // leave the circle
   const leave = () => {
-    router.dismissTo("/circles");
-    leaveCircle(circle.id);
+    leaveCircle.mutate(undefined, {
+      onSuccess: () => router.dismissTo("/circles"),
+      onError: (error) => Alert.alert("Couldn't leave", apiMessage(error)),
+    });
   };
 
   return (
@@ -32,7 +36,7 @@ export default function LeaveCircleSheet() {
         Leave {circle.name}?
       </Text>
       <Text className="font-sans text-body-m text-text-secondary">{message}</Text>
-      <DangerButton label="Leave circle" onPress={leave} />
+      <DangerButton label="Leave circle" onPress={leave} loading={leaveCircle.isPending} />
       <Button label="Stay in circle" variant="secondary" onPress={() => router.back()} />
     </SheetView>
   );

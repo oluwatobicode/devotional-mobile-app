@@ -7,18 +7,18 @@ import { CenterHeader } from "@/components/CenterHeader";
 import { Chip } from "@/components/circles/Chip";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
+import { useInvitePreview } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { findCircleByCode, owner } from "@/lib/circles";
 
 // circle full page
 export default function CircleFullScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const circle = code ? findCircleByCode(code) : undefined;
+  const circle = useInvitePreview(code).data;
   const grey = useThemeColor("text-secondary");
 
   const name = circle?.name ?? "This circle";
   const max = circle?.maxMembers ?? 12;
-  const ownerName = circle ? (owner(circle)?.name ?? "the owner") : "the owner";
+  const ownerName = circle?.owner?.name ?? "the owner";
 
   return (
     <ScreenView

@@ -1,18 +1,20 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
 import { DangerButton } from "@/components/you/DangerButton";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useDeleteCircle } from "@/hooks/circles/useCircles";
+import { apiMessage } from "@/lib/apiMessage";
+import { useCircle } from "@/stores/circles";
 
 // delete circle page
 export default function DeleteCircleSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const deleteCircle = useCircles((s) => s.deleteCircle);
+  const deleteCircle = useDeleteCircle(id);
   const [typed, setTyped] = useState("");
 
   if (!circle) return null;
@@ -22,8 +24,10 @@ export default function DeleteCircleSheet() {
 
   // delete the circle
   const remove = () => {
-    router.dismissTo("/circles");
-    deleteCircle(circle.id);
+    deleteCircle.mutate(undefined, {
+      onSuccess: () => router.dismissTo("/circles"),
+      onError: (error) => Alert.alert("Couldn't delete it", apiMessage(error)),
+    });
   };
 
   return (
@@ -44,7 +48,7 @@ export default function DeleteCircleSheet() {
         autoCorrect={false}
         returnKeyType="done"
       />
-      <DangerButton label="Delete circle" onPress={remove} disabled={!matches} />
+      <DangerButton label="Delete circle" onPress={remove} disabled={!matches} loading={deleteCircle.isPending} />
       <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
     </SheetView>
   );

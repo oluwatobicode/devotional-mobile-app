@@ -29,7 +29,8 @@ import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { dayKey } from "@/lib/dates";
 import { formatClock, formatMinutes } from "@/lib/duration";
-import { usePrayer } from "@/stores/prayer";
+import { useCircles } from "@/stores/circles";
+import { newId, usePrayer } from "@/stores/prayer";
 import { TEXT_LIMITS } from "@/lib/limits";
 
 const ROUNDS = ["Worship", "Thanks", "Requests", "Listening"];
@@ -138,12 +139,17 @@ export default function PrayerSessionScreen() {
 
   // save the session and finish
   const amen = () => {
+    const sessionId = newId();
+    const today = dayKey(new Date());
     addSession({
-      date: dayKey(new Date()),
+      id: sessionId,
+      date: today,
       minutes: Math.max(1, Math.round(elapsed / 60)),
       points: points.length,
       note: note.trim(),
     });
+    const cover = useCircles.getState().pendingCover;
+    if (cover && !cover.sessionId && cover.day === today) useCircles.getState().setPendingCover({ ...cover, sessionId });
     const finishedDay = completeTask("prayer");
     if (finishedDay) router.replace("/full-day");
     else router.back();

@@ -110,11 +110,12 @@ src/
   components/                  Shared UI (Button, TextField, Lamb, TopBar…)
     bible/ circles/ milestone/ notifications/ prayer/ sermons/ today/ you/
     icons/
-  data/                        Bundled data: KJV, books, sections, sermons,
-                               circles, notifications, verses (still local; auth
-                               and account use the real API)
+  data/                        Bundled data: KJV, books, sections, verses, plus
+                               offline fallbacks for sermons, reading plans and
+                               challenges (the API is the source)
   api/                         axios instance, React Query client, saved tokens
-  hooks/                       React Query hooks per area (auth/, account/) +
+  hooks/                       React Query hooks per area (auth/, account/,
+                               circles/, inbox/, catalog/, sermons/) +
                                useThemeColor, useCompleteTask, useAskForReminders…
   lib/                         Helpers: bible, circles, dates, notifications,
                                sermons, verse-of-the-day…
@@ -267,6 +268,11 @@ server up to date:
 
 The first time an account signs in on a phone with history, that history is uploaded once.
 Full rules are in [docs/api-handoff.md](docs/api-handoff.md) (section 7).
+
+Circles, the inbox, reading plans and challenges come from the API (handoff sections 4.6
+to 4.11). The phone keeps the last copy so screens still show something offline. Push
+notifications need a development build on a real phone, plus FCM (Android) and APNs (iOS)
+credentials set up in EAS (handoff section 4.7a).
 
 ---
 

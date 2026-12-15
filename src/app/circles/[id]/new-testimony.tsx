@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { Button } from "@/components/Button";
 import { SheetView } from "@/components/circles/SheetView";
 import { TextField } from "@/components/TextField";
-import { useCircles } from "@/stores/circles";
+import { useAddTestimony } from "@/hooks/circles/useCircleWall";
+import { apiMessage } from "@/lib/apiMessage";
 
 // new testimony page
 export default function NewTestimonySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const addTestimony = useCircles((s) => s.addTestimony);
+  const addTestimony = useAddTestimony();
   const [answered, setAnswered] = useState("");
   const [text, setText] = useState("");
 
@@ -18,8 +19,13 @@ export default function NewTestimonySheet() {
 
   // share the testimony
   const share = () => {
-    addTestimony(id, answered.trim(), text.trim());
-    router.back();
+    addTestimony.mutate(
+      { circleId: id, answered: answered.trim(), text: text.trim() },
+      {
+        onSuccess: () => router.back(),
+        onError: (error) => Alert.alert("Couldn't share it", apiMessage(error)),
+      },
+    );
   };
 
   return (
@@ -43,7 +49,7 @@ export default function NewTestimonySheet() {
         multiline
         maxLength={400}
       />
-      <Button label="Share with circle" onPress={share} disabled={!ready} />
+      <Button label="Share with circle" onPress={share} disabled={!ready} loading={addTestimony.isPending} />
       <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
     </SheetView>
   );

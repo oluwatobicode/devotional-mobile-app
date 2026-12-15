@@ -9,7 +9,8 @@ import { TONE_STYLE } from "@/components/plans/PlanIcon";
 import { ScreenView } from "@/components/Screen";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { chapterHref } from "@/lib/bible";
-import { countDone, currentDay, dayChapters, dayMinutes, dayName, getPlan, isDayDone, type PlanDay, type ReadingPlan } from "@/lib/plans";
+import { usePlan } from "@/hooks/catalog/useCatalog";
+import { countDone, currentDay, dayChapters, dayMinutes, dayName, isDayDone, type PlanDay, type ReadingPlan } from "@/lib/plans";
 import { useBible } from "@/stores/bible";
 import { usePlans } from "@/stores/plans";
 
@@ -21,7 +22,7 @@ const openDay = (day: PlanDay) => router.push(chapterHref(dayChapters(day)[0]));
 // plan detail page
 export default function PlanDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const plan = getPlan(id);
+  const plan = usePlan(id);
 
   if (!plan) {
     return (

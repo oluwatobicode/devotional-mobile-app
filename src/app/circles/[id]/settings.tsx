@@ -11,22 +11,25 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Alert, Pressable, Switch, Text, View } from "react-native";
 
 import { CenterHeader } from "@/components/CenterHeader";
 import { CircleMissing } from "@/components/circles/CircleMissing";
 import { ScreenView } from "@/components/Screen";
 import { LinkRow, RowGroup } from "@/components/you/LinkRow";
 import { SectionLabel } from "@/components/you/SectionLabel";
+import { useCircleNotify, useNewInviteCode } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { type CircleNotify, inviteDaysLeft, isOwner, roleCounts } from "@/lib/circles";
-import { useCircle, useCircles } from "@/stores/circles";
+import { apiMessage } from "@/lib/apiMessage";
+import { canManage, type CircleNotify, inviteDaysLeft, isOwner, roleCounts } from "@/lib/circles";
+import { useCircle } from "@/stores/circles";
 
 // circle settings page
 export default function CircleSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
-  const setNotify = useCircles((s) => s.setNotify);
+  const notify = useCircleNotify(id);
+  const newCode = useNewInviteCode(id);
   const [copied, setCopied] = useState(false);
   const ink = useThemeColor("text-primary");
   const green = useThemeColor("brand-green");
@@ -34,18 +37,29 @@ export default function CircleSettingsScreen() {
   if (!circle) return <CircleMissing />;
 
   const owner = isOwner(circle);
+  const manager = canManage(circle);
+  const code = circle.inviteCode;
   const { doers, supporters } = roleCounts(circle);
   const daysLeft = inviteDaysLeft(circle);
 
   // copy invite code
   const copyCode = async () => {
-    await Clipboard.setStringAsync(circle.inviteCode);
+    if (!code) return;
+    await Clipboard.setStringAsync(code);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
   };
 
   // toggle a notify setting
-  const toggle = (key: keyof CircleNotify) => (value: boolean) => setNotify(circle.id, key, value);
+  const toggle = (key: keyof CircleNotify) => (value: boolean) =>
+    notify.mutate({ key, value }, { onError: (error) => Alert.alert("Couldn't save that", apiMessage(error)) });
+
+  // make a new invite code
+  const renew = () =>
+    newCode.mutate(undefined, {
+      onSuccess: () => setCopied(false),
+      onError: (error) => Alert.alert("Couldn't make a new code", apiMessage(error)),
+    });
 
   return (
     <ScreenView>
@@ -61,7 +75,7 @@ export default function CircleSettingsScreen() {
             icon={PenNewSquareIcon}
             title="Name"
             description={circle.name}
-            onPress={owner ? () => router.push(`/circles/${circle.id}/rename`) : undefined}
+            onPress={manager ? () => router.push(`/circles/${circle.id}/rename`) : undefined}
             divider
           />
           <LinkRow
@@ -69,32 +83,45 @@ export default function CircleSettingsScreen() {
             title="Challenge"
             description={
               circle.challenge
-                ? `${circle.challenge.label} · ${circle.challenge.rule}${owner ? " · change" : ""}`
+                ? `${circle.challenge.label} · ${circle.challenge.rule}${manager ? " · change" : ""}`
                 : "No challenge yet"
             }
-            onPress={owner ? () => router.push(`/circles/${circle.id}/challenge`) : undefined}
+            onPress={manager ? () => router.push(`/circles/${circle.id}/challenge`) : undefined}
             divider
           />
           <LinkRow
             icon={KeyMinimalistic2Icon}
             title="Invite code"
             description={
-              copied
-                ? `${circle.inviteCode} · copied!`
-                : `${circle.inviteCode} · expires in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`
+              !code
+                ? "Expired"
+                : copied
+                  ? `${code} · copied!`
+                  : `${code} · expires in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`
             }
+            divider={manager}
             right={
-              <Pressable
-                onPress={copyCode}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Copy invite code"
-                className="active:opacity-60"
-              >
-                <CopyIcon size={20} color={copied ? green : ink} />
-              </Pressable>
+              code ? (
+                <Pressable
+                  onPress={copyCode}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Copy invite code"
+                  className="active:opacity-60"
+                >
+                  <CopyIcon size={20} color={copied ? green : ink} />
+                </Pressable>
+              ) : undefined
             }
           />
+          {manager ? (
+            <LinkRow
+              icon={KeyMinimalistic2Icon}
+              title={newCode.isPending ? "Making a new code…" : "New code"}
+              description="The old code stops working at once"
+              onPress={newCode.isPending ? undefined : renew}
+            />
+          ) : null}
         </RowGroup>
       </View>
 
@@ -117,7 +144,7 @@ export default function CircleSettingsScreen() {
         <RowGroup>
           <ToggleRow icon={BellIcon} title="When someone finishes" value={circle.notify.finishes} onChange={toggle("finishes")} divider />
           <ToggleRow icon={HandHeartIcon} title="Nudges and stand in the gap" value={circle.notify.nudges} onChange={toggle("nudges")} divider />
-          <ToggleRow icon={BellIcon} title="Evening board summary · 9 PM" value={circle.notify.evening} onChange={toggle("evening")} />
+          <ToggleRow icon={BellIcon} title="Evening board summary · 11 PM" value={circle.notify.evening} onChange={toggle("evening")} />
         </RowGroup>
       </View>
 

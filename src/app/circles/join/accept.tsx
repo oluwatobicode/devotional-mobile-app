@@ -5,7 +5,7 @@ import { LockIcon } from "@solar-icons/react-native/linear/lock";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { MemberAvatar } from "@/components/circles/MemberAvatar";
@@ -15,21 +15,30 @@ import { Lamb } from "@/components/Lamb";
 import { ModalHeader } from "@/components/ModalHeader";
 import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
+import { useAcceptInvite, useInvitePreview } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { challengeDay, findCircleByCode, owner, type Role } from "@/lib/circles";
-import { useCircles } from "@/stores/circles";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
+import { challengeDay, type Role } from "@/lib/circles";
 
 // accept invite page
 export default function AcceptInviteScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const joinCircle = useCircles((s) => s.joinCircle);
+  const preview = useInvitePreview(code);
+  const joinCircle = useAcceptInvite(code ?? "");
   const [role, setRole] = useState<Role>("doer");
   const ink = useThemeColor("text-on-accent");
   const green = useThemeColor("chip-green-text");
   const purple = useThemeColor("chip-purple-text");
 
-  const circle = code ? findCircleByCode(code) : undefined;
+  const circle = preview.data;
   if (!circle) {
+    if (preview.isLoading) {
+      return (
+        <ScreenView>
+          <ModalHeader title="Invitation" />
+        </ScreenView>
+      );
+    }
     return (
       <ScreenView footer={<Button label="Enter a code" onPress={() => router.replace("/circles/join")} />}>
         <ModalHeader title="Invitation" />
@@ -40,26 +49,35 @@ export default function AcceptInviteScreen() {
     );
   }
 
-  const inviter = owner(circle);
+  const inviter = circle.owner;
   const ch = circle.challenge;
-  const details = ch
-    ? [ch.rule, `Day ${challengeDay(ch)} of ${ch.totalDays}`, `${circle.members.length} members`].join(" · ")
-    : `${circle.members.length} members`;
+  const members = `${circle.memberCount} ${circle.memberCount === 1 ? "member" : "members"}`;
+  const details = ch ? [ch.rule, `Day ${challengeDay(ch)} of ${ch.totalDays}`, members].join(" · ") : members;
 
   // join the circle
-  const accept = () => {
-    const id = joinCircle(circle.inviteCode, role);
-    if (!id) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.dismissTo("/circles");
-    router.push(`/circles/${id}`);
-  };
+  const accept = () =>
+    joinCircle.mutate(role, {
+      onSuccess: (joined) => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.dismissTo("/circles");
+        router.push(`/circles/${joined.id}`);
+      },
+      onError: (error) => {
+        if (isApiError(error, "CIRCLE_FULL")) router.replace({ pathname: "/circles/join/full", params: { code } });
+        else if (isApiError(error, "INVITE_INVALID")) router.replace({ pathname: "/circles/join", params: { code } });
+        else Alert.alert("Couldn't join", apiMessage(error));
+      },
+    });
 
   return (
     <ScreenView
       footer={
         <>
-          <Button label={`Join as ${role === "doer" ? "Doer" : "Supporter"}`} onPress={accept} />
+          <Button
+            label={`Join as ${role === "doer" ? "Doer" : "Supporter"}`}
+            onPress={accept}
+            loading={joinCircle.isPending}
+          />
           <View className="items-center">
             <TextLink tone="ink" size={14} onPress={() => router.dismissTo("/circles")}>
               Not now

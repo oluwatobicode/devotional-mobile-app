@@ -1,6 +1,7 @@
 import { StopwatchIcon } from "@solar-icons/react-native/linear/stopwatch";
 import { Pressable, Text, View } from "react-native";
 
+import { useChallenges } from "@/hooks/catalog/useCatalog";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { findChallenge, ruleText } from "@/lib/circles";
 import { CHALLENGE_COLORS, CHALLENGE_ICONS } from "./challengeStyle";
@@ -17,14 +18,16 @@ type ChallengePickerProps = {
 
 // list of challenges to pick from
 export function ChallengePicker({ value, onChange, minutes, onMinutesChange }: ChallengePickerProps) {
-  const selected = value ? findChallenge(value) : undefined;
-  const ids = selected && !PICKER_IDS.includes(selected.id) ? [selected.id, ...PICKER_IDS] : PICKER_IDS;
+  const challenges = useChallenges();
+  const selected = value ? findChallenge(value, challenges) : undefined;
+  const picks = PICKER_IDS.filter((id) => findChallenge(id, challenges));
+  const ids = selected && !picks.includes(selected.id) ? [selected.id, ...picks] : picks;
 
   return (
     <View className="gap-sm">
       {ids.map((id) => {
-        const c = findChallenge(id)!;
-        const style = CHALLENGE_COLORS[c.color];
+        const c = findChallenge(id, challenges)!;
+        const style = CHALLENGE_COLORS[c.color] ?? CHALLENGE_COLORS.prayer;
         return (
           <OptionCard
             key={id}

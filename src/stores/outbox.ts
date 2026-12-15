@@ -16,7 +16,8 @@ export type ChangeType =
   | "planProgress"
   | "preferences"
   | "prayerPoint"
-  | "prayerSession";
+  | "prayerSession"
+  | "inboxItem";
 
 export type Change = {
   type: ChangeType;
@@ -84,6 +85,7 @@ export function changeKey({ type, data }: Change): string {
         return String(d.planId);
       case "prayerPoint":
       case "prayerSession":
+      case "inboxItem":
         return String(d.id);
     }
   })();

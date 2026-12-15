@@ -13,23 +13,25 @@ import { Lamb } from "@/components/Lamb";
 import { StreakPill } from "@/components/today/StreakPill";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { partnerOf } from "@/lib/circles";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useCircle, useCircles, useThanked } from "@/stores/circles";
 
 // stood in the gap page
 export default function StoodInTheGapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const circle = useCircle(id);
   const thankPartner = useCircles((s) => s.thankPartner);
+  const thanked = useThanked(circle);
   const insets = useSafeAreaInsets();
   const white = useThemeColor("text-on-dark");
   const purple = useThemeColor("chip-purple-text");
 
   const partner = circle ? partnerOf(circle) : undefined;
-  if (!circle || !partner || !circle.partner) return <CircleMissing />;
+  const cover = circle?.partner?.stoodInGap;
+  if (!circle || !partner || !circle.partner || !cover) return <CircleMissing />;
 
   // thank the partner
   const sayThanks = () => {
-    thankPartner(circle.id);
+    if (!thanked) thankPartner(circle.id, cover.date);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
@@ -53,17 +55,17 @@ export default function StoodInTheGapScreen() {
           {partner.name} stood in the gap for you!
         </Text>
         <Text className="text-center font-sans text-[15px] leading-[22px] text-alpha-white-85">
-          You missed yesterday, so {partner.name} prayed for you. Your shared streak is safe.
+          {partner.name} prayed for you, so your shared streak is safe.
         </Text>
         <StreakPill days={circle.partner.streak} size="l" format="streak" />
-        {circle.partner.stoodInGap ? (
+        {cover.note ? (
           <View className="w-full gap-xs rounded-md bg-bg-card p-md">
             <View className="flex-row items-center gap-xs">
               <ChatRoundLineIcon size={16} color={purple} />
               <Text className="font-sans-semibold text-[13px] text-chip-purple-text">{partner.name}&apos;s note</Text>
             </View>
             <Text className="font-sans text-[16px] leading-[23px] text-text-primary">
-              “{circle.partner.stoodInGap.note}”
+              “{cover.note}”
             </Text>
           </View>
         ) : null}

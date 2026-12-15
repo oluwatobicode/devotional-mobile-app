@@ -1,5 +1,5 @@
-import data from "@/data/reading-plans.json";
 import { chapterName, getBook, type Position, readingMinutes, type ReadByBook } from "@/lib/bible";
+import { useCatalog } from "@/stores/catalog";
 import type { colors } from "@/theme/colors";
 
 export type PlanDay = { book: string; from: number; to?: number; title: string };
@@ -26,10 +26,20 @@ export type ReadingPlan = {
 
 export type PlanProgress = { startedAt: string; done: number[]; updatedAt?: string };
 
-export const PLANS = data as ReadingPlan[];
+// served plans, then hidden ones the user is on
+export function mergePlans(plans: ReadingPlan[], myPlans: ReadingPlan[]) {
+  const ids = new Set(plans.map((p) => p.id));
+  return [...plans, ...myPlans.filter((p) => !ids.has(p.id))];
+}
+
+// every plan the phone knows right now
+export function allPlans() {
+  const { plans, myPlans } = useCatalog.getState();
+  return mergePlans(plans, myPlans);
+}
 
 // find a plan by id
-export const getPlan = (id: string) => PLANS.find((p) => p.id === id);
+export const getPlan = (id: string) => allPlans().find((p) => p.id === id);
 
 // chapters to read on a day
 export function dayChapters(day: PlanDay): Position[] {

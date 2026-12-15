@@ -11,7 +11,7 @@ import { Lamb } from "@/components/Lamb";
 import { Avatar } from "@/components/you/Avatar";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { type Circle, challengeDay, partnerOf } from "@/lib/circles";
-import { useCircles } from "@/stores/circles";
+import { useThanked } from "@/stores/circles";
 import { CircleRequests } from "./CircleRequests";
 import { MemberAvatar } from "./MemberAvatar";
 import { useMe } from "./useMe";
@@ -21,7 +21,7 @@ export function PartnerChallengeView({ circle }: { circle: Circle }) {
   const me = useMe();
   const partner = partnerOf(circle);
   const info = circle.partner;
-  const thanked = useCircles((s) => s.gapThanked.includes(circle.id));
+  const thanked = useThanked(circle);
   const ink = useThemeColor("brand-ink");
   const flame = useThemeColor("deco-flame");
   const warn = useThemeColor("text-warn");

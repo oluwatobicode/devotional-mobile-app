@@ -2,7 +2,7 @@ import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { DangerTriangleIcon } from "@solar-icons/react-native/linear/danger-triangle";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Share, Text, TextInput, type TextInputInstance, View } from "react-native";
+import { Alert, Share, Text, TextInput, type TextInputInstance, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { CenterHeader } from "@/components/CenterHeader";
@@ -10,9 +10,10 @@ import { Lamb } from "@/components/Lamb";
 import { LambSays } from "@/components/LambSays";
 import { ScreenView } from "@/components/Screen";
 import { TextLink } from "@/components/TextLink";
+import { useInvitePreview } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { findCircleByCode, isCompleteCode, normalizeCode } from "@/lib/circles";
-import { useCircles } from "@/stores/circles";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
+import { isCompleteCode, normalizeCode } from "@/lib/circles";
 
 // join with code page
 export default function JoinScreen() {
@@ -20,24 +21,26 @@ export default function JoinScreen() {
   const [input, setInput] = useState(params.code ?? "");
   const [error, setError] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
-  const joined = useCircles((s) => s.circles);
 
   const green = useThemeColor("brand-green");
   const rose = useThemeColor("accent-rose");
   const placeholder = useThemeColor("text-secondary");
 
   const code = normalizeCode(input);
-  const found = isCompleteCode(code) ? findCircleByCode(code) : undefined;
+  const preview = useInvitePreview(isCompleteCode(code) ? code : undefined);
+  const found = preview.data;
 
   // join the circle
   const join = () => {
-    if (!found) {
-      setError(true);
+    if (preview.error) {
+      if (isApiError(preview.error, "INVITE_INVALID")) setError(true);
+      else Alert.alert("Couldn't check the code", apiMessage(preview.error));
       return;
     }
-    if (joined.some((c) => c.id === found.id)) {
+    if (!found) return;
+    if (found.isMember) {
       router.replace(`/circles/${found.id}`);
-    } else if (found.members.length >= found.maxMembers) {
+    } else if (found.full) {
       router.push({ pathname: "/circles/join/full", params: { code } });
     } else {
       router.push({ pathname: "/circles/join/accept", params: { code } });
@@ -121,7 +124,11 @@ export default function JoinScreen() {
   }
 
   return (
-    <ScreenView footer={<Button label="Join circle" onPress={join} disabled={!isCompleteCode(code)} />}>
+    <ScreenView
+      footer={
+        <Button label="Join circle" onPress={join} disabled={!isCompleteCode(code)} loading={preview.isFetching} />
+      }
+    >
       <CenterHeader title="Join a circle" tone="soft" />
       <LambSays pose="waiting">Type the code your friend sent you.</LambSays>
       <Text accessibilityRole="header" className="font-display text-display-l text-text-primary">
@@ -135,7 +142,7 @@ export default function JoinScreen() {
         <View className="flex-row items-center gap-xs">
           <CheckCircleIcon size={16} color={green} />
           <Text className="font-sans-semibold text-[13px] text-brand-green">
-            Found it: {found.name} · {found.members.length} members
+            Found it: {found.name} · {found.memberCount} {found.memberCount === 1 ? "member" : "members"}
           </Text>
         </View>
       ) : null}

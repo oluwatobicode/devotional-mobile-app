@@ -9,18 +9,19 @@ import { PartnerChallengeView } from "@/components/circles/PartnerChallengeView"
 import { ScreenView } from "@/components/Screen";
 import { BoardOfflineBanner } from "@/components/states/Offline";
 import { CircleDetailSkeleton } from "@/components/states/skeletons";
+import { useCircleDetail } from "@/hooks/circles/useCircles";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useIsOnline } from "@/hooks/useIsOnline";
-import { useCircle, useCircles } from "@/stores/circles";
+import { useCircles } from "@/stores/circles";
 
 // circle page
 export default function CircleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const circle = useCircle(id);
+  const { circle, isLoading } = useCircleDetail(id);
   const online = useIsOnline();
   const ready = useHydrated(useCircles);
 
-  if (!ready) return <CircleDetailSkeleton />;
+  if (!ready || (!circle && isLoading)) return <CircleDetailSkeleton />;
   if (!circle) return <CircleMissing />;
 
   const title = circle.type === "partner" ? "Prayer challenge" : circle.name;

@@ -7,7 +7,8 @@ import { PlanIcon, TONE_STYLE } from "@/components/plans/PlanIcon";
 import { ScreenView } from "@/components/Screen";
 import { useActivePlan } from "@/hooks/useActivePlan";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { currentDay, PLANS, type ReadingPlan } from "@/lib/plans";
+import { usePlanList } from "@/hooks/catalog/useCatalog";
+import { currentDay, type ReadingPlan } from "@/lib/plans";
 import { useBible } from "@/stores/bible";
 import { usePlans } from "@/stores/plans";
 
@@ -17,8 +18,9 @@ const openPlan = (id: string) => router.push({ pathname: "/bible/plans/[id]", pa
 // reading plans page
 export default function ReadingPlansScreen() {
   const active = useActivePlan();
-  const featured = active?.plan ?? PLANS[0];
-  const others = PLANS.filter((p) => p.id !== featured.id);
+  const plans = usePlanList();
+  const featured = active?.plan ?? plans[0];
+  const others = plans.filter((p) => p.id !== featured.id);
 
   return (
     <ScreenView>

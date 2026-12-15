@@ -13,18 +13,15 @@ import { useMe } from "@/components/circles/useMe";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
 import { SectionLabel } from "@/components/you/SectionLabel";
+import { useChallenges } from "@/hooks/catalog/useCatalog";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import {
-  type Circle,
-  CHALLENGES,
-  challengeDay,
-  partnerOf,
-} from "@/lib/circles";
+import { type Circle, challengeDay, partnerOf } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
 
 // challenges page
 export default function ChallengesScreen() {
   const circles = useCircles((s) => s.circles);
+  const challenges = useChallenges();
   const ink = useThemeColor("text-primary");
   const [gridWidth, setGridWidth] = useState(0);
   const tileWidth = gridWidth ? Math.floor((gridWidth - 2 * TILE_GAP) / 3) : 0;
@@ -60,8 +57,8 @@ export default function ChallengesScreen() {
         className="flex-row flex-wrap gap-sm"
         onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
       >
-        {CHALLENGES.filter((c) => c.id !== "prayer-21").map((c) => {
-          const style = CHALLENGE_COLORS[c.color];
+        {challenges.filter((c) => c.id !== "prayer-21").map((c) => {
+          const style = CHALLENGE_COLORS[c.color] ?? CHALLENGE_COLORS.prayer;
           return (
             <ChallengeTile
               width={tileWidth}

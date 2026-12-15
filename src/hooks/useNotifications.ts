@@ -3,12 +3,22 @@ import { type Href, router } from "expo-router";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 
+import { sync } from "@/api/sync";
 import {
   setUpNotificationChannels,
   syncStreakAlert,
 } from "@/lib/notifications";
+import { mergeServerItems, type ServerInboxItem } from "@/stores/inbox";
 
 const handled = new Set<string>();
+
+// add a push's inbox item at once, then pull the rest
+function keepInboxItem(notification: Notifications.Notification) {
+  const item = notification.request.content.data?.inboxItem as ServerInboxItem | undefined;
+  if (!item || typeof item.id !== "string") return;
+  mergeServerItems([item]);
+  void sync();
+}
 
 // open the screen a tapped notification points to
 function openFromResponse(response: Notifications.NotificationResponse | null) {
@@ -19,6 +29,7 @@ function openFromResponse(response: Notifications.NotificationResponse | null) {
 
   const { request, date } = response.notification;
   const key = `${request.identifier}:${date}`;
+  keepInboxItem(response.notification);
   if (handled.has(key)) return;
   handled.add(key);
 
@@ -43,6 +54,7 @@ export function useNotifications(ready: boolean) {
 
     const tapped =
       Notifications.addNotificationResponseReceivedListener(openFromResponse);
+    const received = Notifications.addNotificationReceivedListener(keepInboxItem);
 
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") void syncStreakAlert();
@@ -50,6 +62,7 @@ export function useNotifications(ready: boolean) {
 
     return () => {
       tapped.remove();
+      received.remove();
       appState.remove();
     };
   }, [ready]);

@@ -5,12 +5,14 @@ import { ChatRoundLikeIcon } from "@solar-icons/react-native/linear/chat-round-l
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import { HeartIcon } from "@solar-icons/react-native/linear/heart";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
+import { useNudge } from "@/hooks/circles/useCircles";
 import { useIsOnline } from "@/hooks/useIsOnline";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { type Circle, doneCount, ME, type Member } from "@/lib/circles";
-import { useCircles, useGaps, useNudgedToday } from "@/stores/circles";
+import { apiMessage } from "@/lib/apiMessage";
+import { canManage, type Circle, doneCount, ME, type Member } from "@/lib/circles";
+import { useGaps, useNudgedToday } from "@/stores/circles";
 import { ChallengeHeader } from "./ChallengeHeader";
 import { RoleChip } from "./Chip";
 import { CircleRequests } from "./CircleRequests";
@@ -23,6 +25,8 @@ export function FamilyCircleView({ circle }: { circle: Circle }) {
   const { coveredToday } = useGaps(circle);
   const meDone = me.isDone(circle);
   const done = doneCount(circle, meDone, coveredToday);
+  const wall = circle.testimonyCount ?? circle.testimonies.length;
+  const manager = canManage(circle);
   const secondary = useThemeColor("text-secondary");
   const orange = useThemeColor("chip-orange-text");
 
@@ -32,13 +36,16 @@ export function FamilyCircleView({ circle }: { circle: Circle }) {
         <ChallengeHeader challenge={circle.challenge} />
       ) : (
         <Pressable
-          onPress={() => router.push(`/circles/${circle.id}/challenge`)}
-          accessibilityRole="button"
+          onPress={manager ? () => router.push(`/circles/${circle.id}/challenge`) : undefined}
+          disabled={!manager}
+          accessibilityRole={manager ? "button" : undefined}
           className="gap-1 rounded-lg bg-brand-green-fill p-lg active:opacity-90"
         >
           <Text className="font-display-bold text-heading-m text-text-on-dark">No challenge yet</Text>
           <Text className="font-sans text-caption text-alpha-white-85">
-            Pick one to pray or read together every day.
+            {manager
+              ? "Pick one to pray or read together every day."
+              : "The owner or an admin can pick one for the circle."}
           </Text>
         </Pressable>
       )}
@@ -79,9 +86,7 @@ export function FamilyCircleView({ circle }: { circle: Circle }) {
         <View className="flex-1 gap-0.5">
           <Text className="font-sans-semibold text-[15px] text-text-primary">Testimony wall</Text>
           <Text className="font-sans text-caption text-text-secondary">
-            {circle.testimonies.length === 0
-              ? "Share what God has done"
-              : `${circle.testimonies.length} answered ${circle.testimonies.length === 1 ? "prayer" : "prayers"}`}
+            {wall === 0 ? "Share what God has done" : `${wall} answered ${wall === 1 ? "prayer" : "prayers"}`}
           </Text>
         </View>
         <AltArrowRightIcon size={20} color={secondary} />
@@ -149,7 +154,7 @@ function BoardRow({ circle, member, name, meDone, covered, last }: BoardRowProps
 
 // nudge and stand in the gap buttons
 export function HelpButtons({ circle, member }: { circle: Circle; member: Member }) {
-  const nudge = useCircles((s) => s.nudge);
+  const nudge = useNudge(circle.id);
   const nudged = useNudgedToday(circle.id).includes(member.id);
   const { leftThisWeek } = useGaps(circle);
   const ink = useThemeColor("text-primary");
@@ -159,8 +164,10 @@ export function HelpButtons({ circle, member }: { circle: Circle; member: Member
   return (
     <View className={`flex-row gap-2 pl-[44px] ${offline ? "opacity-[0.45]" : ""}`}>
       <Pressable
-        onPress={() => nudge(circle.id, member.id)}
-        disabled={nudged || offline}
+        onPress={() =>
+          nudge.mutate(member.id, { onError: (error) => Alert.alert("Couldn't nudge", apiMessage(error)) })
+        }
+        disabled={nudged || offline || nudge.isPending}
         accessibilityRole="button"
         accessibilityLabel={nudged ? `Nudged ${member.name}` : `Nudge ${member.name}`}
         className={`flex-row items-center gap-xs rounded-full border-[1.5px] border-border-default bg-bg-card px-3 py-[7px] ${
