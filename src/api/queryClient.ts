@@ -11,6 +11,7 @@ import { AppState, Platform } from "react-native";
 import { clearTokens } from "@/api/tokens";
 import { apiErrorCode, apiMessage, apiStatus } from "@/lib/apiMessage";
 import { useAppStatus } from "@/lib/app-status";
+import { isServerBusy, retryDelay } from "@/lib/retry";
 import { cancelAllNotifications } from "@/lib/notifications";
 import { useAuth } from "@/stores/auth";
 
@@ -27,6 +28,13 @@ function endSessionOn401(error: unknown) {
   void endLocalSession();
 }
 
+// sign out and keep the message when staff suspended the account
+function endSessionOnSuspend(error: unknown) {
+  if (apiErrorCode(error) !== "ACCOUNT_SUSPENDED") return;
+  useAuth.getState().setSuspended(apiMessage(error));
+  if (useAuth.getState().user) void endLocalSession();
+}
+
 // show the maintenance screen on a 503
 function showMaintenance(error: unknown) {
   if (apiErrorCode(error) !== "MAINTENANCE") return;
@@ -38,6 +46,7 @@ function showMaintenance(error: unknown) {
 // handle errors from any request
 export function onApiError(error: unknown) {
   endSessionOn401(error);
+  endSessionOnSuspend(error);
   showMaintenance(error);
 }
 
@@ -48,12 +57,15 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: (count, error) => {
+        if (isServerBusy(error)) return count < 3;
         const status = apiStatus(error);
         return (status === undefined || status >= 500) && count < 1;
       },
+      retryDelay,
     },
     mutations: {
-      retry: false,
+      retry: (count, error) => isServerBusy(error) && count < 2,
+      retryDelay,
     },
   },
 });

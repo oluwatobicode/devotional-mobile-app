@@ -1,7 +1,7 @@
-import { api, axiosInstance } from "@/api/axiosinstance";
-import { myId, onCircleError, postKeyed, withKey } from "@/api/circles";
+import { api } from "@/api/axiosinstance";
+import { fetchCircle, myId, onCircleError, postKeyed } from "@/api/circles";
 import { useAction } from "@/hooks/useAction";
-import { isApiError } from "@/lib/apiMessage";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
 import {
   type Circle,
   type CircleRequest,
@@ -11,11 +11,14 @@ import {
   testimonyFromServer,
 } from "@/lib/circles";
 import { useCircles } from "@/stores/circles";
-import type { ApiEnvelope } from "@/types/api";
+import { useSync } from "@/stores/sync";
 
 type Page<T> = { items: T[]; nextCursor: string | null };
 type NewTestimony = { circleId: string; answered: string; text: string; pointId?: string };
 type NewRequest = { circleIds: string[]; text: string; pointId?: string };
+export type ReportTarget = "testimony" | "request" | "circle" | "user";
+export type ReportReason = "spam" | "abuse" | "inappropriate" | "other";
+type NewReport = { targetType: ReportTarget; targetId: string; reason: ReportReason; note?: string };
 
 // change one circle in the store
 const patch = (id: string, change: (c: Circle) => Circle) => useCircles.getState().patchCircle(id, change);
@@ -65,12 +68,22 @@ function onWallError(circleId: string, error: unknown, itemId?: string) {
   else onCircleError(circleId, error);
 }
 
+// reload a circle after a replay without a body
+const refetch = (circleId: string) => fetchCircle(circleId).catch(() => null);
+
 // share an answered prayer on a circle's wall
 export function useAddTestimony() {
-  return useAction(async ({ circleId, ...body }: NewTestimony, key) => {
-    const res = await axiosInstance.post<ApiEnvelope<Testimony>>(`/circles/${circleId}/testimonies`, body, withKey(key));
-    return putTestimony(circleId, res.data.data);
-  });
+  return useAction(
+    async ({ circleId, ...body }: NewTestimony, key) => {
+      const t = await postKeyed<Testimony>(`/circles/${circleId}/testimonies`, body, key);
+      return t ? putTestimony(circleId, t) : void (await refetch(circleId));
+    },
+    {
+      onError: (error) => {
+        if (isApiError(error, "TESTIMONY_LOCKED")) useSync.getState().showToast({ message: apiMessage(error) });
+      },
+    },
+  );
 }
 
 // say amen to a testimony, or take it back
@@ -79,7 +92,7 @@ export function useToggleAmen(circleId: string) {
     async ({ testimonyId, said }: { testimonyId: string; said: boolean }, key) => {
       const url = `/circles/${circleId}/testimonies/${testimonyId}/amen`;
       const t = said ? await api.delete<Testimony>(url) : await postKeyed<Testimony>(url, undefined, key);
-      return putTestimony(circleId, t);
+      return t ? putTestimony(circleId, t) : void (await refetch(circleId));
     },
     { onError: (error, { testimonyId }) => onWallError(circleId, error, testimonyId) },
   );
@@ -106,7 +119,7 @@ export function useAskForPrayer() {
     Promise.all(
       circleIds.map(async (circleId, i) => {
         const r = await postKeyed<CircleRequest>(`/circles/${circleId}/requests`, { text, pointId }, `${key}-${i}`);
-        return putRequest(circleId, r);
+        return r ? putRequest(circleId, r) : void (await refetch(circleId));
       }),
     ),
   );
@@ -115,10 +128,10 @@ export function useAskForPrayer() {
 // say you prayed for a request today
 export function usePrayForRequest(circleId: string) {
   return useAction(
-    (requestId: string, key) =>
-      postKeyed<CircleRequest>(`/circles/${circleId}/requests/${requestId}/prayers`, undefined, key).then((r) =>
-        putRequest(circleId, r),
-      ),
+    async (requestId: string, key) => {
+      const r = await postKeyed<CircleRequest>(`/circles/${circleId}/requests/${requestId}/prayers`, undefined, key);
+      return r ? putRequest(circleId, r) : void (await refetch(circleId));
+    },
     { onError: (error, requestId) => onWallError(circleId, error, requestId) },
   );
 }
@@ -191,4 +204,26 @@ export function useOlderRequests(circleId: string) {
       return { ...c, requests: [...c.requests, ...more], requestsNextCursor: page.nextCursor };
     });
   });
+}
+
+// hide a reported testimony or request for the person who reported it
+function hideReported(circleId: string, { targetType, targetId }: NewReport) {
+  if (targetType === "testimony") dropTestimony(circleId, targetId);
+  if (targetType === "request") dropRequest(circleId, targetId);
+}
+
+// report a testimony, request, circle or person to the lamba team
+export function useReport(circleId: string) {
+  return useAction(
+    async (input: NewReport, key) => {
+      await postKeyed("/reports", input, key);
+      hideReported(circleId, input);
+    },
+    {
+      onError: (error, input) => {
+        if (isApiError(error, "TESTIMONY_NOT_FOUND", "REQUEST_NOT_FOUND")) hideReported(circleId, input);
+        else onCircleError(circleId, error);
+      },
+    },
+  );
 }

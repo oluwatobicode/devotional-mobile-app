@@ -1,4 +1,4 @@
-import type { AxiosRequestConfig } from "axios";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 import { api, axiosInstance, unwrap } from "@/api/axiosinstance";
 import { apiMessage, isApiError } from "@/lib/apiMessage";
@@ -44,9 +44,14 @@ export const memberPath = (memberId: string) => (memberId === ME ? "me" : member
 // request options with an idempotency key
 export const withKey = (key: string): AxiosRequestConfig => ({ headers: { "Idempotency-Key": key } });
 
-// post with an idempotency key and unwrap the answer
-export async function postKeyed<T>(url: string, body: unknown, key: string) {
-  return unwrap(await axiosInstance.post<ApiEnvelope<T>>(url, body, withKey(key)));
+// true when a replay left out a big answer, so the caller refetches
+export const bodyOmitted = (res: AxiosResponse) =>
+  String(res.headers["idempotent-body"] ?? "").toLowerCase() === "omitted";
+
+// post with an idempotency key and unwrap the answer, null on a replay without a body
+export async function postKeyed<T>(url: string, body: unknown, key: string): Promise<T | null> {
+  const res = await axiosInstance.post<ApiEnvelope<T>>(url, body, withKey(key));
+  return bodyOmitted(res) ? null : unwrap(res);
 }
 
 // store a circle the api sent back
@@ -94,11 +99,14 @@ export async function sendPendingCover() {
   }
   sending = true;
   try {
-    const circle = saveCircle(
-      await postKeyed<Circle>(`/circles/${cover.circleId}/gaps`, { memberId: cover.memberId, sessionId: cover.sessionId }, cover.key),
+    const sent = await postKeyed<Circle>(
+      `/circles/${cover.circleId}/gaps`,
+      { memberId: cover.memberId, sessionId: cover.sessionId },
+      cover.key,
     );
     setPendingCover(null);
-    const name = circle.members.find((m) => m.id === cover.memberId)?.name ?? "them";
+    const circle = sent ? saveCircle(sent) : await fetchCircle(cover.circleId).catch(() => null);
+    const name = circle?.members.find((m) => m.id === cover.memberId)?.name ?? "them";
     useSync.getState().showToast({ message: `You stood in the gap for ${name}.` });
   } catch (error) {
     if (!isApiError(error, ...DROP_COVER_CODES)) return;

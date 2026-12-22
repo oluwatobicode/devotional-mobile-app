@@ -1,4 +1,4 @@
-import { type AxiosResponse, isAxiosError } from "axios";
+import type { AxiosResponse } from "axios";
 import { addNetworkStateListener } from "expo-network";
 import { AppState } from "react-native";
 
@@ -9,6 +9,7 @@ import { onApiError, queryClient } from "@/api/queryClient";
 import { getTokens } from "@/api/tokens";
 import { apiErrorCode, apiStatus, isApiError } from "@/lib/apiMessage";
 import { useAppStatus } from "@/lib/app-status";
+import { retryAfterMs, waitBeforeRetry } from "@/lib/retry";
 import { applyPulled, dropUnseen, localHistory, resolveChange, restamp, undoRefused } from "@/lib/sync-data";
 import { useAuth } from "@/stores/auth";
 import { type Change, type OutboxEntry, resetOutbox, useOutbox } from "@/stores/outbox";
@@ -27,7 +28,7 @@ const MAX_BACKOFF_MS = 5 * 60_000;
 const OFFLINE_ACTIVITY_MS = 60_000;
 const ACTIVITY_TYPES = new Set(["dayTrack", "prayerSession", "chapterRead"]);
 const RETRY_REASONS = new Set(["CLOCK_AHEAD", "KEY_UNAVAILABLE"]);
-const SHOWN_REASONS = new Set(["DATE_IN_FUTURE", "CLOCK_AHEAD"]);
+const SHOWN_REASONS = new Set(["DATE_IN_FUTURE", "CLOCK_AHEAD", "SYNC_LIMIT_REACHED"]);
 
 let clockOffset = 0;
 let backoffMs = 2000;
@@ -68,9 +69,15 @@ function tellUser(reason: string, message: string, told: Set<string>) {
   useSync.getState().showToast({ message });
 }
 
+// the message for a refused change, kinder for the prayer point limit
+function messageFor(change: Change, r: Rejection) {
+  if (r.reason !== "SYNC_LIMIT_REACHED" || change.type !== "prayerPoint") return r.message;
+  return "You’ve saved as many prayer points as Lamba can keep. Delete some old ones to save new ones.";
+}
+
 // handle a refused change: true to keep it for a later push
 function onRejected(change: Change, r: Rejection, told: Set<string>): boolean {
-  tellUser(r.reason, r.message, told);
+  tellUser(r.reason, messageFor(change, r), told);
   if (RETRY_REASONS.has(r.reason)) return true;
   if (r.reason === "DATE_TOO_OLD" || r.reason === "GRACE_DAY_LIMIT") undoRefused(change);
   if (r.reason === "VALIDATION_FAILED" || r.reason.startsWith("UNKNOWN_")) {
@@ -243,12 +250,11 @@ function onFailure(error: unknown) {
   const code = apiErrorCode(error);
   if (status === 401 || code === "MAINTENANCE") return;
   if (status === 429) {
-    const header = isAxiosError(error) ? Number(error.response?.headers["retry-after"]) : NaN;
-    retryLater((Number.isFinite(header) ? header : 30) * 1000);
+    retryLater(retryAfterMs(error) ?? 30_000);
     return;
   }
   if (status === undefined || status >= 500) {
-    retryLater(backoffMs * (0.8 + Math.random() * 0.4));
+    retryLater(waitBeforeRetry(backoffMs, error));
     backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
     return;
   }

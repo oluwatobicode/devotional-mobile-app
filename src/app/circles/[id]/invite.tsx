@@ -90,6 +90,8 @@ export default function InviteScreen() {
             <View className="flex-row items-center">
               <Text
                 selectable
+                numberOfLines={1}
+                adjustsFontSizeToFit
                 className="flex-1 font-display text-[28px] leading-[34px] tracking-[2px] text-text-primary"
               >
                 {code}

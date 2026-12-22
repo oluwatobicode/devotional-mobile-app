@@ -3,15 +3,21 @@ import { router } from "expo-router";
 import { Pressable, Share, Text, View } from "react-native";
 
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useWordFeedback } from "@/hooks/word/useWordOfTheDay";
+import type { DailyVerse } from "@/lib/verse-of-the-day";
 
-type Verse = { text: string; ref: string };
+type Verse = Pick<DailyVerse, "text" | "ref" | "translation" | "verseId">;
 
 // verse of the day card
 export function VerseCard({ verse }: { verse: Verse }) {
   const onDark = useThemeColor("text-on-dark");
+  const feedback = useWordFeedback();
 
   // shares the verse
-  const share = () => Share.share({ message: `"${verse.text}" (${verse.ref}, KJV)` });
+  const share = async () => {
+    const result = await Share.share({ message: `"${verse.text}" (${verse.ref}, ${verse.translation})` });
+    if (result.action === Share.sharedAction) feedback(verse.verseId, "shared");
+  };
 
   return (
     <Pressable
@@ -36,7 +42,7 @@ export function VerseCard({ verse }: { verse: Verse }) {
       <Text className="font-scripture text-[16px] leading-[27px] text-text-on-dark">
         {`"${verse.text}"`}
       </Text>
-      <Text className="font-sans-semibold text-[13px] text-text-on-dark">{verse.ref} (KJV)</Text>
+      <Text className="font-sans-semibold text-[13px] text-text-on-dark">{verse.ref} ({verse.translation})</Text>
     </Pressable>
   );
 }

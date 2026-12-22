@@ -48,11 +48,31 @@ export type WidgetHandle = {
   reload(): void;
 };
 
+export type PrayerActivityProps = {
+  state: "running" | "paused" | "done";
+  endsAt: number;
+  totalMs: number;
+  leftMs: number;
+  label: string;
+  lamb: string;
+};
+
+export type LiveActivityHandle<T> = {
+  update(props: T, staleDate?: Date): Promise<void>;
+  end(dismissalPolicy?: "default" | "immediate" | { after: Date }, props?: T): Promise<void>;
+};
+
+export type LiveActivityStarter<T> = {
+  start(props: T, url?: string, staleDate?: Date): LiveActivityHandle<T>;
+  getInstances(): LiveActivityHandle<T>[];
+};
+
 export type LambaWidgets = {
   LambaToday?: WidgetHandle;
   LambaVerse?: WidgetHandle;
   LambaLock?: WidgetHandle;
   LambaPrayer?: WidgetHandle;
+  PrayerActivity?: LiveActivityStarter<PrayerActivityProps>;
   directory?: string | null;
 };
 

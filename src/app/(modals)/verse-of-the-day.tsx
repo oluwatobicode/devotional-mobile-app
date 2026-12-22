@@ -4,6 +4,8 @@ import { CloseCircleIcon } from "@solar-icons/react-native/linear/close-circle";
 import { CopyIcon } from "@solar-icons/react-native/linear/copy";
 import { GalleryIcon } from "@solar-icons/react-native/linear/gallery";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
+import { HeartIcon as HeartFilledIcon } from "@solar-icons/react-native/bold/heart";
+import { HeartIcon } from "@solar-icons/react-native/linear/heart";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -13,9 +15,11 @@ import { Button } from "@/components/Button";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import { useWordFeedback, useWordOfTheDay } from "@/hooks/word/useWordOfTheDay";
 import { chapterName, sameVerse } from "@/lib/bible";
-import { verseOfTheDay, verseRefOf } from "@/lib/verse-of-the-day";
+import { verseRefOf } from "@/lib/verse-of-the-day";
 import { useBible } from "@/stores/bible";
+import { useWord } from "@/stores/word";
 
 // long date label
 function longDate(date: Date) {
@@ -28,23 +32,42 @@ function longDate(date: Date) {
 export default function VerseOfTheDayScreen() {
   const ink = useThemeColor("text-primary");
   const now = new Date();
-  const verse = verseOfTheDay(now);
+  const verse = useWordOfTheDay(now);
   const ref = verseRefOf(verse);
+  const feedback = useWordFeedback();
 
   const saved = useBible((s) => s.bookmarks.some((b) => sameVerse(b, ref)));
   const toggleBookmark = useBible((s) => s.toggleBookmark);
+  const spoke = useWord((s) => (verse.verseId ? !!s.spoke[verse.verseId] : false));
+  const markSpoke = useWord((s) => s.markSpoke);
   const [copied, setCopied] = useState(false);
 
   // copy the verse
   const copy = async () => {
-    await Clipboard.setStringAsync(`"${verse.text}" (${verse.ref}, KJV)`);
+    await Clipboard.setStringAsync(`"${verse.text}" (${verse.ref}, ${verse.translation})`);
+    feedback(verse.verseId, "shared");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   // share verse as image
-  const shareImage = () =>
+  const shareImage = () => {
+    feedback(verse.verseId, "shared");
     router.push({ pathname: "/bible/share", params: { book: ref.book, chapter: ref.chapter, verse: ref.verse } });
+  };
+
+  // save or unsave the verse
+  const save = () => {
+    if (!saved) feedback(verse.verseId, "saved");
+    toggleBookmark(ref);
+  };
+
+  // tell lamba this verse spoke to you
+  const spokeToMe = () => {
+    if (!verse.verseId || spoke) return;
+    markSpoke(verse.verseId);
+    feedback(verse.verseId, "spoke_to_me");
+  };
 
   // open the chapter in the reader
   const readChapter = () =>
@@ -76,7 +99,12 @@ export default function VerseOfTheDayScreen() {
         <Text selectable className="font-scripture text-[22px] leading-[37px] text-text-on-dark">
           {`"${verse.text}"`}
         </Text>
-        <Text className="font-sans-semibold text-label-m text-text-on-dark">{verse.ref} (KJV)</Text>
+        <Text className="font-sans-semibold text-label-m text-text-on-dark">
+          {verse.ref} ({verse.translation})
+        </Text>
+        {verse.reason ? (
+          <Text className="font-sans text-caption text-text-on-dark opacity-80">{verse.reason}</Text>
+        ) : null}
       </View>
 
       <View className="flex-row gap-2">
@@ -86,7 +114,7 @@ export default function VerseOfTheDayScreen() {
         <Action
           icon={saved ? BookmarkFilledIcon : BookmarkIcon}
           label={saved ? "Saved" : "Save"}
-          onPress={() => toggleBookmark(ref)}
+          onPress={save}
           selected={saved}
         />
       </View>
@@ -98,6 +126,16 @@ export default function VerseOfTheDayScreen() {
           <Text className="font-sans text-body-m text-text-secondary">{verse.thought}</Text>
         </View>
       </View>
+
+      {verse.verseId ? (
+        <Button
+          label={spoke ? "Thank you for telling us" : "This spoke to me"}
+          icon={spoke ? HeartFilledIcon : HeartIcon}
+          variant="secondary"
+          disabled={spoke}
+          onPress={spokeToMe}
+        />
+      ) : null}
 
       <Button label={`Read ${chapterName(ref)}`} variant="secondary" onPress={readChapter} />
     </ScreenView>

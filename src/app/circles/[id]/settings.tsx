@@ -1,5 +1,6 @@
 import { BellIcon } from "@solar-icons/react-native/linear/bell";
 import { CopyIcon } from "@solar-icons/react-native/linear/copy";
+import { FlagIcon } from "@solar-icons/react-native/linear/flag";
 import { GpsIcon } from "@solar-icons/react-native/linear/gps";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import { KeyMinimalistic2Icon } from "@solar-icons/react-native/linear/key-minimalistic-2";
@@ -147,6 +148,17 @@ export default function CircleSettingsScreen() {
           <ToggleRow icon={BellIcon} title="Evening board summary · 11 PM" value={circle.notify.evening} onChange={toggle("evening")} />
         </RowGroup>
       </View>
+
+      {owner ? null : (
+        <RowGroup>
+          <LinkRow
+            icon={FlagIcon}
+            title="Report circle"
+            description="Tell the Lamba team something isn't right"
+            onPress={() => router.push(`/circles/${circle.id}/report?type=circle&target=${circle.id}`)}
+          />
+        </RowGroup>
+      )}
 
       <RowGroup>
         <DangerRow

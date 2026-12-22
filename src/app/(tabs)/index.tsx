@@ -16,12 +16,12 @@ import { WeekStrip } from "@/components/today/WeekStrip";
 import today from "@/data/today.json";
 import tracks from "@/data/tracks.json";
 import type { TrackId } from "@/data/types";
-import verses from "@/data/verses.json";
-import { addDays, dayKey, dayOfYear } from "@/lib/dates";
+import { addDays, dayKey } from "@/lib/dates";
 import { graceDaysLeft, isDayComplete, missedYesterday } from "@/lib/progress";
 import { useAskForReminders } from "@/hooks/useAskForReminders";
 import { useActivePlan } from "@/hooks/useActivePlan";
 import { useTodaysSermon } from "@/hooks/sermons/useSermonList";
+import { useWordOfTheDay } from "@/hooks/word/useWordOfTheDay";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useStreak } from "@/hooks/useStreak";
@@ -59,7 +59,7 @@ export default function TodayScreen() {
   const doneToday = done[dayKey(now)] ?? [];
   const progress = { done, plan, graceUsed };
   const streak = useStreak(progress, now);
-  const verse = verses[dayOfYear(now) % verses.length];
+  const verse = useWordOfTheDay(now);
 
   const planTracks = ALL_TRACKS.filter((id) => plan.includes(id));
   const upNext = planTracks.find((id) => !doneToday.includes(id));

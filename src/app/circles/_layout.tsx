@@ -18,6 +18,7 @@ export default function CirclesLayout() {
       <Stack.Screen name="[id]/new-testimony" options={sheet} />
       <Stack.Screen name="[id]/ask" options={sheet} />
       <Stack.Screen name="[id]/request/[requestId]" options={sheet} />
+      <Stack.Screen name="[id]/report" options={sheet} />
       <Stack.Screen name="[id]/gap" options={{ presentation: "fullScreenModal" }} />
     </Stack>
   );

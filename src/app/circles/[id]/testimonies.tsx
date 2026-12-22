@@ -9,6 +9,7 @@ import { CenterHeader } from "@/components/CenterHeader";
 import { Chip } from "@/components/circles/Chip";
 import { CircleMissing } from "@/components/circles/CircleMissing";
 import { MemberAvatar } from "@/components/circles/MemberAvatar";
+import { MoreButton } from "@/components/circles/MoreButton";
 import { useMe } from "@/components/circles/useMe";
 import { Lamb } from "@/components/Lamb";
 import { ScreenView } from "@/components/Screen";
@@ -34,6 +35,14 @@ export default function TestimoniesScreen() {
   if (!circle) return <CircleMissing />;
   const manager = canManage(circle);
   const failed = (error: unknown) => Alert.alert("Couldn't save that", apiMessage(error));
+
+  // menu for someone else's testimony
+  const openMenu = (t: Testimony) =>
+    Alert.alert("Testimony", undefined, [
+      { text: "Report", onPress: () => router.push(`/circles/${circle.id}/report?type=testimony&target=${t.id}`) },
+      ...(manager ? [{ text: "Remove", style: "destructive" as const, onPress: () => confirmRemove(t) }] : []),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
 
   // ask before taking a testimony off the wall
   const confirmRemove = (t: Testimony) =>
@@ -81,10 +90,11 @@ export default function TestimoniesScreen() {
           >
             <View className="flex-row items-center gap-sm">
               <MemberAvatar name={name} color={author?.color ?? "green"} />
-              <View>
+              <View className="flex-1">
                 <Text className="font-sans-semibold text-label-m text-text-primary">{name}</Text>
                 <Text className="font-sans text-caption text-text-secondary">{relativeDay(new Date(t.date))}</Text>
               </View>
+              {t.memberId === ME ? null : <MoreButton label={`More for ${name}'s testimony`} onPress={() => openMenu(t)} />}
             </View>
             <Chip label={`Answered · ${t.answered}`} icon={<CheckCircleIcon size={12} color={green} />} />
             <Text className="font-sans text-[15px] leading-[22px] text-text-primary">{t.text}</Text>

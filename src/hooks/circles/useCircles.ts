@@ -36,6 +36,13 @@ type NewCircle = { name: string; type: CircleType; challenge: CircleChallenge | 
 type CircleChanges = { name?: string; challenge?: CircleChallenge | null };
 type MemberChanges = { memberId: string; role?: Role; badge?: "admin" | null };
 
+// after a replayed create without a body, the circle that wasn't here before
+async function findNewCircle(before: Set<string>) {
+  const circle = (await fetchCircles()).find((c) => !before.has(c.id));
+  if (!circle) throw new Error("Your circle was made. Open Circles to see it.");
+  return circle;
+}
+
 // every circle you are in, refreshed from the api
 export function useCircleList() {
   const signedIn = useAuth((s) => !!s.user);
@@ -64,7 +71,11 @@ export function useCircleDetail(id: string) {
 
 // start a new circle
 export function useCreateCircle() {
-  return useAction((input: NewCircle, key) => postKeyed<Circle>("/circles", input, key).then(saveCircle));
+  return useAction(async (input: NewCircle, key) => {
+    const before = new Set(useCircles.getState().circles.map((c) => c.id));
+    const made = await postKeyed<Circle>("/circles", input, key);
+    return made ? saveCircle(made) : findNewCircle(before);
+  });
 }
 
 // rename a circle or change its challenge
@@ -127,9 +138,14 @@ export function useInvitePreview(code: string | undefined) {
 
 // join a circle with an invite code
 export function useAcceptInvite(code: string) {
-  return useAction((role: Role, key) =>
-    postKeyed<Circle>(`/invites/${encodeURIComponent(code)}/accept`, { role }, key).then(saveCircle),
-  );
+  return useAction(async (role: Role, key) => {
+    const path = `/invites/${encodeURIComponent(code)}`;
+    const joined = await postKeyed<Circle>(`${path}/accept`, { role }, key);
+    if (joined) return saveCircle(joined);
+    const circle = await fetchCircle((await api.get<InvitePreview>(path)).id);
+    if (!circle) throw new Error("You joined the circle. Open Circles to see it.");
+    return circle;
+  });
 }
 
 // change a member's role or admin badge
@@ -146,7 +162,7 @@ export function useRemoveMember(id: string) {
   return useAction(
     async (memberId: string) => {
       await api.delete(`/circles/${id}/members/${memberPath(memberId)}`);
-      await fetchCircle(id);
+      await fetchCircle(id).catch(() => null);
     },
     { onError: (error) => onCircleError(id, error) },
   );
@@ -167,7 +183,10 @@ export function useLeaveCircle(id: string) {
 // send a member a gentle reminder
 export function useNudge(id: string) {
   return useAction(
-    (memberId: string, key) => postKeyed<Circle>(`/circles/${id}/nudges`, { memberId }, key).then(saveCircle),
+    async (memberId: string, key) => {
+      const circle = await postKeyed<Circle>(`/circles/${id}/nudges`, { memberId }, key);
+      return circle ? saveCircle(circle) : fetchCircle(id);
+    },
     { onError: (error) => onCircleError(id, error) },
   );
 }

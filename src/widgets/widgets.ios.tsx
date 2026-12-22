@@ -10,6 +10,7 @@ import {
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
+  activityBackgroundTint,
   background,
   containerBackground,
   font,
@@ -18,6 +19,7 @@ import {
   gaugeStyle,
   lineLimit,
   minimumScaleFactor,
+  monospacedDigit,
   padding,
   resizable,
   shapes,
@@ -26,9 +28,15 @@ import {
   tint,
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
-import { createWidget, type WidgetEnvironment, widgetsDirectory } from "expo-widgets";
+import {
+  createLiveActivity,
+  createWidget,
+  type LiveActivityEnvironment,
+  type WidgetEnvironment,
+  widgetsDirectory,
+} from "expo-widgets";
 
-import { EMPTY_WIDGET_PROPS, type LambaWidgetProps, type LambaWidgets } from "./types";
+import { EMPTY_WIDGET_PROPS, type LambaWidgetProps, type LambaWidgets, type PrayerActivityProps } from "./types";
 
 // today widget, layout picked by size
 const LambaToday = (p: LambaWidgetProps, env: WidgetEnvironment) => {
@@ -574,10 +582,86 @@ const LambaPrayer = (p: LambaWidgetProps) => {
   );
 };
 
+// prayer timer on the lock screen and dynamic island
+const PrayerActivity = (p: PrayerActivityProps, env: LiveActivityEnvironment) => {
+  "widget";
+  const dark = env.colorScheme === "dark";
+  const bg = dark ? "#1D1D1B" : "#FFFFFF";
+  const ink = dark ? "#FFFFFF" : "#1D1D1B";
+  const sub = dark ? "#C9C6B8" : "#5F5E57";
+  const orange = "#F0A030";
+  const green = "#357A48";
+  const timeUp = (p.state === "running" && env.isStale === true) || (p.state === "paused" && p.leftMs <= 0);
+  const done = p.state === "done";
+  const range = { lower: new Date(p.endsAt - p.totalMs), upper: new Date(p.endsAt) };
+  const seconds = Math.max(0, Math.ceil(p.leftMs / 1000));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const sec = String(seconds % 60).padStart(2, "0");
+  const pausedClock = h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+  const title = done ? "Amen 🙏" : timeUp ? "Time's up" : p.state === "paused" ? "Prayer paused" : "Prayer time";
+  const detail = done ? "Prayer time finished" : timeUp ? "Tap to finish with Amen" : p.label;
+  const figure = (size: number) =>
+    p.lamb ? (
+      <Image uiImage={p.lamb} modifiers={[resizable(), frame({ width: size, height: size })]} />
+    ) : (
+      <Image systemName="hands.and.sparkles.fill" size={size * 0.6} color={orange} />
+    );
+  const clock = (size: number, color: string) => {
+    const style = [font({ size, weight: "bold" as const, design: "rounded" as const }), monospacedDigit(), foregroundStyle(color)];
+    if (done) return <Image systemName="checkmark.circle.fill" size={size} color={green} />;
+    if (timeUp) return <Text modifiers={style}>0:00</Text>;
+    if (p.state === "running") return <Text timerInterval={range} countsDown modifiers={style} />;
+    return <Text modifiers={style}>{pausedClock}</Text>;
+  };
+  const bar =
+    p.state === "running" && !timeUp ? (
+      <ProgressView timerInterval={range} countsDown={false} modifiers={[tint(orange)]}>
+        <Text>{""}</Text>
+      </ProgressView>
+    ) : (
+      <ProgressView value={done || timeUp ? 1 : 1 - p.leftMs / p.totalMs} modifiers={[tint(done ? green : orange)]} />
+    );
+
+  return {
+    banner: (
+      <VStack spacing={10} modifiers={[padding({ all: 16 }), activityBackgroundTint(bg)]}>
+        <HStack spacing={12}>
+          {figure(46)}
+          <VStack alignment="leading" spacing={2}>
+            <Text modifiers={[font({ size: 16, weight: "bold" }), foregroundStyle(ink)]}>{title}</Text>
+            <Text modifiers={[font({ size: 13 }), foregroundStyle(sub), lineLimit(1)]}>{detail}</Text>
+          </VStack>
+          <Spacer />
+          {clock(30, ink)}
+        </HStack>
+        {bar}
+      </VStack>
+    ),
+    compactLeading: <Image systemName="hands.and.sparkles.fill" size={14} color={orange} />,
+    compactTrailing: (
+      <HStack modifiers={[frame({ maxWidth: 56, alignment: "trailing" })]}>{clock(14, orange)}</HStack>
+    ),
+    minimal: <Image systemName="hands.and.sparkles.fill" size={13} color={orange} />,
+    expandedLeading: <HStack modifiers={[padding({ leading: 4 })]}>{figure(40)}</HStack>,
+    expandedCenter: (
+      <Text modifiers={[font({ size: 15, weight: "semibold" }), foregroundStyle("#FFFFFF")]}>{title}</Text>
+    ),
+    expandedTrailing: <HStack modifiers={[padding({ trailing: 4 })]}>{clock(24, "#FFFFFF")}</HStack>,
+    expandedBottom: (
+      <VStack spacing={6} modifiers={[padding({ horizontal: 8 })]}>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle("#C9C6B8"), lineLimit(1)]}>{detail}</Text>
+        {bar}
+      </VStack>
+    ),
+  };
+};
+
 export const widgets: LambaWidgets = {
   directory: widgetsDirectory,
   LambaToday: createWidget("LambaToday", LambaToday, EMPTY_WIDGET_PROPS),
   LambaVerse: createWidget("LambaVerse", LambaVerse, EMPTY_WIDGET_PROPS),
   LambaLock: createWidget("LambaLock", LambaLock, EMPTY_WIDGET_PROPS),
   LambaPrayer: createWidget("LambaPrayer", LambaPrayer, EMPTY_WIDGET_PROPS),
+  PrayerActivity: createLiveActivity("PrayerActivity", PrayerActivity),
 };

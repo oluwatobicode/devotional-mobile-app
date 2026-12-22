@@ -2,7 +2,7 @@
 
 What the real backend (`lamba-mobile-app-backend`) does today, written for wiring `lamb-app` to it. Everything here was taken from the backend code (controllers, Zod DTOs, sync appliers, `src/common/constants/messages.config.ts`, guards, filters). Where this file and `docs/backend.md` disagree, this file wins.
 
-Covered: health, app status, sermons, email auth, Google / Apple sign-in, `/me`, change password, delete account, and sync of the user's progress (`/sync/push`, `/sync/pull`, section 7). Phase 4: reading plans (`GET /plans`, `GET /plans/mine`), challenges (`GET /challenges`), leaving a plan (`planProgress` delete), push tokens and setup (4.7, 4.7a), the inbox and push sender (4.8), circles, invites and members (4.9), boards, testimonies and requests (4.10), nudges and stand in the gap (4.11), and the 11 PM circle evening push. Phase 5 (the staff panel; its routes are for staff only, not the app): suspended accounts (`ACCOUNT_SUSPENDED`), reports (4.12), staff circle actions and "News from Lamba" campaigns (4.8).
+Covered: health, app status, sermons, email auth, Google / Apple sign-in, `/me`, change password, delete account, and sync of the user's progress (`/sync/push`, `/sync/pull`, section 7). Phase 4: reading plans (`GET /plans`, `GET /plans/mine`), challenges (`GET /challenges`), leaving a plan (`planProgress` delete), push tokens and setup (4.7, 4.7a), the inbox and push sender (4.8), circles, invites and members (4.9), boards, testimonies and requests (4.10), nudges and stand in the gap (4.11), and the 11 PM circle evening push. Phase 5 (the staff panel; its routes are for staff only, not the app): suspended accounts (`ACCOUNT_SUSPENDED`), reports (4.12), staff circle actions and "News from Lamba" campaigns (4.8). Phase 6: Bible translations from YouVersion (4.13) and the personal word of the day (4.14).
 
 ---
 
@@ -39,7 +39,7 @@ The app started on a fake API and bundled JSON. These items are the gaps between
 
 ### Suspended accounts (Phase 5, block 5.4)
 
-- [ ] **Handle `403 ACCOUNT_SUSPENDED`** (section 5) from sign-in (email, Google, Apple) and from refresh: Lamba staff suspended the account. Clear tokens, go to the sign-in screen and show the message there (not a toast); **don't** refresh or retry, and don't offer "Forgot password" as the fix. Right after a suspension, ordinary requests answer `401 SESSION_EXPIRED` (every session was ended), so the app refreshes as usual and the refresh then says `ACCOUNT_SUSPENDED` (section 3).
+- [x] **Handle `403 ACCOUNT_SUSPENDED`** (section 5) from sign-in (email, Google, Apple) and from refresh: Lamba staff suspended the account. Clear tokens, go to the sign-in screen and show the message there (not a toast); **don't** refresh or retry, and don't offer "Forgot password" as the fix. Right after a suspension, ordinary requests answer `401 SESSION_EXPIRED` (every session was ended), so the app refreshes as usual and the refresh then says `ACCOUNT_SUSPENDED` (section 3).
 
 ### Sync (Phase 3)
 
@@ -136,7 +136,7 @@ Section 4.9 ("Invites" and "Members") has the endpoints.
 
 - [x] **Codes come from the server.** Drop `makeInviteCode` in `createCircle`: the circle `POST /v1/circles` returns already has `inviteCode` and `inviteExpiresOn`. Every member sees the code (share and copy as today); `inviteDaysLeft` keeps working on `inviteExpiresOn`.
 - [x] **New code:** add a "New code" action for owners and admins (`canManage`) on the invite or settings screen: `POST /v1/circles/:id/invite`, store the returned circle. The old code stops working at once.
-- [x] **Join screen** (`circles/join/index.tsx`): replace `findCircleByCode` with `GET /v1/invites/:code` once `isCompleteCode(code)` (keep `normalizeCode`; any case works on the server). 404 `INVITE_INVALID` → the "That code didn't work" state. `isMember: true` → open `/circles/:id`. `full: true` → `circles/join/full`. Otherwise → `circles/join/accept`. Pass the preview along instead of looking the code up again in the bundled data. Debounce: look-ups are limited to 10 an hour per account.
+- [x] **Join screen** (`circles/join/index.tsx`): replace `findCircleByCode` with `GET /v1/invites/:code` once `isCompleteCode(code)` (keep `normalizeCode`; any case works on the server). Codes are now 8 characters (see "Hardening" below). 404 `INVITE_INVALID` → the "That code didn't work" state. `isMember: true` → open `/circles/:id`. `full: true` → `circles/join/full`. Otherwise → `circles/join/accept`. Pass the preview along instead of looking the code up again in the bundled data. Debounce: look-ups are limited to 10 an hour per account.
 - [x] **Accept screen** (`circles/join/accept.tsx`): the preview's `owner` (`name`, `color`) is the inviter, `challenge` and `memberCount` fill the card. `joinCircle(code, role)` sends `POST /v1/invites/:code/accept { role }` with an `Idempotency-Key` (one per tap, reused on retry), stores the returned circle (map your id to `ME`) and navigates to its `id`. 201 = joined, 200 = you were already in it. 409 `CIRCLE_FULL` → `circles/join/full`; 409 `CIRCLE_LIMIT_REACHED` → show the message; 404 `INVITE_INVALID` → back to the join screen's error state.
 - [x] **Full screen** (`circles/join/full.tsx`): read `name`, `maxMembers` and `owner.name` from the preview.
 - [x] **Roles:** `setRole(id, memberId, role)` sends `PATCH /v1/circles/:id/members/:memberId { role }` (`me` for yourself) and stores the returned circle. Anyone can change their own; owners and admins anyone's.
@@ -167,22 +167,81 @@ Section 4.10 has the endpoints. Every action is server-first: call the route, th
 
 Section 4.12 has the route. The app has no report UI yet; this is new work.
 
-- [ ] **Add "Report" actions** on another member's testimony and prayer request (a menu on the card), on a member's row in the circle, and in a circle's settings (not for its owner). Never on your own testimony, request or row (`400 CANNOT_REPORT_OWN`).
-- [ ] **A small sheet:** reason (spam, abuse, inappropriate, other) and an optional note (up to 500 characters; only Lamba staff read it). Send `POST /v1/reports` with an `Idempotency-Key`. `201` and `200` both mean "reported": show "Thanks, our team will take a look." A `200` means you'd already reported it.
-- [ ] **After reporting a testimony or request,** you may hide it locally for the reporter. When three people report it, the server hides it for everyone: it drops out of the lists and the circle (`testimonyCount` too), and Amen / pray / answer give `404 TESTIMONY_NOT_FOUND` / `REQUEST_NOT_FOUND` (already handled: drop it locally).
-- [ ] **Staff actions the app will see** (no new handling beyond refreshing circles after a circle inbox item): a removed member gets the existing "You're no longer in <circle>" item; a closed circle gives "<circle> was closed" (from the Lamba team) and then `404 CIRCLE_NOT_FOUND`; a handover gives the new owner "You now look after <circle>" and the old owner "<circle> has a new owner" (section 4.8). A suspended account: see "Suspended accounts" above.
+- [x] **Add "Report" actions** on another member's testimony and prayer request (a menu on the card), on a member's row in the circle, and in a circle's settings (not for its owner). Never on your own testimony, request or row (`400 CANNOT_REPORT_OWN`).
+- [x] **A small sheet:** reason (spam, abuse, inappropriate, other) and an optional note (up to 500 characters; only Lamba staff read it). Send `POST /v1/reports` with an `Idempotency-Key`. `201` and `200` both mean "reported": show "Thanks, our team will take a look." A `200` means you'd already reported it.
+- [x] **After reporting a testimony or request,** you may hide it locally for the reporter. When three people report it, the server hides it for everyone: it drops out of the lists and the circle (`testimonyCount` too), and Amen / pray / answer give `404 TESTIMONY_NOT_FOUND` / `REQUEST_NOT_FOUND` (already handled: drop it locally).
+- [x] **Staff actions the app will see** (no new handling beyond refreshing circles after a circle inbox item): a removed member gets the existing "You're no longer in <circle>" item; a closed circle gives "<circle> was closed" (from the Lamba team) and then `404 CIRCLE_NOT_FOUND`; a handover gives the new owner "You now look after <circle>" and the old owner "<circle> has a new owner" (section 4.8). A suspended account: see "Suspended accounts" above.
 - Reporters aren't told what staff decided; "Thanks, our team will take a look" is the whole answer.
-- [ ] **Handle the new code** (section 5): `CANNOT_REPORT_OWN`. A `404` from this route (`TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `CIRCLE_NOT_FOUND`, `MEMBER_NOT_FOUND`) means it's gone or you can no longer see it: drop it locally.
+- [x] **Handle the new code** (section 5): `CANNOT_REPORT_OWN`. A `404` from this route (`TESTIMONY_NOT_FOUND`, `REQUEST_NOT_FOUND`, `CIRCLE_NOT_FOUND`, `MEMBER_NOT_FOUND`) means it's gone or you can no longer see it: drop it locally.
 
 ### News from Lamba: staff campaigns (Phase 5, block 5.6)
 
 Lamba staff can now send a message to everyone or to a group (e.g. people who haven't opened the app in two weeks) from the admin panel. It arrives through the existing inbox and push pipeline (section 4.8); there is one new switch.
 
-- [ ] **Add a "News from Lamba" switch** to `settings/notifications.tsx` (e.g. icon megaphone, "News from Lamba", "Occasional updates from the Lamba team"). Store it as `notifications.announcements` in `src/stores/settings.ts` (**default `true`**, the server's default too) and send it in the `preferences` sync change with the other switches (section 7.5); pull fills it in. Off means no campaign at all: no inbox item and no push. Until the switch ships, nobody can opt out, so please ship it with or before the first campaign.
-- [ ] **Read `notifications.announcements` from pulls** (`fromServer` in `src/lib/sync-data.ts`): keep it in the store and include it in every `preferences` push (the whole change wins, so leaving it out is fine, but sending it keeps phones in step).
+- [x] **Add a "News from Lamba" switch** to `settings/notifications.tsx` (e.g. icon megaphone, "News from Lamba", "Occasional updates from the Lamba team"). Store it as `notifications.announcements` in `src/stores/settings.ts` (**default `true`**, the server's default too) and send it in the `preferences` sync change with the other switches (section 7.5); pull fills it in. Off means no campaign at all: no inbox item and no push. Until the switch ships, nobody can opt out, so please ship it with or before the first campaign.
+- [x] **Read `notifications.announcements` from pulls** (`fromServer` in `src/lib/sync-data.ts`): keep it in the store and include it in every `preferences` push (the whole change wins, so leaving it out is fine, but sending it keeps phones in step).
 - [x] **The inbox item** (nothing new to handle): a normal server item, `{ id: "srv-…", title, body, href, createdAt, read }`, **no `icon`, `avatar` or `kind`**. Title (≤ 65 characters, one line) and body (≤ 240, may contain a new line) are written by Lamba staff. `href` is one of the app's own screens, never an outside link: `/`, `/notifications`, `/you`, `/circles`, `/circles/challenges`, `/circles/new`, `/circles/join`, `/library`, `/library/bible`, `/library/prayers`, `/library/sermons`, `/bible/plans`, `/bible/plans/<id>`, `/bible/<BOOK>/<chapter>`, `/sermons/<id>`, `/sermons/series/<id>`, `/new-prayer`, `/prayer/journal`, `/settings`, `/settings/notifications`, `/settings/reminder`, `/settings/tracks`, `/settings/badges`, `/settings/recap`, `/settings/year`. With no link it is `/` (Today). Please tell us if any of these screens can't be opened directly.
 - [x] **The push:** `{ title, body, channelId: "reminders", data: { url: href, inboxItem } }` for a push-and-inbox campaign (add `inboxItem` on receipt, as for every push), or `{ title, body, channelId: "reminders", data: { url: href } }` with **no `data.inboxItem`** for a push-only campaign (like the evening board). It uses the `reminders` Android channel because it exists on every phone; if you'd rather have its own channel (e.g. `news`, "News from Lamba"), add it to `CHANNELS` and tell us, and we'll switch.
 - A campaign may be **inbox only** (no push) or **push only** (no inbox item). People with the switch off, suspended accounts and phones without a push token (for push-only) get nothing. Nobody gets the same campaign twice.
+
+### Bible translations (Phase 6, block 6.1)
+
+Section 4.13 has the routes. The app reads only the bundled KJV today; this adds other English translations from YouVersion, read online.
+
+- [x] **Keep KJV bundled** and the default. It works offline and isn't served by these routes (YouVersion doesn't license KJV to us).
+- [x] **A translation picker:** fill it from `GET /v1/bible/translations` (signed in). Store the chosen `id` and `abbreviation`; KJV stays a local option at the top. Refetch the list now and then (it changes rarely); if it fails, offer KJV only.
+- [x] **Read a chapter** with `GET /v1/bible/<id>/<BOOK>/<chapter>`, e.g. `/v1/bible/111/JHN/3`. The book is the same USFM code the app already uses (`JHN`, `1CO`). Show `verses[].number` and `text`; a verse with `endNumber` covers several numbers (label it `17-18`). Numbers can skip where a translation leaves a verse out.
+- [x] **Show the copyright** (`copyright`, plain text, may have new lines) under every chapter of a YouVersion translation, every time. **The licence requires it.** For example "Public Domain" (BSB) or the full Biblica notice for NIV.
+- [x] **Don't save the text for offline use.** The licence allows display, not download. You may keep a chapter only as long as the answer's `Cache-Control: private, max-age=N` says (an hour to a day); after that, fetch it again. No "download this translation" button (decided: only the bundled KJV works offline).
+- [x] **Handle the new codes** (section 5): `BIBLE_UNAVAILABLE` (show "can't load, try again" and offer KJV), `TRANSLATION_NOT_FOUND` (the translation was withdrawn: drop it from the picker and fall back to KJV), `CHAPTER_NOT_FOUND` (the translation hasn't got that chapter, e.g. a New Testament only version: show the message, offer KJV).
+
+### Word of the day (Phase 6, block 6.3)
+
+Section 4.14 has the routes. Today the app picks a bundled verse by day of the year (`verseOfTheDay()` in `src/lib/verse-of-the-day.ts`, `src/data/verses.json`); the server now picks one per person, with a line saying why.
+
+- [x] **Load the day's verse from the server.** `GET /v1/me/word-of-the-day?date=<phone's local YYYY-MM-DD>` for the Today card (`VerseCard`), the full screen (`(modals)/verse-of-the-day.tsx`) and the widgets. The shape has the fields the screens already read (`text`, `ref`, `book`, `chapter`, `verse`, `thought`) plus `verseId`, `verseEnd`, `reason` and `source`. Keep it per date (persisted) so the same verse shows all day and offline; refetch when the date changes. The server keeps the same verse for that day however often you ask.
+- [x] **Fallback:** offline with nothing cached, or `404 WORD_NOT_AVAILABLE` (no verse approved yet on that server), keep today's bundled pick. Never sign out on these.
+- [x] **Show the reason** under the verse on the full screen (and the card if the design has room) when `reason` isn't `null`, e.g. "Because you've been praying about God's provision this week." It only ever names a theme, a book, a sermon topic, a number or a season, never the user's own words. `source: "shared"` (reason `null`) is the verse everyone gets that day: people who turned the personal verse off, and new accounts with fewer than 3 days of activity.
+- [x] **Ranges:** `verseEnd` is set for a passage (`"ref": "Lamentations 3:22–23"`). The share, copy, bookmark and "Read chapter" actions use `book` / `chapter` / `verse`, as now.
+- [x] **Feedback:** `POST /v1/me/word-of-the-day/feedback { verseId, kind }`. Send `saved` when the user saves (bookmarks) the day's verse, `shared` when they share or copy it, `spoke_to_me` from a "This spoke to me" button (not in the app yet: needs a design), and `skipped` if a "not for me" action is added. Fire and forget; a repeat is harmless (204 again). It shapes later picks. Only for a verse that was the user's word (`404 VERSE_NOT_FOUND` otherwise: drop it).
+- [x] **Widgets:** write the fetched `text` and `ref` into the widget props instead of the bundled pick; tapping still opens `lambapp:///verse-of-the-day`. A widget refreshing after midnight may ask for the new date (yesterday, today and tomorrow are allowed).
+- [x] **Morning push:** `"Your word for today"` / `"Philippians 4:13 · “I can do all things…”"`, channel `reminders`, `data.url` `/verse-of-the-day`, **push only** (no `data.inboxItem`). It arrives at **07:00** local for everyone, after the app's own 06:00 local reminder, and only while "Daily reminder" is on. On tap open `data.url` (the screen loads the word as above). Open question 15 is decided: keep the local reminder as it is.
+- [x] **Personal verse switch:** `personalWordOptIn` (in the `preferences` sync change, default `true`) is now used: off → the shared verse, no reason, and the server forgets the user's theme profile. Add a settings switch ("Personal verse of the day") and send `personalWordOptIn` with the other preferences (it was "leave it out" in 7.5).
+
+### Hardening (block 6.4)
+
+Changes from the pre-launch security and load review. Sections 2, 4, 5 and 7 have the details.
+
+- [x] **8-character invite codes.** New codes look like `LAMBA-7Q2K-M4XP` (8 of the same letters, in two groups of 4). Old 4-character codes (`LAMBA-7Q2K`) keep working until the circle renews them. On the join screen:
+  - Accept both lengths.
+  - `normalizeCode` must format 8 characters as `LAMBA-XXXX-XXXX`.
+  - `isCompleteCode` must be true at 4 or 8 characters (look up at 4, look up again at 8 if the user keeps typing, or wait for a short pause).
+  - Widen the input to fit `LAMBA-XXXX-XXXX`.
+  - Share text and copy need no change; they use the server's `inviteCode`.
+  - Done in `src/lib/circles.ts` (`normalizeCode`, `isCompleteCode`, `tidyCodeInput`) and the join screen: an 8-letter code is looked up at once, a 4-letter one after a short pause.
+- [x] **`503 SERVER_BUSY`** ("Lamba is busy right now. Please try again in a moment.") with `Retry-After` (seconds, usually 3) can come from **any** route when the server is overloaded. Nothing was done.
+  - Retry after `Retry-After` with backoff, using the same `Idempotency-Key` and the same outbox batch.
+  - Don't sign out, and don't drop the outbox.
+  - For a foreground action, show the message.
+  - Done: React Query retries `SERVER_BUSY` (queries 3 times, mutations and `useAction` 2 to 3 times with the same key) after `Retry-After`, via `src/lib/retry.ts`; then screens show the server's message as before.
+- [x] **Sync outbox backs off on 503.** `POST /sync/push` answers `503 SERVER_BUSY` when another device of the same user holds the sync lock for more than 5 s.
+  - Keep the batch and retry after `Retry-After` with growing backoff, plus a little jitter so two phones don't retry in step.
+  - Don't split or drop the batch.
+  - Done in `src/api/sync.ts`: waits at least `Retry-After`, doubling up to 5 minutes, plus up to 25% jitter.
+- [x] **New sync rejection `SYNC_LIMIT_REACHED`.** A user can keep at most 3,000 prayer points and 10,000 prayer sessions; deleted ones count.
+  - Over the cap, a new one is rejected per change (7.4): drop it from the outbox and show the message once.
+  - Updates and deletes of existing rows still work.
+  - Done: dropped like other final rejections, with one toast per sync.
+- [x] **Idempotent replies over 8 KB aren't kept.** A retry of such a request that already succeeded returns the original status with `data: null` and the header `Idempotent-Body: omitted`. Refetch what you need (e.g. `GET /v1/circles/:id`) instead of reading the body. Today only a big circle could be that large. Done: `postKeyed` returns `null` on such a replay and each caller refetches the circle.
+- [x] **Idempotency cap.** At most 500 idempotent actions per user per 24 h. After that: `429 RATE_LIMITED` with `Retry-After`. No app change: `useAction` never retries `RATE_LIMITED`, and screens show its message.
+- [x] **Amen and pray are limited** to 60 an hour each per user (`429 RATE_LIMITED`). Debounce the buttons. Already so: the buttons are disabled while sending, `RATE_LIMITED` is never retried, and its message is shown.
+- [x] **Per-email sign-in limit.** After 20 wrong passwords for one email within an hour, from any IPs, sign-in answers `429 TOO_MANY_ATTEMPTS` (as the per-device lockout does) until the hour passes or the password is reset. Unknown emails behave the same. No app change: the sign-in form already shows any error's message under the password, as for the per-device lockout.
+- [x] **Testimony being reviewed.** Sharing again with the `pointId` of a testimony that is hidden or reported answers `409 TESTIMONY_LOCKED` ("This testimony is being reviewed, so it can’t be changed right now."). Show the message; keep the local text. Done: a toast with the message; the prayer point keeps its testimony text and the wall is left as it was.
+- [x] **Public routes are now rate limited:**
+  - `GET /sermons` and `/sermons/today`: 600 a minute per IP;
+  - `GET /health`: 60 a minute per IP.
+  - The sermon list can be up to a minute old (cached on the server).
+  - No app change needed: the app calls these a few times per launch at most.
 
 ---
 
@@ -219,15 +278,18 @@ Lamba staff can now send a message to everyone or to a group (e.g. people who ha
 
 `message` is written to be shown to the user as is. For `VALIDATION_FAILED` it is the first problem found, e.g. `"Please enter a valid email address."`. Unknown body keys are dropped silently.
 
+**NUL characters:** a `\u0000` anywhere in a body, query or path is `400 VALIDATION_FAILED` ("Text can’t contain a NUL character (\u0000)."), since the database can't store it. The one exception is `POST /sync/push`: its changes are checked one by one, so a NUL never blocks the whole outbox (encrypted text such as a prayer point keeps it).
+
 **Body size:** every route takes JSON bodies up to 100 kB, except `POST /sync/push`, which takes up to 2 MB. A larger body gets `413 PAYLOAD_TOO_LARGE` ("That’s too much to send at once."). JSON that doesn't parse gets `400 BAD_REQUEST`.
 
 **Rate limits (429)**
 
 - The default is 120 requests a minute, counted **per user** when signed in and per IP otherwise.
-- `GET /health`, `GET /app-status`, `GET /sermons` and `GET /sermons/today` are not rate limited.
+- `GET /app-status` is not rate limited. `GET /sermons` and `GET /sermons/today` allow 600 a minute per IP; `GET /health` allows 60 a minute per IP.
+- Without sign-in, IPv6 addresses are counted per `/64` network (one phone's or home's range), not per address.
 - When a limit is hit: `429 { code: "RATE_LIMITED", message: "Too many tries. Please wait a moment and try again." }` with a `Retry-After` header in seconds. Responses also carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.
 - Per-route limits are listed with each endpoint. Sync: 60 pushes and 120 pulls a minute per user.
-- `TOO_MANY_ATTEMPTS` (also 429) is a separate thing: a lockout after wrong passwords. It has no `Retry-After` header, and its message says how many minutes to wait.
+- `TOO_MANY_ATTEMPTS` (also 429) is a separate thing: a lockout after wrong passwords, per device IP and also per email (20 failures an hour from any IPs). It has no `Retry-After` header, and its message says how many minutes to wait.
 
 **Maintenance (503).** While maintenance is on, **every route except `GET /health` and `GET /app-status`** returns:
 
@@ -236,6 +298,8 @@ Lamba staff can now send a message to everyone or to a group (e.g. people who ha
 ```
 
 If staff set their own text, that text replaces this message. The check runs before auth, so it applies even to `/auth/refresh`. Show the maintenance screen, keep the tokens, and poll `/app-status`.
+
+**`503 SERVER_BUSY`** ("Lamba is busy right now. Please try again in a moment.") means the server is overloaded: its database connections are all in use, a transaction couldn't start in time, or (sync) another device held the lock too long. It can come from any route and has a `Retry-After` header in seconds. Nothing was done. Retry after the delay with backoff, using the same `Idempotency-Key` or outbox batch, and **don't sign out**.
 
 **`503 AUTH_UNAVAILABLE`** means the server couldn't reach its session store. The message is "We can’t reach your account right now. Please try again in a moment." Nothing changed on the server. Retry later (back off), and **don't sign out**.
 
@@ -247,11 +311,13 @@ If staff set their own text, that text replaces this message. The check runs bef
 - **Errors are not kept** (4xx and 5xx): retrying the same key after an error runs the action again. Nothing was created by the failed attempt.
 - Missing or malformed header on such a route: `400 IDEMPOTENCY_KEY_INVALID`. Two users can use the same key without clashing.
 - If the server can't reach Redis: `503 AUTH_UNAVAILABLE` (retry later, don't sign out).
+- **Big answers aren't kept.** When the first answer's JSON is over 8 KB, only its status is kept. A replay then returns that status with `{ "data": null }` and the headers `Idempotent-Replayed: true` and `Idempotent-Body: omitted`. The action was done once; refetch what you need.
+- **At most 500 kept answers per user per 24 h.** Past that, a new key gets `429 RATE_LIMITED` with `Retry-After` (a replay of an existing key still works).
 
 **Caching**
 
 - `GET /app-status`: `Cache-Control: public, max-age=60`.
-- `GET /sermons`: `ETag` plus `Cache-Control: public, max-age=300`. Send the ETag back in `If-None-Match`. The answer is either `304` with an empty body (keep your copy) or `200` with the new list and a new ETag. Weak tags (`W/"…"`) and `*` match too.
+- `GET /sermons`: `ETag` plus `Cache-Control: public, max-age=300`. The server keeps the list for up to a minute, so a new or hidden sermon can take that long to show. Send the ETag back in `If-None-Match`. The answer is either `304` with an empty body (keep your copy) or `200` with the new list and a new ETag. Weak tags (`W/"…"`) and `*` match too.
 - `GET /sermons/today`: `Cache-Control: public, max-age=300`, no ETag.
 - Errors are never cached.
 
@@ -340,7 +406,7 @@ All paths below start with `/v1`. The user object (`AppUser`) is the same everyw
 
 ### 4.1 Health and app status
 
-**`GET /health`**: public, not rate limited, works during maintenance. For uptime checks; the app doesn't need it.
+**`GET /health`**: public, 60 a minute per IP, works during maintenance. The answer is cached for 5 seconds. For uptime checks; the app doesn't need it.
 - 200: `{ "data": { "status": "ok", "db": "ok", "redis": "ok" } }`
 - 503 `UNHEALTHY`: `"The service isn’t ready yet. (db: down, redis: ok)"`
 
@@ -725,6 +791,7 @@ Block 4.3. Read and dismiss go through sync (`inboxItem`, 7.5); this route loads
 | You're the owner now, set by the Lamba team | "You now look after <circle>" / "The Lamba team made you the owner. You can invite people and change the challenge." | `/circles/:id` | Circle activity |
 | Your circle has a new owner, set by the Lamba team (to the old owner, who stays a member) | "<circle> has a new owner" / "The Lamba team made Bisi the owner. You're still in the circle." Refresh `GET /v1/circles/:id` (your badge is gone) | `/circles/:id` | Circle activity |
 | News from Lamba (staff campaign, 5.6) | Staff-written title / body, no icon or avatar; may be inbox only or push only (then no `data.inboxItem`) | an allow-listed app screen, `/` by default | News from Lamba (`notifications.announcements`) |
+| Word of the day (push only, no `data.inboxItem`; 6.3) | "Your word for today" / "Philippians 4:13 · “I can do all things through Christ…”" (verse text cut at about 110 characters). At 07:00 local for everyone; once a day. Never the reason line | `/verse-of-the-day` | Daily reminder |
 
 The milestone badge and the circle membership items (4.5) work now; the other circle kinds arrive with their blocks (4.7–4.9). Switches are checked when the push is sent; the inbox gets the item either way. A push to a circle you've left is skipped.
 
@@ -743,7 +810,7 @@ Blocks 4.4 and 4.5. Shapes are the app's `Circle` (`src/lib/circles.ts`), with t
   "id": "5a7d2c4e-1f9b-4e8a-9c3d-2b6f0e1a7c55",
   "name": "Adeyemi family",
   "type": "family",
-  "inviteCode": "LAMBA-7Q2K",
+  "inviteCode": "LAMBA-7Q2K-M4XP",
   "inviteExpiresOn": "2026-12-22",
   "maxMembers": 12,
   "standInGapPerWeek": 1,
@@ -821,7 +888,7 @@ Blocks 4.4 and 4.5. Shapes are the app's `Circle` (`src/lib/circles.ts`), with t
 
 #### Invites (block 4.5)
 
-Codes look like `LAMBA-7Q2K`: `LAMBA-` and 4 of `A–Z 2–9` without `0 O 1 I L` (your `CODE_LETTERS`). Any case works, with or without `LAMBA-`. A code lasts 7 days from when it was made; a new one stops the old one at once. Look-up and accept are limited to **10 an hour per account and 30 an hour per IP**, each (429 `RATE_LIMITED`, with `Retry-After`).
+Codes look like `LAMBA-7Q2K-M4XP`: `LAMBA-` and 8 of `A–Z 2–9` without `0 O 1 I L` (your `CODE_LETTERS`), in two groups of 4 (block 6.4). Codes made before that have 4 characters (`LAMBA-7Q2K`) and keep working until renewed. Any case works, with or without `LAMBA-` and the middle dash. A code lasts 7 days from when it was made; a new one stops the old one at once. Look-up and accept are limited to **10 an hour per account and 30 an hour per IP**, each (429 `RATE_LIMITED`, with `Retry-After`).
 
 **`POST /circles/:id/invite`**: owner or admin (`canManage`). No body.
 - 201: the `Circle` with its new `inviteCode` / `inviteExpiresOn`.
@@ -831,7 +898,7 @@ Codes look like `LAMBA-7Q2K`: `LAMBA-` and 4 of `A–Z 2–9` without `0 O 1 I L
 - 200:
   ```json
   { "data": {
-      "id": "5a7d2c4e-1f9b-4e8a-9c3d-2b6f0e1a7c55", "code": "LAMBA-7Q2K",
+      "id": "5a7d2c4e-1f9b-4e8a-9c3d-2b6f0e1a7c55", "code": "LAMBA-7Q2K-M4XP",
       "name": "Adeyemi family", "type": "family",
       "memberCount": 4, "maxMembers": 12, "full": false, "isMember": false,
       "challenge": { "id": "prayer-21", "label": "21 Days of Prayer", "rule": "Pray 45 min daily",
@@ -917,15 +984,15 @@ Block 4.8. Members only: anyone else gets `404 CIRCLE_NOT_FOUND`, as for the cir
 
 **Testimonies:**
 
-- `POST /v1/circles/:id/testimonies { "answered": "Healing for Grandma", "text": "Grandma came home today.", "pointId": "1734250000000" }`: `Idempotency-Key` required. `answered` 1–60 characters, `text` 1–5000, both trimmed; `pointId` optional. → `201` the testimony. With a `pointId` you already shared in this circle: `200`, your testimony is updated in place (same id, date and Amens). A new one tells everyone else "God answered!" / "Bisi shared an answered prayer in <circle>." (no text). 30 an hour per user. Works in partner circles too.
+- `POST /v1/circles/:id/testimonies { "answered": "Healing for Grandma", "text": "Grandma came home today.", "pointId": "1734250000000" }`: `Idempotency-Key` required. `answered` 1–60 characters, `text` 1–5000, both trimmed; `pointId` optional. → `201` the testimony. With a `pointId` you already shared in this circle: `200`, your testimony is updated in place (same id, date and Amens), unless it is hidden by moderation or has an open report: then `409 TESTIMONY_LOCKED` and nothing changes. A new one tells everyone else "God answered!" / "Bisi shared an answered prayer in <circle>." (no text). 30 an hour per user. Works in partner circles too.
 - `DELETE /v1/circles/:id/testimonies/:testimonyId` → 204. The author, or the circle's owner or an admin (`403 REMOVE_NOT_ALLOWED`).
-- `POST /v1/circles/:id/testimonies/:testimonyId/amen` (`Idempotency-Key` required) → `200` the testimony. Once per member: again changes nothing.
+- `POST /v1/circles/:id/testimonies/:testimonyId/amen` (`Idempotency-Key` required) → `200` the testimony. Once per member: again changes nothing. 60 an hour per user.
 - `DELETE /v1/circles/:id/testimonies/:testimonyId/amen` → `200` the testimony (takes it back; without one, changes nothing).
 
 **Requests:**
 
 - `POST /v1/circles/:id/requests { "text": "Please pray for my exams on Friday.", "pointId": "1734250000000" }`: `Idempotency-Key` required. `text` 1–200 characters, trimmed. → `201` the request. Everyone else gets "Bisi asked for prayer" (no text). 30 an hour per user.
-- `POST /v1/circles/:id/requests/:requestId/prayers` (`Idempotency-Key` required) → `200` the request. "I prayed for this": once per member per day, **your** day (your account's time zone); a second tap the same day changes nothing. **It never ticks Prayer.** The asker gets "Mummy prayed for your request", or "Mummy and 2 others…" (prayers within 15 minutes are grouped into one push); nothing when you pray for your own.
+- `POST /v1/circles/:id/requests/:requestId/prayers` (`Idempotency-Key` required) → `200` the request. "I prayed for this": once per member per day, **your** day (your account's time zone); a second tap the same day changes nothing. **It never ticks Prayer.** The asker gets "Mummy prayed for your request", or "Mummy and 2 others…" (prayers within 15 minutes are grouped into one push); nothing when you pray for your own. 60 an hour per user.
 - `POST /v1/circles/:id/requests/:requestId/answer` → `200` the request with `answeredAt`. Only the asker (`403 REQUEST_AUTHOR_ONLY`); again changes nothing.
 - `DELETE /v1/circles/:id/requests/:requestId` → 204. The asker, or the circle's owner or an admin (`403 REMOVE_NOT_ALLOWED`).
 
@@ -1010,6 +1077,90 @@ Block 5.5. Report a testimony, prayer request, circle or person you can see. Onl
 - **Three people** reporting the same testimony or request hide it for everyone until staff look (see section 4.10: it disappears from the lists and the circle). Circles and people are only flagged for staff; nothing is closed or suspended automatically.
 - 20 an hour per user (`429 RATE_LIMITED`).
 
+### 4.13 Bible translations, need auth
+
+Block 6.1. English translations from YouVersion. KJV isn't here: it stays bundled in the app. Both routes use the normal rate limit (120 a minute per user).
+
+**`GET /v1/bible/translations`**
+
+- 200 (`Cache-Control: private, max-age=N`, at most a day), sorted by abbreviation:
+
+```json
+{ "data": [
+  { "id": 3034, "abbreviation": "BSB", "name": "Berean Standard Bible", "language": "en",
+    "copyright": "Public Domain" },
+  { "id": 111, "abbreviation": "NIV", "name": "New International Version", "language": "en",
+    "copyright": "The Holy Bible, New International Version® NIV®\nCopyright © 1973, 1978, 1984, 2011 by Biblica, Inc.®\nUsed by Permission of Biblica, Inc.® All rights reserved worldwide." }
+] }
+```
+
+- Today it lists 14: AMP, BSB, EASY, FBV, GNV, LSV, NASB1995, NASB, NIrV, NIV, NIVUK, PEV, TCENT, WEBUS. TPT, TOJB2011, WMB and WMBBE are hidden on purpose (decided); their chapters answer `404 TRANSLATION_NOT_FOUND`, so drop one from a saved choice and fall back to KJV. Use `id` in the chapter route; show `abbreviation` and `name` in the picker.
+- 503 `BIBLE_UNAVAILABLE`: YouVersion can't be reached (or isn't set up on this server).
+
+**`GET /v1/bible/:translation/:book/:chapter`**, e.g. `/v1/bible/3034/JHN/3`
+
+- `translation`: an `id` from the list. `book`: a USFM code (`JHN`; lower case works too). `chapter`: 1 up to the book's chapter count.
+- 200 (`Cache-Control: private, max-age=N`, or `private, no-store`):
+
+```json
+{ "data": {
+  "translation": { "id": 3034, "abbreviation": "BSB", "name": "Berean Standard Bible" },
+  "book": "JHN",
+  "chapter": 3,
+  "reference": "John 3",
+  "verses": [
+    { "number": 1, "text": "Now there was a man of the Pharisees named Nicodemus, a leader of the Jews." },
+    { "number": 16, "text": "For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life." }
+  ],
+  "copyright": "Public Domain"
+} }
+```
+
+- `verses` are plain text: no headings, footnotes or HTML. Poetry lines are joined with spaces. `endNumber` appears only on a verse that covers several numbers.
+- **Show `copyright` with the chapter.** The licence requires it.
+- 400 `VALIDATION_FAILED`: `"Please send the translation id from /bible/translations."`, `"Please send the book as a USFM code, like JHN."`, `"Please send the chapter as a number."` or `"That book doesn’t have that many chapters."`
+- 404 `TRANSLATION_NOT_FOUND`: not one we offer (unknown, not licensed, not English, or hidden: TPT, TOJB2011, WMB, WMBBE).
+- 404 `CHAPTER_NOT_FOUND`: this translation hasn't got that book or chapter (TCENT is New Testament only).
+- 503 `BIBLE_UNAVAILABLE`: YouVersion can't be reached right now.
+
+### 4.14 Word of the day, need auth
+
+Block 6.3. One verse per person per day from the curated library (only verses a pastor approved), with a line saying why. Normal rate limit.
+
+**`GET /v1/me/word-of-the-day?date=YYYY-MM-DD`**
+
+- `date`: the phone's local day. Optional (default: today on the account's `timezone`). Yesterday, today and tomorrow on that calendar are allowed.
+- 200, the same answer all day (worked out by the server at 02:00 local, or on the first ask):
+
+```json
+{ "data": {
+  "date": "2026-12-16",
+  "verseId": "PHP.4.19",
+  "ref": "Philippians 4:19",
+  "book": "PHP",
+  "chapter": 4,
+  "verse": 19,
+  "verseEnd": null,
+  "text": "But my God shall supply all your need according to his riches in glory by Christ Jesus.",
+  "translation": "KJV",
+  "thought": "Not some of your need. All of it, from riches that don't run out.",
+  "reason": "Because you've been praying about God's provision this week.",
+  "source": "personal"
+} }
+```
+
+- The shared verse (personal verse off, or fewer than 3 days of activity): the same shape with `"reason": null, "source": "shared"`; everyone gets the same one that day.
+- **Turning the personal verse off** (`personalWordOptIn: false`) takes effect on the next GET: today's (and yesterday's) word keeps its verse but comes back with `"reason": null, "source": "shared"`; tomorrow's, even if already fetched, is replaced by the shared verse. Drop any reason you cached for those days. The morning push never shows the reason.
+- Reasons the server can send: "Because you've been praying about {theme} this week.", "You're reading through {book}. Here's a word from it." (or "… from close by."), "From your reading in {book}, a word on {theme}.", "Picking up from {topic}, this week's sermon theme.", "A fresh start for today.", "{n} days with God. Here's a word to celebrate.", "God answered. A word of thanks for today.", "A word for {Advent | Easter | the new year}.", "A word on {theme} for today." Show it as plain text.
+- 400 `WORD_DATE_OUT_OF_RANGE`: a date other than yesterday, today or tomorrow (check the phone's clock and `timezone`). 400 `VALIDATION_FAILED`: not `YYYY-MM-DD`.
+- 404 `WORD_NOT_AVAILABLE`: no verse has been approved on this server yet. Use the bundled pick.
+
+**`POST /v1/me/word-of-the-day/feedback`**
+
+- Body `{ "verseId": "PHP.4.19", "kind": "spoke_to_me" | "saved" | "shared" | "skipped" }`. 204, no body.
+- Safe to repeat: the server keeps one per verse and kind (a repeat only refreshes its time).
+- 404 `VERSE_NOT_FOUND`: that verse was never your word of the day. 400 `VALIDATION_FAILED`: missing `verseId`, another `kind`, or a NUL character in `verseId`.
+
 ---
 
 ## 5. Error codes
@@ -1071,6 +1222,7 @@ Messages are copied from `messages.config.ts`. Where a message is built per requ
 | `MEMBER_NOT_FOUND` | 404 | That person isn’t in this circle any more. | Members: refresh the circle (someone else already removed them, or they left). |
 | `CIRCLE_OWNER_PROTECTED` | 403 | The circle’s owner can’t be removed or made an admin. If they leave, the oldest admin takes over. | Members: hide remove and badge actions on the owner; on this answer, refresh the circle. |
 | `TESTIMONY_NOT_FOUND` | 404 | That testimony isn’t on the wall any more. | Testimonies (4.10): deleted or hidden. Drop it locally. |
+| `TESTIMONY_LOCKED` | 409 | This testimony is being reviewed, so it can’t be changed right now. | Testimonies: sharing again over one that is hidden or reported. Show the message; keep the local text. |
 | `REQUEST_NOT_FOUND` | 404 | That prayer request isn’t on the board any more. | Requests (4.10): deleted or hidden. Drop it locally. |
 | `REQUEST_AUTHOR_ONLY` | 403 | Only the person who asked can mark it answered. | Requests: show "Mark answered" on your own requests only. |
 | `REMOVE_NOT_ALLOWED` | 403 | Only the person who shared it, or the circle’s owner or admins, can remove it. | Testimonies and requests: show "Remove" only on your own, or to owners and admins. |
@@ -1085,10 +1237,18 @@ Messages are copied from `messages.config.ts`. Where a message is built per requ
 | `SESSION_ALREADY_USED` | 409 | That prayer time already stood in the gap for someone. Pray again to cover someone else. | Gaps: drop the pending cover. |
 | `GAP_LIMIT_REACHED` | 409 | You’ve stood in the gap as often as this circle allows this week. Thank you for carrying them. | Gaps: show it; refresh the circle (`gaps.leftThisWeek` is 0). |
 | `CANNOT_REPORT_OWN` | 400 | You can’t report yourself or something you shared. | Reports (4.12): a bug; never offer "Report" on your own items, your own row or a circle you own. |
+| `TRANSLATION_NOT_FOUND` | 404 | That Bible translation isn’t available. | Bible (4.13): drop it from the picker and fall back to KJV. |
+| `CHAPTER_NOT_FOUND` | 404 | That chapter isn’t in this translation. | Bible: show it and offer KJV (e.g. Genesis in a New Testament only translation). |
+| `BIBLE_UNAVAILABLE` | 503 | This translation can’t be loaded right now. Please try again, or read the KJV. | Bible: show it with a retry and a "Read KJV" button. Don't sign out. |
+| `WORD_NOT_AVAILABLE` | 404 | Today’s verse isn’t ready yet. Please check back soon. | Word of the day (4.14): no approved verse on the server; show the bundled pick, no error. |
+| `WORD_DATE_OUT_OF_RANGE` | 400 | Ask for yesterday’s, today’s or tomorrow’s verse. | Word of the day: a bug or a wrong phone clock; ask for today without `date`. |
+| `VERSE_NOT_FOUND` | 404 | We couldn’t find that verse. | Word of the day feedback: the verse was never your word; drop the feedback. |
 | `RATE_LIMITED` | 429 | Too many tries. Please wait a moment and try again. | Wait for `Retry-After` seconds. For sync, don't show it: just wait. |
 | `TOO_MANY_ATTEMPTS` | 429 | Too many tries. Please wait N minute(s) and try again, or reset your password. (base: "Too many tries. Please wait a few minutes and try again.") | Show it and disable submit for a while. |
 | `MAINTENANCE` | 503 | Lamb is getting a trim. We’ll be back shortly. (or staff text) | Show the maintenance screen. Keep the tokens. |
 | `AUTH_UNAVAILABLE` | 503 | We can’t reach your account right now. Please try again in a moment. | Retry with backoff. **Never sign out.** |
+| `SERVER_BUSY` | 503 | Lamba is busy right now. Please try again in a moment. | Any route, under load (block 6.4). Has `Retry-After`. Nothing was done: retry after it with backoff (same `Idempotency-Key`, same outbox batch). **Never sign out.** |
+| `SYNC_LIMIT_REACHED` | per change | You’ve saved as many of these as Lamba can keep. Delete some old ones to save new ones. | Sync (7.4): a new prayer point or session over the per-user cap. |
 | `SIGN_IN_METHOD_UNAVAILABLE` | 503 | Signing in with Google isn’t available right now. Please use your email and password. (Apple variant; a different text when confirming a change) | Show it and suggest email. |
 | `UNHEALTHY` | 503 | The service isn’t ready yet. | Health check only. |
 | `INTERNAL` | 500 | Something went wrong on our side. Please try again. | Show it and allow a retry. |
@@ -1193,6 +1353,7 @@ Headers: `Authorization`, `Content-Type: application/json`, and `X-Sync-Import: 
 | 429 | `RATE_LIMITED` | Wait `Retry-After`. |
 | 500 | `INTERNAL` | Nothing was saved. Retry the same push later. |
 | 503 | `MAINTENANCE` / `AUTH_UNAVAILABLE` | As everywhere. Keep the outbox, retry later. |
+| 503 | `SERVER_BUSY` | The server is overloaded, or another of the user's devices held the sync lock for over 5 s. Nothing was applied. Keep the batch as it is and retry after `Retry-After`, with growing backoff and jitter. |
 
 ### 7.3 `GET /sync/pull`
 
@@ -1259,6 +1420,7 @@ A fresh install (or a first sign-in on this phone) runs steps 3 to 5 and 7 too: 
 | `UNKNOWN_INBOX_ITEM` | `inboxItem` | Not an item the server made for this user. | Final. |
 | `CLOCK_AHEAD` | any with a time | A time in the change is more than 5 minutes after the server's now. | Retry after re-stamping (7.6). |
 | `KEY_UNAVAILABLE` | `prayerPoint`, `prayerSession`, `sermonNote` | The server can't use the user's encryption key right now. | Retry later, with backoff. |
+| `SYNC_LIMIT_REACHED` | `prayerPoint`, `prayerSession` | A **new** row over the per-user cap: 3,000 prayer points, 10,000 prayer sessions (deleted ones count). Updates and deletes of existing rows still work. | Final. Drop it from the outbox and show the message once. |
 
 ### 7.5 Change types
 
@@ -1362,7 +1524,8 @@ Send `readAt`, `dismissedAt`, or both. Phones can't create items: the server mak
 - `quietTime`: `morning | afternoon | evening`. `theme`: `system | light | dark`. `avatar`: `lamb | initials`.
 - `wearing`: up to 3 ids (`^[a-z0-9-]{1,40}$`).
 - `prayerSettings.minutes`: 1 to 1440 (24 hours), the same limit as a prayer session.
-- `notifications.church?` and `personalWordOptIn?` exist on the server but not in the app; leave them out.
+- `notifications.church?` exists on the server but not in the app; leave it out.
+- `personalWordOptIn?` (block 6.3): the personal word of the day; default `true`. Off → everyone's shared verse, no reason. Add it to settings (section 1, "Word of the day") and send it with the other fields.
 - `notifications.announcements?` (block 5.6): "News from Lamba", staff campaigns. Default `true`. Add it to the app's settings (section 1, "News from Lamba") and send it with the other switches.
 - **New:** `updatedAt`, one stamp for all of these stores. Because the whole change wins or loses, **send every field each time**, not only the one that changed.
 - A new account's server defaults carry `updatedAt` = 1970, so the phone's first push always wins. Pull returns every field, including `notifications.church`, `notifications.announcements` and `personalWordOptIn`.
@@ -1516,6 +1679,7 @@ A new change for a key replaces the queued one (newest wins; for add-only types,
 | `429 RATE_LIMITED` | Wait `Retry-After` seconds. |
 | `503 MAINTENANCE` | Maintenance screen (section 2); pause sync. |
 | `503 AUTH_UNAVAILABLE` | Back off. **Never sign out.** |
+| `503 SERVER_BUSY` | Wait `Retry-After`, then back off as for a network error (another device may hold the sync lock). **Never sign out.** |
 | `401 SESSION_EXPIRED` | The client's single-flight refresh, then retry. |
 | `413` | Split the batch. |
 | `400 VALIDATION_FAILED` on the whole push | A bug (over 500 changes, or `changes` isn't a list). Log it. |
@@ -1580,3 +1744,4 @@ Phase 4: circles and push notifications. Not built yet; shapes will follow in a 
 12. ~~**Plan id list.**~~ Done: the backend owns the reading plans (`GET /v1/plans`, section 4.6). Staff will edit plans in the admin panel later.
 13. ~~**A hidden plan on a new phone.**~~ Done: `GET /v1/plans/mine` (signed in) returns every plan the user is on, hidden ones included (section 4.6 and the "Plans and challenges" checklist in section 1).
 14. ~~**Evening board time.**~~ Decided: the server sends it at **23:00** on the member's own clock (end of day), after the app's 20:00 "streak ends tonight" alert. Change the circle setting's label from "Evening board summary · 9 PM" to "11 PM" (checklist in section 1, "Circle evening summary").
+15. ~~**Word-of-the-day push time.**~~ Decided: push at 07:00 local for everyone. The app's own 06:00 local reminder stays as it is; the server's word-of-the-day push follows at 07:00 (checklist in section 1, "Word of the day", and section 4.8).

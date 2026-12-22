@@ -1,5 +1,4 @@
 import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
-import { DownloadIcon } from "@solar-icons/react-native/linear/download";
 import { Text, View } from "react-native";
 
 import { CenterHeader } from "@/components/CenterHeader";
@@ -43,9 +42,8 @@ export default function DownloadsScreen() {
           divider
         />
         <Row
-          title="New King James Version"
-          description="Coming with YouVersion"
-          right={<Soon />}
+          title="Other translations"
+          description="Read online from YouVersion. Their licence doesn't allow saving them on your phone."
         />
       </Group>
 
@@ -184,23 +182,6 @@ function Downloaded() {
   return (
     <View accessible accessibilityLabel="On this phone">
       <CheckCircleIcon size={22} color={green} />
-    </View>
-  );
-}
-
-// coming soon chip
-function Soon() {
-  const secondary = useThemeColor("text-secondary");
-  return (
-    <View
-      accessible
-      accessibilityLabel="Not available yet"
-      className="flex-row items-center gap-1 rounded-full bg-bg-muted px-3 py-xs"
-    >
-      <DownloadIcon size={14} color={secondary} />
-      <Text className="font-sans-semibold text-caption text-text-secondary">
-        Soon
-      </Text>
     </View>
   );
 }

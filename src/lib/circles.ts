@@ -124,16 +124,39 @@ export function fromServer(c: Circle, myId: string): Circle {
 
 export const CODE_PREFIX = "LAMBA-";
 
-// normalize input to "LAMBA-XXXX"
-export function normalizeCode(input: string) {
+const CODE_INPUT_MAX = 16;
+const CODE_LETTERS = /^[A-HJKMNP-Z2-9]+$/;
+const CODE_IN_TEXT = /LAMBA[\s-]*[A-Z0-9]{4}(?:[\s-]*[A-Z0-9]{4})?(?![A-Z0-9])/;
+
+// the letters after LAMBA, up to 8
+function codeBody(input: string) {
   const raw = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const body = raw.startsWith("LAMBA") ? raw.slice(5) : raw;
-  return CODE_PREFIX + body.slice(0, 4);
+  return (raw.startsWith("LAMBA") ? raw.slice(5) : raw).slice(0, 8);
 }
 
-// true when the code is complete
+// normalize input to "LAMBA-XXXX-XXXX", or an old "LAMBA-XXXX"
+export function normalizeCode(input: string) {
+  const body = codeBody(input);
+  return body.length > 4 ? `${CODE_PREFIX}${body.slice(0, 4)}-${body.slice(4)}` : CODE_PREFIX + body;
+}
+
+// true when the code has 8 code letters, or 4 for an old one
 export function isCompleteCode(code: string) {
-  return code.length === CODE_PREFIX.length + 4;
+  const body = codeBody(code);
+  return (body.length === 4 || body.length === 8) && CODE_LETTERS.test(body);
+}
+
+// true for a full 8-letter code
+export function isLongCode(code: string) {
+  return codeBody(code).length === 8;
+}
+
+// tidy typed or pasted text for the code box, pulling a code out of a pasted message
+export function tidyCodeInput(text: string) {
+  const upper = text.toUpperCase();
+  const found = upper.length > CODE_INPUT_MAX ? CODE_IN_TEXT.exec(upper) : null;
+  if (found) return normalizeCode(found[0]);
+  return upper.replace(/[^A-Z0-9 -]/g, "").slice(0, CODE_INPUT_MAX);
 }
 
 // invite link for a code

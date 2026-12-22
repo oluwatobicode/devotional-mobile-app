@@ -12,13 +12,14 @@ import { TextLink } from "@/components/TextLink";
 import { TopBar } from "@/components/TopBar";
 import { useSocialSignIn } from "@/hooks/auth/useSocialSignIn";
 import { useSignIn } from "@/hooks/auth/useSignIn";
-import { apiMessage } from "@/lib/apiMessage";
+import { apiMessage, isApiError } from "@/lib/apiMessage";
 import { signInSchema, type SignInSchema } from "@/schemas/auth";
 import { useAuth } from "@/stores/auth";
 
 // sign-in page
 export default function SignInScreen() {
   const setUser = useAuth((s) => s.setUser);
+  const suspended = useAuth((s) => s.suspended);
   const signIn = useSignIn();
   const social = useSocialSignIn();
 
@@ -34,7 +35,10 @@ export default function SignInScreen() {
         setUser(user);
         router.replace("/");
       },
-      onError: (error) => setError("password", { message: apiMessage(error) }),
+      onError: (error) => {
+        if (isApiError(error, "ACCOUNT_SUSPENDED")) return;
+        setError("password", { message: apiMessage(error) });
+      },
     });
 
   // submit the form
@@ -67,6 +71,8 @@ export default function SignInScreen() {
           </Text>
         </View>
       </View>
+
+      {suspended ? <SuspendedNotice message={suspended} /> : null}
 
       <Controller
         control={control}
@@ -107,11 +113,13 @@ export default function SignInScreen() {
         )}
       />
 
-      <View className="items-end">
-        <TextLink onPress={() => router.push("/forgot-password")}>
-          Forgot password?
-        </TextLink>
-      </View>
+      {suspended ? null : (
+        <View className="items-end">
+          <TextLink onPress={() => router.push("/forgot-password")}>
+            Forgot password?
+          </TextLink>
+        </View>
+      )}
 
       <Button
         label="Sign in"
@@ -140,5 +148,20 @@ export default function SignInScreen() {
         onPress={() => social.mutate("google")}
       />
     </ScreenView>
+  );
+}
+
+// message shown when staff suspended the account
+function SuspendedNotice({ message }: { message: string }) {
+  return (
+    <View
+      accessibilityRole="alert"
+      className="gap-0.5 rounded-md border border-accent-rose bg-bg-card px-md py-sm"
+    >
+      <Text className="font-sans-semibold text-[15px] text-accent-rose">
+        Account suspended
+      </Text>
+      <Text className="font-sans text-body-m text-text-primary">{message}</Text>
+    </View>
   );
 }

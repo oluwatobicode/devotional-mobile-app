@@ -10,6 +10,7 @@ import { MoonStarsIcon } from "@solar-icons/react-native/linear/moon-stars";
 import { SettingsIcon } from "@solar-icons/react-native/linear/settings";
 import { ShieldCheckIcon } from "@solar-icons/react-native/linear/shield-check";
 import { StopwatchIcon } from "@solar-icons/react-native/linear/stopwatch";
+import { StarsIcon } from "@solar-icons/react-native/linear/stars";
 import { SunIcon } from "@solar-icons/react-native/linear/sun";
 import { UserIcon } from "@solar-icons/react-native/linear/user";
 import { router } from "expo-router";
@@ -17,6 +18,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 
 import { CenterHeader } from "@/components/CenterHeader";
 import { ScreenView } from "@/components/Screen";
+import { SettingRow } from "@/components/SettingRow";
 import { LinkRow, RowGroup } from "@/components/you/LinkRow";
 import { SectionLabel } from "@/components/you/SectionLabel";
 import quietTimes from "@/data/quiet-times.json";
@@ -29,6 +31,7 @@ import { apiMessage } from "@/lib/apiMessage";
 import { formatMinutes } from "@/lib/duration";
 import { GRACE_DAYS_PER_MONTH } from "@/lib/progress";
 import { useAuth } from "@/stores/auth";
+import { useBibleVersion } from "@/stores/bible-version";
 import { usePrayer } from "@/stores/prayer";
 import { usePreferences } from "@/stores/preferences";
 import { type ThemeChoice, useSettings } from "@/stores/settings";
@@ -66,6 +69,9 @@ export default function SettingsScreen() {
   const theme = useSettings((s) => s.theme);
   const setTheme = useSettings((s) => s.setTheme);
   const notifications = useSettings((s) => s.notifications);
+  const personalWord = useSettings((s) => s.personalWord);
+  const bibleVersion = useBibleVersion((s) => s.version);
+  const setPersonalWord = useSettings((s) => s.setPersonalWord);
 
   const rose = useThemeColor("accent-rose");
 
@@ -143,8 +149,8 @@ export default function SettingsScreen() {
           <LinkRow
             icon={BookIcon}
             title="Bible version"
-            value="KJV"
-            onPress={() => router.push("/bible/downloads")}
+            value={bibleVersion?.abbreviation ?? "KJV"}
+            onPress={() => router.push("/bible/translation")}
             divider
           />
           <LinkRow
@@ -176,14 +182,23 @@ export default function SettingsScreen() {
       <View className="gap-xs">
         <SectionLabel>Privacy</SectionLabel>
         <RowGroup>
+          <View className="min-h-[52px] justify-center border-b border-border-default py-2">
+            <SettingRow
+              icon={StarsIcon}
+              title="Personal verse of the day"
+              description="Picked from what you've been reading and praying about"
+              value={personalWord}
+              onValueChange={setPersonalWord}
+            />
+          </View>
           <LinkRow
             icon={LockIcon}
             title="Privacy"
-            description="Your journal stays on your phone. Not even Lamba can read it."
+            description="Your prayer points and notes are encrypted and kept private."
             onPress={() =>
               Alert.alert(
                 "Your privacy",
-                "Prayer points, notes and progress are saved on this phone only. Deleting your account wipes them.",
+                "Your progress, prayer points and notes are backed up to your Lamba account, so they're on every phone you sign in on. Prayer points, prayer notes and sermon notes are encrypted on our servers and only shown to you. Deleting your account removes all of it for good.",
               )
             }
           />

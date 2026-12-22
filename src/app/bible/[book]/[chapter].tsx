@@ -25,8 +25,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChapterPicker } from "@/components/bible/ChapterPicker";
 import { HIGHLIGHT_STYLE } from "@/components/bible/highlight-styles";
 import { VerseActionsSheet } from "@/components/bible/VerseActionsSheet";
+import { Button } from "@/components/Button";
 import { CenterHeader } from "@/components/CenterHeader";
 import { ScreenView } from "@/components/Screen";
+import { type ReaderVerse, useChapterText } from "@/hooks/bible/useBibleText";
 import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import {
@@ -39,7 +41,9 @@ import {
   prevChapter,
   type VerseRef,
 } from "@/lib/bible";
+import { apiMessage } from "@/lib/apiMessage";
 import { useBible } from "@/stores/bible";
+import { useBibleVersion } from "@/stores/bible-version";
 
 const TEXT_SIZES = {
   normal: { fontSize: 17, lineHeight: 29 },
@@ -66,7 +70,8 @@ export default function ReaderScreen() {
 
   const book = getBook(bookId);
   const section = book ? getSection(book.section) : undefined;
-  const verses = getChapter(pos);
+  const text = useChapterText(pos);
+  const verses = text.verses;
   const prev = prevChapter(pos);
   const next = nextChapter(pos);
 
@@ -83,6 +88,7 @@ export default function ReaderScreen() {
   const toggleLargeText = useBible((s) => s.toggleLargeText);
   const unmarkRead = useBible((s) => s.unmarkRead);
   const highlights = useBible((s) => s.highlights);
+  const setVersion = useBibleVersion((s) => s.setVersion);
   const completeTask = useCompleteTask();
 
   const [progress, setProgress] = useState(0);
@@ -101,7 +107,7 @@ export default function ReaderScreen() {
   const jumpedToVerse = useRef(false);
   const speedRef = useRef(1);
 
-  const exists = verses !== undefined;
+  const exists = getChapter(pos) !== undefined;
   useEffect(() => {
     if (exists) open({ book: bookId, chapter });
   }, [exists, bookId, chapter, open]);
@@ -114,7 +120,7 @@ export default function ReaderScreen() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  if (!book || !section || !verses) {
+  if (!book || !section || !exists) {
     return (
       <ScreenView>
         <CenterHeader title="Bible" tone="soft" />
@@ -135,6 +141,7 @@ export default function ReaderScreen() {
 
   // track scroll progress
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!verses) return;
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
     const scrollable = contentSize.height - layoutMeasurement.height;
     const p = scrollable > 0 ? Math.min(1, Math.max(0, contentOffset.y / scrollable)) : 1;
@@ -176,9 +183,9 @@ export default function ReaderScreen() {
   };
 
   // open the verse actions
-  const openVerse = (i: number) => {
+  const openVerse = (v: ReaderVerse) => {
     Haptics.selectionAsync();
-    setSheetVerse({ book: bookId, chapter, verse: i + 1 });
+    setSheetVerse({ book: bookId, chapter, verse: v.number });
   };
 
   // change the read-aloud speed
@@ -190,6 +197,7 @@ export default function ReaderScreen() {
 
   // read verses aloud from i
   const speakFrom = (i: number) => {
+    if (!verses) return;
     if (i >= verses.length) {
       setSpeaking(null);
       if (finish()) router.push("/full-day");
@@ -198,12 +206,12 @@ export default function ReaderScreen() {
     setSpeaking(i);
     const y = verseY.current[i];
     if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated: true });
-    Speech.speak(verses[i], { language: "en-US", rate: speedRef.current, onDone: () => speakFrom(i + 1) });
+    Speech.speak(verses[i].text, { language: "en-US", rate: speedRef.current, onDone: () => speakFrom(i + 1) });
   };
 
   // start or stop reading aloud
   const togglePlay = () => {
-    if (speaking === null) return speakFrom(0);
+    if (speaking === null) return verses ? speakFrom(0) : undefined;
     Speech.stop();
     setSpeaking(null);
   };
@@ -234,9 +242,15 @@ export default function ReaderScreen() {
         >
           <View className="h-full rounded-[3px] bg-track-bible" style={{ width: `${progress * 100}%` }} />
         </View>
-        <View className="h-[27px] justify-center rounded-[14px] bg-bg-muted px-[10px]">
-          <Text className="font-sans-semibold text-caption text-text-primary">KJV</Text>
-        </View>
+        <Pressable
+          onPress={() => router.push("/bible/translation")}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Translation ${text.abbreviation}. Change translation`}
+          className="h-[27px] justify-center rounded-[14px] bg-bg-muted px-[10px] active:opacity-70"
+        >
+          <Text className="font-sans-semibold text-caption text-text-primary">{text.abbreviation}</Text>
+        </Pressable>
         <Pressable
           onPress={toggleLargeText}
           hitSlop={10}
@@ -273,20 +287,34 @@ export default function ReaderScreen() {
           </View>
         </Pressable>
 
-        {verses.map((verse, i) => {
+        {text.isLoading ? (
+          <Text className="pt-md font-sans text-body-m text-text-secondary">Loading {text.abbreviation}…</Text>
+        ) : null}
+
+        {text.error ? (
+          <ChapterError
+            error={text.error}
+            onRetry={text.retry}
+            onKjv={() => setVersion(null)}
+          />
+        ) : null}
+
+        {(verses ?? []).map((verse, i) => {
           const isSpeaking = speaking === i;
-          const colour = colourOf.get(i + 1);
+          const colour = colourOf.get(verse.number);
           const box = isSpeaking ? "rounded-sm bg-reader-now-reading" : colour ? `rounded-[8px] ${HIGHLIGHT_STYLE[colour].bg}` : "";
           const number = isSpeaking ? "text-chip-blue-text" : colour ? HIGHLIGHT_STYLE[colour].number : "text-track-bible";
           return (
             <Pressable
-              key={i}
-              onPress={() => openVerse(i)}
-              onLongPress={() => openVerse(i)}
+              key={`${verse.number}-${i}`}
+              onPress={() => openVerse(verse)}
+              onLongPress={() => openVerse(verse)}
               accessibilityHint="Opens highlight, bookmark and share"
               onLayout={(e) => {
                 verseY.current[i] = e.nativeEvent.layout.y;
-                if (targetVerse === i + 1 && !jumpedToVerse.current) {
+                const hit =
+                  targetVerse !== null && targetVerse >= verse.number && targetVerse <= (verse.endNumber ?? verse.number);
+                if (hit && !jumpedToVerse.current) {
                   jumpedToVerse.current = true;
                   const y = e.nativeEvent.layout.y;
                   requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated: true }));
@@ -296,12 +324,18 @@ export default function ReaderScreen() {
             >
               {isSpeaking ? <View className="absolute bottom-1 left-0 top-1 w-[3px] rounded-[2px] bg-track-bible" /> : null}
               <Text className="font-scripture text-text-primary" style={size}>
-                <Text className={`font-sans-semibold text-[11px] ${number}`}>{i + 1} </Text>
-                {verse}
+                <Text className={`font-sans-semibold text-[11px] ${number}`}>
+                  {verse.endNumber ? `${verse.number}-${verse.endNumber}` : verse.number}{" "}
+                </Text>
+                {verse.text}
               </Text>
             </Pressable>
           );
         })}
+
+        {text.copyright ? (
+          <Text className="pt-lg font-sans text-caption text-text-secondary">{text.copyright}</Text>
+        ) : null}
       </ScrollView>
 
       {speaking !== null ? (
@@ -310,9 +344,9 @@ export default function ReaderScreen() {
           style={[floating, { bottom: controlsBottom + 88 + 12 }]}
         >
           <MusicNoteIcon size={18} color={green} />
-          <Text className="flex-1 font-sans-semibold text-[13px] text-text-primary">KJV · Audio</Text>
+          <Text className="flex-1 font-sans-semibold text-[13px] text-text-primary">{text.abbreviation} · Audio</Text>
           <Text className="font-sans text-caption text-text-secondary">
-            Verse {speaking + 1} of {verses.length}
+            Verse {verses?.[speaking]?.number ?? speaking + 1} of {verses?.length ?? 0}
           </Text>
           <Pressable
             onPress={cycleSpeed}
@@ -324,7 +358,7 @@ export default function ReaderScreen() {
             <Text className="font-sans-semibold text-caption text-chip-green-text">{speed.toFixed(speed % 1 ? 2 : 1)}x</Text>
           </Pressable>
           <View className="absolute bottom-0 left-0 right-0 h-[3px] bg-border-default">
-            <View className="h-full bg-brand-green" style={{ width: `${((speaking + 1) / verses.length) * 100}%` }} />
+            <View className="h-full bg-brand-green" style={{ width: `${((speaking + 1) / (verses?.length || 1)) * 100}%` }} />
           </View>
         </View>
       ) : null}
@@ -383,8 +417,26 @@ export default function ReaderScreen() {
         </Animated.View>
       ) : null}
 
-      <VerseActionsSheet verse={sheetVerse} onClose={() => setSheetVerse(null)} />
+      <VerseActionsSheet
+        verse={sheetVerse}
+        text={verses?.find((v) => v.number === sheetVerse?.verse)?.text}
+        version={text.abbreviation}
+        onClose={() => setSheetVerse(null)}
+      />
       <ChapterPicker visible={pickerOpen} current={pos} onClose={() => setPickerOpen(false)} onPick={onPick} />
+    </View>
+  );
+}
+
+// message when an online chapter can't be shown
+function ChapterError({ error, onRetry, onKjv }: { error: unknown; onRetry: () => void; onKjv: () => void }) {
+  return (
+    <View className="gap-sm rounded-md bg-bg-card p-md">
+      <Text className="font-sans text-body-m text-text-primary">
+        {apiMessage(error, "This translation can't be loaded right now. Please try again, or read the KJV.")}
+      </Text>
+      <Button label="Read KJV" onPress={onKjv} />
+      <Button label="Try again" variant="secondary" onPress={onRetry} />
     </View>
   );
 }

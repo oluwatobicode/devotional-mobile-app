@@ -56,7 +56,9 @@ export function useSocialSignIn({ fromOnboarding = false } = {}) {
       router.replace("/");
     },
     onError: (error) => {
-      if (isApiError(error, "ACCOUNT_EXISTS")) {
+      if (isApiError(error, "ACCOUNT_SUSPENDED")) {
+        router.navigate("/sign-in");
+      } else if (isApiError(error, "ACCOUNT_EXISTS")) {
         Alert.alert("You already have an account", apiMessage(error), [
           { text: "Not now", style: "cancel" },
           {

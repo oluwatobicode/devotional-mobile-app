@@ -30,6 +30,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { finishAccountDeletion } from "@/lib/account";
 import { checkAppStatus, useAppStatus } from "@/lib/app-status";
 import { showRemindersInForeground } from "@/lib/notifications";
+import { clearOldPrayerActivities } from "@/lib/prayer-activity";
 import { startWidgetSync } from "@/lib/widgets";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { useAuth } from "@/stores/auth";
@@ -47,10 +48,12 @@ import { useSermonCatalog } from "@/stores/sermon-catalog";
 import { useSermons } from "@/stores/sermons";
 import { useSettings } from "@/stores/settings";
 import { useWardrobe } from "@/stores/wardrobe";
+import { useWord } from "@/stores/word";
 
 SplashScreen.preventAutoHideAsync();
 showRemindersInForeground();
 startWidgetSync();
+clearOldPrayerActivities();
 checkAppStatus();
 
 export const unstable_settings = {
@@ -177,6 +180,7 @@ const persistedStores = [
   useSermonCatalog,
   useCatalog,
   useOutbox,
+  useWord,
 ];
 // check all stores are loaded
 const allLoaded = () =>

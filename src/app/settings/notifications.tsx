@@ -1,5 +1,6 @@
 import { BellIcon } from "@solar-icons/react-native/linear/bell";
 import { FireIcon } from "@solar-icons/react-native/linear/fire";
+import { MegaphoneIcon } from "@solar-icons/react-native/linear/megaphone";
 import { UsersGroupRoundedIcon } from "@solar-icons/react-native/linear/users-group-rounded";
 import { Alert, Text, View } from "react-native";
 
@@ -65,6 +66,13 @@ export default function NotificationsSettingsScreen() {
           description="New prayer requests and replies"
           value={notifications.circleActivity}
           onValueChange={(on) => setNotification("circleActivity", on)}
+        />
+        <SettingRow
+          icon={MegaphoneIcon}
+          title="News from Lamba"
+          description="Occasional updates from the Lamba team"
+          value={notifications.announcements}
+          onValueChange={(on) => setNotification("announcements", on)}
         />
       </View>
       <Text className="font-sans text-caption text-text-secondary">

@@ -10,13 +10,14 @@ import { chapterName, nextChapter, readingMinutes } from "@/lib/bible";
 import { addDays, dayKey, weekOf } from "@/lib/dates";
 import { isDayComplete, keepsStreak, streakLength } from "@/lib/progress";
 import { todaysSermon } from "@/lib/sermons";
-import { verseOfTheDay } from "@/lib/verse-of-the-day";
+import { wordFor } from "@/lib/verse-of-the-day";
 import { useAuth } from "@/stores/auth";
 import { useBible } from "@/stores/bible";
 import { usePrayer } from "@/stores/prayer";
 import { usePreferences } from "@/stores/preferences";
 import { useProgress } from "@/stores/progress";
 import { useSermonCatalog } from "@/stores/sermon-catalog";
+import { useWord } from "@/stores/word";
 import type { LambaWidgetProps, LambaWidgets, WidgetMood, WidgetTask } from "@/widgets/types";
 
 const ALL_TRACKS = tracks.map((t) => t.id as TrackId);
@@ -135,7 +136,7 @@ export function widgetSnapshot(date: Date, lambs: Partial<Record<LambKey, string
     future: dayKey(d) > today,
   }));
 
-  const verse = verseOfTheDay(date);
+  const verse = wordFor(date);
   const lambKey: LambKey = mood;
 
   return {
@@ -173,7 +174,7 @@ function joinNames(names: string[]) {
 
 let loaded: LambaWidgets | null | undefined;
 // load the widget files only when the native module exists
-function getWidgets(): LambaWidgets | null {
+export function getWidgets(): LambaWidgets | null {
   if (loaded !== undefined) return loaded;
   loaded = null;
   try {
@@ -211,6 +212,13 @@ async function copyLambs(directory: string | null | undefined): Promise<Partial<
   }
   lambUris = uris;
   return uris;
+}
+
+// path of a lamb picture the widgets and live activities can read
+export async function widgetLamb(key: LambKey) {
+  const widgets = getWidgets();
+  if (!widgets) return "";
+  return (await copyLambs(widgets.directory))[key] ?? "";
 }
 
 // each hour from now until the end of tomorrow
@@ -265,7 +273,7 @@ export function startWidgetSync() {
 
 // update widgets when stores change
 function subscribeToStores() {
-  const stores = [useProgress, usePreferences, useBible, usePrayer, useAuth, useSermonCatalog];
+  const stores = [useProgress, usePreferences, useBible, usePrayer, useAuth, useSermonCatalog, useWord];
   const loadedAll = () => stores.every((s) => s.persist.hasHydrated());
   stores.forEach((s) => {
     s.persist.onFinishHydration(() => loadedAll() && scheduleUpdate());

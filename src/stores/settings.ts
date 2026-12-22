@@ -15,6 +15,7 @@ import { useProgress } from "./progress";
 import { useSermons } from "./sermons";
 import { storage } from "./storage";
 import { useWardrobe } from "./wardrobe";
+import { useWord } from "./word";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export type AvatarStyle = "lamb" | "initials";
@@ -23,24 +24,28 @@ export type Notifications = {
   dailyReminder: boolean;
   streakAlerts: boolean;
   circleActivity: boolean;
+  announcements: boolean;
 };
 
 type SettingsData = {
   theme: ThemeChoice;
   avatar: AvatarStyle;
   notifications: Notifications;
+  personalWord: boolean;
 };
 
 type SettingsState = SettingsData & {
   setTheme: (theme: ThemeChoice) => void;
   setAvatar: (avatar: AvatarStyle) => void;
   setNotification: (key: keyof Notifications, on: boolean) => void;
+  setPersonalWord: (on: boolean) => void;
 };
 
 const initial: SettingsData = {
   theme: "system",
   avatar: "lamb",
-  notifications: { dailyReminder: true, streakAlerts: true, circleActivity: false },
+  notifications: { dailyReminder: true, streakAlerts: true, circleActivity: false, announcements: true },
+  personalWord: true,
 };
 
 // theme, avatar and notification settings
@@ -61,10 +66,25 @@ export const useSettings = create<SettingsState>()(
         set((s) => ({ notifications: { ...s.notifications, [key]: on } }));
         touchPreferences();
       },
+      setPersonalWord: (on) => {
+        set({ personalWord: on });
+        if (!on) useWord.getState().dropReasons();
+        touchPreferences();
+      },
     }),
     {
       name: "lamba-settings",
       storage,
+      version: 1,
+      migrate: (old) => {
+        const s = old as Partial<SettingsData>;
+        return {
+          ...initial,
+          ...s,
+          notifications: { ...initial.notifications, ...s.notifications },
+          personalWord: s.personalWord ?? true,
+        } as SettingsState;
+      },
       onRehydrateStorage: () => (state) => {
         if (state && state.theme !== "system") colorScheme.set(state.theme);
       },
@@ -85,6 +105,7 @@ export function clearLocalData() {
   useWardrobe.setState(useWardrobe.getInitialState(), true);
   useSermons.setState(useSermons.getInitialState(), true);
   useMilestones.setState(useMilestones.getInitialState(), true);
+  useWord.setState(useWord.getInitialState(), true);
   colorScheme.set("system");
   useSettings.setState(useSettings.getInitialState(), true);
 }

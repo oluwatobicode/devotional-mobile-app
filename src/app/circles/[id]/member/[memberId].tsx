@@ -1,6 +1,7 @@
 import { AltArrowRightIcon } from "@solar-icons/react-native/linear/alt-arrow-right";
 import { BellIcon } from "@solar-icons/react-native/linear/bell";
 import { CloseCircleIcon } from "@solar-icons/react-native/linear/close-circle";
+import { FlagIcon } from "@solar-icons/react-native/linear/flag";
 import { HandHeartIcon } from "@solar-icons/react-native/linear/hand-heart";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
@@ -14,7 +15,7 @@ import { SheetView } from "@/components/circles/SheetView";
 import { useNudge, useRemoveMember } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { apiMessage } from "@/lib/apiMessage";
-import { canManage, isOwner } from "@/lib/circles";
+import { canManage, isOwner, ME } from "@/lib/circles";
 import { dayKey } from "@/lib/dates";
 import { useCircle, useCircles, useGaps, useNudgedToday } from "@/stores/circles";
 import { newId } from "@/stores/prayer";
@@ -119,6 +120,19 @@ export default function MemberActionsSheet() {
           />
         </>
       ) : null}
+
+      {member.id === ME ? null : (
+        <ActionRow
+          icon={<FlagIcon size={20} color={secondary} />}
+          box="bg-bg-muted"
+          title="Report"
+          description="Tell the Lamba team something isn't right."
+          onPress={() => {
+            router.back();
+            router.push(`/circles/${circle.id}/report?type=user&target=${member.id}`);
+          }}
+        />
+      )}
 
       <View className="pt-xs">
         <Button label="Cancel" variant="secondary" onPress={() => router.back()} />

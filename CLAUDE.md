@@ -110,7 +110,18 @@ Figma file key `xrSL5AVYpzGAjBkom1xKK5` (Screens page `34:1233`), variable colle
 - Inbox items come from the server (sync pull, `GET /me/inbox`, and `data.inboxItem` on a push). Read/dismiss of `srv-` items queues an `inboxItem` change. Local `milestone-<days>` items are replaced by the server's.
 - Push token: `startPush()` in `src/api/push.ts` registers on launch, sign-in, permission grant and token change; sign-out sends `DELETE /me/push-token` first. Needs a dev build on a real phone plus FCM / APNs credentials (handoff 4.7a step 2).
 
-**Still local only:** the per-phone things that don't sync (recent lists, large text).
+**How Phases 5 and 6 work (built 2026-12-18, handoff section 1):**
+- `403 ACCOUNT_SUSPENDED` (sign-in or refresh) is caught in `onApiError`: it keeps the message in `useAuth().suspended`, ends the local session, and the onboarding layout sends the user to sign-in, which shows it in a card (no "Forgot password"). A successful sign-in clears it.
+- Reporting: `useReport` in `useCircleWall.ts` posts `/reports` with an Idempotency-Key and hides a reported testimony or request for the reporter. The sheet is `circles/[id]/report?type=&target=`, opened from the ⋯ on others' testimonies and requests, a member's sheet, and circle settings (not the owner).
+- `notifications.announcements` ("News from Lamba") and `personalWord` (sent as `personalWordOptIn`) live in `useSettings` and go in every `preferences` change.
+- Word of the day: `useWordOfTheDay(date)` loads `/me/word-of-the-day` into `useWord` (kept per date, last 4 days); the bundled pick is the fallback. `wordFor(date)` feeds the widgets. `useWordFeedback` sends saved / shared / spoke_to_me.
+- Translations: `useBibleVersion` holds the pick (null = bundled KJV). `useChapterText` loads online chapters through React Query only, kept in memory for the `Cache-Control` max-age and never saved (licence). The copyright shows under every online chapter. Picker: `bible/translation`.
+
+**Prayer Live Activity (iOS only, built 2026-12-21):** the prayer timer shows on the lock screen and in the Dynamic Island. Layout: `PrayerActivity` in `src/widgets/widgets.ios.tsx` (counts down by itself with `timerInterval`, so it needs no updates while locked). Start / update / end: `src/lib/prayer-activity.ts`, called from `prayer/session.tsx` (starts on first play, Amen shows "done" for 2 minutes). The timer lives in `usePrayerTimer` (`src/stores/prayer-timer.ts`, memory only), so leaving the screen keeps it running; a killed app starts fresh and clears old activities. Sermons are not included: the YouTube player stops in the background.
+
+**Hardening (block 6.4, built 2026-12-21):** invite codes are `LAMBA-XXXX-XXXX` (old 4-letter ones still work; `normalizeCode` / `isCompleteCode` / `tidyCodeInput` in `src/lib/circles.ts`). `503 SERVER_BUSY` is retried after `Retry-After` with backoff and jitter (`src/lib/retry.ts`: React Query, `useAction` with the same key, and the sync outbox keeps its batch); never a sign-out. `postKeyed` returns `null` on an `Idempotent-Body: omitted` replay and the caller refetches the circle. `SYNC_LIMIT_REACHED` is dropped from the outbox with one toast; `TESTIMONY_LOCKED` shows a toast.
+
+**Still local only:** the per-phone things that don't sync (recent lists, large text, the Bible translation pick).
 
 ---
 

@@ -21,16 +21,44 @@ import { HIGHLIGHT_STYLE } from "./highlight-styles";
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
 // bottom sheet with actions for a tapped verse
-export function VerseActionsSheet({ verse, onClose }: { verse: VerseRef | null; onClose: () => void }) {
+export function VerseActionsSheet({
+  verse,
+  text,
+  version = "KJV",
+  onClose,
+}: {
+  verse: VerseRef | null;
+  text?: string;
+  version?: string;
+  onClose: () => void;
+}) {
   return (
     <Modal visible={verse !== null} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      {verse ? <Sheet key={`${verse.book}-${verse.chapter}-${verse.verse}`} verse={verse} onClose={onClose} /> : null}
+      {verse ? (
+        <Sheet
+          key={`${verse.book}-${verse.chapter}-${verse.verse}`}
+          verse={verse}
+          text={text}
+          version={version}
+          onClose={onClose}
+        />
+      ) : null}
     </Modal>
   );
 }
 
 // sheet content for one verse
-function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
+function Sheet({
+  verse,
+  text: shown,
+  version,
+  onClose,
+}: {
+  verse: VerseRef;
+  text?: string;
+  version: string;
+  onClose: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const ink = useThemeColor("text-primary");
   const orangeText = useThemeColor("chip-orange-text");
@@ -42,7 +70,7 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
   const [prayed, setPrayed] = useState(false);
 
   const name = verseName(verse);
-  const text = getVerse(verse) ?? "";
+  const text = shown ?? getVerse(verse) ?? "";
 
   // highlights the verse in a colour
   const pickColour = (color: (typeof HIGHLIGHT_COLORS)[number]) => {
@@ -52,7 +80,7 @@ function Sheet({ verse, onClose }: { verse: VerseRef; onClose: () => void }) {
 
   // shares the verse as text
   const shareText = () => {
-    Share.share({ message: `"${text}"\n${name} (KJV)` });
+    Share.share({ message: `"${text}"\n${name} (${version})` });
   };
 
   // opens the share image screen

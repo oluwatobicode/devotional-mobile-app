@@ -1,7 +1,7 @@
 import { CheckCircleIcon } from "@solar-icons/react-native/bold/check-circle";
 import { DangerTriangleIcon } from "@solar-icons/react-native/linear/danger-triangle";
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Share, Text, TextInput, type TextInputInstance, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -13,12 +13,13 @@ import { TextLink } from "@/components/TextLink";
 import { useInvitePreview } from "@/hooks/circles/useCircles";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { apiMessage, isApiError } from "@/lib/apiMessage";
-import { isCompleteCode, normalizeCode } from "@/lib/circles";
+import { isCompleteCode, isLongCode, normalizeCode, tidyCodeInput } from "@/lib/circles";
+import { isServerBusy } from "@/lib/retry";
 
 // join with code page
 export default function JoinScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
-  const [input, setInput] = useState(params.code ?? "");
+  const [input, setInput] = useState(tidyCodeInput(params.code ?? ""));
   const [error, setError] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
 
@@ -27,14 +28,25 @@ export default function JoinScreen() {
   const placeholder = useThemeColor("text-secondary");
 
   const code = normalizeCode(input);
-  const preview = useInvitePreview(isCompleteCode(code) ? code : undefined);
+  const [settled, setSettled] = useState(code);
+  const preview = useInvitePreview(isCompleteCode(code) && settled === code ? code : undefined);
   const found = preview.data;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(code), isLongCode(code) ? 0 : 800);
+    return () => clearTimeout(timer);
+  }, [code]);
 
   // join the circle
   const join = () => {
+    if (settled !== code) {
+      setSettled(code);
+      return;
+    }
     if (preview.error) {
       if (isApiError(preview.error, "INVITE_INVALID")) setError(true);
       else Alert.alert("Couldn't check the code", apiMessage(preview.error));
+      if (isServerBusy(preview.error)) void preview.refetch();
       return;
     }
     if (!found) return;
@@ -61,21 +73,22 @@ export default function JoinScreen() {
         ref={inputRef}
         value={input}
         onChangeText={(text) => {
-          setInput(text.toUpperCase());
+          setInput(tidyCodeInput(text));
           setError(false);
         }}
-        placeholder="LAMBA-XXXX"
+        placeholder="LAMBA-XXXX-XXXX"
         placeholderTextColor={placeholder}
         autoCapitalize="characters"
         autoCorrect={false}
         autoComplete="off"
-        maxLength={11}
+        spellCheck={false}
+        keyboardType="ascii-capable"
         returnKeyType="go"
         onSubmitEditing={join}
         selectionColor={green}
         cursorColor={green}
         accessibilityLabel="Invite code"
-        className={`h-[56px] rounded-md bg-bg-card text-center font-display-bold text-[22px] tracking-[3px] text-text-primary ${
+        className={`h-[56px] rounded-md bg-bg-card text-center font-display-bold text-[20px] tracking-[2px] text-text-primary ${
           error ? "border-2 border-accent-rose" : "border-2 border-text-primary"
         }`}
       />

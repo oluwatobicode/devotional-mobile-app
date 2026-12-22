@@ -29,8 +29,14 @@ import { useCompleteTask } from "@/hooks/useCompleteTask";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { dayKey } from "@/lib/dates";
 import { formatClock, formatMinutes } from "@/lib/duration";
+import {
+  clearOldPrayerActivities,
+  finishPrayerActivity,
+  showPrayerActivity,
+} from "@/lib/prayer-activity";
 import { useCircles } from "@/stores/circles";
 import { newId, usePrayer } from "@/stores/prayer";
+import { usePrayerTimer } from "@/stores/prayer-timer";
 import { TEXT_LIMITS } from "@/lib/limits";
 
 const ROUNDS = ["Worship", "Thanks", "Requests", "Listening"];
@@ -51,37 +57,37 @@ export default function PrayerSessionScreen() {
   const placeholder = useThemeColor("text-secondary");
 
   const total = settings.minutes * 60;
-  const [remaining, setRemaining] = useState(total);
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const timer = usePrayerTimer();
+  const fresh = timer.total !== total;
+  const remaining = fresh ? total : timer.remaining;
+  const endsAt = fresh ? null : timer.endsAt;
   const [now, setNow] = useState(() => Date.now());
   const running = endsAt !== null;
   const left = running ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : remaining;
   const elapsed = total - left;
 
-  const [timerFor, setTimerFor] = useState(total);
-  if (timerFor !== total) {
-    setTimerFor(total);
-    setRemaining(total);
-    setEndsAt(null);
-  }
+  useEffect(() => {
+    if (fresh) usePrayerTimer.getState().reset(total);
+  }, [fresh, total]);
 
   useEffect(() => {
     if (endsAt === null) return;
-    const id = setInterval(() => {
+    const tick = () => {
       const t = Date.now();
       if (t >= endsAt) {
-        setEndsAt(null);
-        setRemaining(0);
+        usePrayerTimer.getState().hold(0);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } else {
         setNow(t);
       }
-    }, 250);
+    };
+    tick();
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [endsAt]);
 
   const bellCount = Math.floor(elapsed / BELL_EVERY);
-  const lastBell = useRef(0);
+  const lastBell = useRef(bellCount);
   useEffect(() => {
     if (bellCount > lastBell.current) {
       lastBell.current = bellCount;
@@ -97,34 +103,42 @@ export default function PrayerSessionScreen() {
     };
   }, [running, settings.keepScreenOn]);
 
+  useEffect(() => {
+    if (!usePrayerTimer.getState().started) void clearOldPrayerActivities();
+  }, []);
+
+  useEffect(() => {
+    if (!timer.started || fresh) return;
+    const leftMs = endsAt === null ? remaining * 1000 : Math.max(0, endsAt - Date.now());
+    void showPrayerActivity({ endsAt, leftMs, totalMs: total * 1000 });
+  }, [timer.started, fresh, endsAt, remaining, total]);
+
   // set the time left
   const setLeft = (seconds: number) => {
     if (running) {
-      setEndsAt(Date.now() + seconds * 1000);
+      timer.run(seconds);
       setNow(Date.now());
     } else {
-      setRemaining(seconds);
+      timer.hold(seconds);
     }
   };
 
   // play or pause the timer
   const playPause = () => {
     if (running) {
-      setRemaining(left);
-      setEndsAt(null);
+      timer.hold(left);
       return;
     }
     const start = left === 0 ? total : left;
     if (left === 0) lastBell.current = 0;
     setNow(Date.now());
-    setEndsAt(Date.now() + start * 1000);
+    timer.run(start);
   };
 
   // restart the timer
   const restart = () => {
     lastBell.current = 0;
-    setEndsAt(null);
-    setRemaining(total);
+    timer.reset(total);
   };
 
   const roundLength = total / ROUNDS.length;
@@ -135,10 +149,12 @@ export default function PrayerSessionScreen() {
     setLeft(settings.splitRounds && !isLastRound ? Math.round(total - (round + 1) * roundLength) : 0);
   };
 
-  const [note, setNote] = useState("");
+  const note = timer.note;
+  const setNote = timer.setNote;
 
   // save the session and finish
   const amen = () => {
+    if (timer.started) void finishPrayerActivity({ endsAt: null, leftMs: left * 1000, totalMs: total * 1000 });
     const sessionId = newId();
     const today = dayKey(new Date());
     addSession({
@@ -148,6 +164,7 @@ export default function PrayerSessionScreen() {
       points: points.length,
       note: note.trim(),
     });
+    timer.clear(total);
     const cover = useCircles.getState().pendingCover;
     if (cover && !cover.sessionId && cover.day === today) useCircles.getState().setPendingCover({ ...cover, sessionId });
     const finishedDay = completeTask("prayer");

@@ -20,7 +20,7 @@ type Data = Record<string, unknown>;
 // the preferences row, every field, as it is now
 export function preferencesChange(): Change {
   const { tracks, quietTime } = usePreferences.getState();
-  const { theme, avatar, notifications } = useSettings.getState();
+  const { theme, avatar, notifications, personalWord } = useSettings.getState();
   const { askedNotifications, offeredWidget } = useMilestones.getState();
   return {
     type: "preferences",
@@ -35,6 +35,7 @@ export function preferencesChange(): Change {
       prayerSettings: usePrayer.getState().settings,
       askedNotifications,
       offeredWidget: offeredWidget ?? false,
+      personalWordOptIn: personalWord,
       updatedAt: useOutbox.getState().prefsUpdatedAt,
     },
   };
@@ -353,17 +354,23 @@ function applyPreferences(x: Data) {
     quietTime: QuietTimeId;
     theme: ThemeChoice;
     avatar: AvatarStyle;
-    notifications: { dailyReminder: boolean; streakAlerts: boolean; circleActivity: boolean };
+    notifications: { dailyReminder: boolean; streakAlerts: boolean; circleActivity: boolean; announcements?: boolean };
     wearing: string[];
     prayerSettings: ReturnType<typeof usePrayer.getState>["settings"];
     askedNotifications: boolean;
     offeredWidget: boolean;
+    personalWordOptIn?: boolean;
     updatedAt: string;
   };
   usePreferences.setState({ tracks: p.tracks, quietTime: p.quietTime });
-  const { dailyReminder, streakAlerts, circleActivity } = p.notifications;
+  const { dailyReminder, streakAlerts, circleActivity, announcements = true } = p.notifications;
   colorScheme.set(p.theme);
-  useSettings.setState({ theme: p.theme, avatar: p.avatar, notifications: { dailyReminder, streakAlerts, circleActivity } });
+  useSettings.setState({
+    theme: p.theme,
+    avatar: p.avatar,
+    notifications: { dailyReminder, streakAlerts, circleActivity, announcements },
+    personalWord: p.personalWordOptIn ?? true,
+  });
   useWardrobe.setState({ wearing: p.wearing as WardrobeItemId[] });
   usePrayer.setState({ settings: p.prayerSettings });
   useMilestones.setState({ askedNotifications: p.askedNotifications, offeredWidget: p.offeredWidget });

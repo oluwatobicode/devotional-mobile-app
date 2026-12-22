@@ -15,6 +15,7 @@ import { type Circle, type CircleRequest, ME, prayedTimes, prayedToday, sortRequ
 import { relativeDay } from "@/lib/dates";
 import { Chip } from "./Chip";
 import { MemberAvatar } from "./MemberAvatar";
+import { MoreButton } from "./MoreButton";
 import { useMe } from "./useMe";
 
 // prayer requests on a circle board
@@ -92,6 +93,10 @@ function TheirRequestCard({ circle, request }: { circle: Circle; request: Circle
           {name} · {relativeDay(new Date(request.createdAt))}
         </Text>
         {request.answeredAt ? <AnsweredChip /> : <ChatRoundLineIcon size={16} color={purple} />}
+        <MoreButton
+          label={`More for ${name}'s request`}
+          onPress={() => router.push(`/circles/${circle.id}/report?type=request&target=${request.id}`)}
+        />
       </View>
       <Text className="font-sans text-[16px] leading-[22px] text-text-primary">“{request.text}”</Text>
       {request.answeredAt ? null : (
